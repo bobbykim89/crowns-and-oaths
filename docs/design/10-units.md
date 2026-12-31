@@ -273,3 +273,10 @@ Built 2026-12-23 (see [Resources](04-resources-economy.md#as-built-in-phase-18h)
 **equipment upkeep** a month, equal to its recruit equipment: auxiliaries 5, heavy infantry 15, heavy cavalry 25,
 the rest 0, with special units 20% more. Short of it, equipped regiments fight at down to half strength. The
 Recruit tooltip shows a unit's equipment upkeep.
+
+## As built in Phase 21
+
+Built 2026-12-31. The AI picks the unit with the most attack and defense for its gold, mostly light infantry. A country
+with more than two years of its bills in gold picks the unit with the most attack and defense instead, and replaces
+its weakest regiments: the Steppe trains Cataphracts, the Kush kingdoms War Elephants, the Black Forest Forest
+Rangers. See [AI](16-ai.md#as-built-in-phase-21).

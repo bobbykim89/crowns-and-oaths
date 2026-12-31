@@ -167,6 +167,8 @@ interface Run {
    * use at full work.
    */
   trade: { abroad: number; carryingOre: number; oreBrought: number; oreUsed: number }
+  /** The Steppe's regiments of cataphracts in year 40. */
+  cataphracts: number
 }
 
 /** A line on each country's own prices, as shares of the good's value, its treasury, and last month's trade and tax. */
@@ -185,6 +187,26 @@ function printMarkets(seed: number, year: number, state: GameState): void {
     ]
   })
   console.log(`seed ${seed}: year ${year} prices, × value:\n${lines.join('\n')}`)
+}
+
+/** `country`'s regiments by unit, the most first. */
+function regimentsByUnit(state: GameState, country: string): [unit: string, regiments: number][] {
+  const units = new Map<string, number>()
+  for (const army of armiesOf(state, country))
+    for (const r of army.regiments) units.set(r.unit, (units.get(r.unit) ?? 0) + 1)
+  return [...units].sort((a, b) => b[1] - a[1])
+}
+
+/** A line on each country's land, treasury and regiments by unit. */
+function printArmies(seed: number, year: number, state: GameState): void {
+  const lines = rules.countries.flatMap((country) => {
+    const land = ownedBy(state, rules, country).length
+    if (land === 0) return []
+    const units = regimentsByUnit(state, country).map(([unit, n]) => `${unit} ${n}`)
+    const gold = Math.round(toNumber(state.countries[country]!.stock.gold))
+    return [`  ${country}: provinces ${land}, gold ${gold}, ${units.join(', ') || 'no army'}`]
+  })
+  console.log(`seed ${seed}: year ${year} armies:\n${lines.join('\n')}`)
 }
 
 /** How many of each building stand in the world. */
@@ -307,6 +329,7 @@ function run(seed: number, years: number): Run {
   let integrationsDone = 0
   const armyStart = new Map(MAJORS.map((c) => [c, armyFigures(state, c)]))
   const armyYear20 = new Map<string, [number, number]>()
+  let cataphracts = 0
   const galleons = new Map<string, number>()
   const year20 = Math.min(20, years) * 365
   // Aidmir's slave rebellions: the great revolts its meters' slaveRebellion triggers start.
@@ -425,6 +448,9 @@ function run(seed: number, years: number): Run {
       console.log(`seed ${seed}: year ${(day + 1) / 365} economy: ${lines.join(', ')}`)
     }
     if ([1, 20, 40].includes((day + 1) / 365)) printMarkets(seed, (day + 1) / 365, state)
+    if ([20, 40].includes((day + 1) / 365)) printArmies(seed, (day + 1) / 365, state)
+    if (day + 1 === 40 * 365)
+      cataphracts = new Map(regimentsByUnit(state, 'steppe')).get('cataphracts') ?? 0
     if (state.trade.routes !== before.trade.routes) {
       const open = new Set(state.trade.routes.map((r) => r.id))
       for (const r of before.trade.routes) {
@@ -751,6 +777,7 @@ function run(seed: number, years: number): Run {
     equipmentMonths,
     equipmentAll,
     trade,
+    cataphracts,
     built: new Map(
       [...buildingCounts(state)]
         .map(([id, n]): [string, number] => [id, n - (builtAtStart.get(id) ?? 0)])
@@ -1044,6 +1071,15 @@ test.each(SEEDS)(
       `seed ${seed}: year 20: countries mining no minerals were brought ${(100 * share).toFixed(1)}% of what they use`,
     )
     expect(share).toBeGreaterThanOrEqual(1 / 3)
+  },
+  1_800_000,
+)
+
+test.each(SEEDS)(
+  'seed %i: in year 40 the Steppe fields at least 20 regiments of cataphracts',
+  (seed) => {
+    if (YEARS < 40) return
+    expect(soak(seed).cataphracts).toBeGreaterThanOrEqual(20)
   },
   1_800_000,
 )

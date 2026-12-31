@@ -31,6 +31,7 @@ teaches us things. Agreed 2026-12-01.
 | 18 | **Play-test revisions** | From the developer's play-testing: armies' and fleets' standing strength and units' stats, battle power on the panel, captured provinces as cards, Ongoing missions, the AI merging its small armies, neighbours settling unowned land, a Federation held by answering its events, demolishing buildings, an AI that keeps going to war through the late game, AI aims that change by stages, insults and cards for claims, and an economy where armies use equipment every month. Eight PRs: 18a interface (built 2026-12-21); 18b AI armies (built 2026-12-21); 18c settling and the Federation (built 2026-12-21); 18d demolishing buildings (built 2026-12-22); 18e a living AI: targets within reach, old claims, recruiting toward a lead (built 2026-12-22); 18f AI stages: each faction's aims change with its situation (built 2026-12-22); 18g insults, and cards for claims (built 2026-12-23); 18h the economy: equipment upkeep, artisan guilds using minerals, 2 coal a mine, an AI that keeps its armies supplied (built 2026-12-23). | [Phase 18 spec](../superpowers/specs/2026-12-21-phase-18-playtest-revisions-design.md) |
 | 19 | **Art, sound and release** | Real art and music, polish, installers, and a Steam release if wanted, optionally with Steam Workshop for mods. Put off on 2026-12-17 until Update 1 is in. | [Tech and Workflow](18-tech-workflow.md) |
 | 20 | **Uneven resources** | Countries unequal on purpose, so small kingdoms live by trade and the kingdom a player picks is its own difficulty. Comes before Phase 19. Three PRs: 20a trade in every resource, at prices that follow scarcity (built 2026-12-30); 20b who has what, and who deals with whom; 20c difficulty stars that reflect it. | [Phase 20a spec](../superpowers/specs/2026-12-30-phase-20a-trade-design.md) |
+| 21 | **Elite armies** | Rich AI countries train their best units, match their strongest neighbor's army in peace and swap their weakest regiments for better ones. Comes before 20b, since who has what is balanced best once armies reflect wealth. Built 2026-12-31. | [Phase 21 spec](../superpowers/specs/2026-12-30-phase-21-elite-armies-design.md) |
 
 ```mermaid
 flowchart LR
@@ -54,7 +55,8 @@ flowchart LR
     P16 --> P17[17 Economy]
     P17 --> P18[18 Play-test revisions]
     P18 --> P20[20 Uneven resources]
-    P20 --> P19[19 Art and release]
+    P20 --> P21[21 Elite armies]
+    P21 --> P19[19 Art and release]
 ```
 
 The game starts to feel like a game around Phase 9. Until Phase 13, other factions don't act on their own,

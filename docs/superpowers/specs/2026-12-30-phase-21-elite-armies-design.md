@@ -1,6 +1,6 @@
 # Phase 21: rich countries field better armies
 
-Agreed with the developer on 2026-12-30, after Phase 20a. It comes **before Phase 20b**, because who has what, and who
+Agreed with the developer on 2026-12-30, after Phase 20a; approved and built on 2026-12-31. It comes **before Phase 20b**, because who has what, and who
 deals with whom, can only be balanced once each country's army reflects its wealth.
 
 ## Why
@@ -66,7 +66,9 @@ the same attack and defense but no bonus in forest. If it can't keep up the best
 the next, as today. Seirone passes over Battle Engines while its coal is short.
 
 **2. A bigger army in peace.** While rich, it recruits up to the strength of its **strongest land neighbor**, rival or
-not, where that is more than it would arm to today. Two rich neighbors then match each other and stop.
+not, where that is more than it would arm to today, and never past it. Two rich neighbors then match each other and
+stop. (Built: were each to go even one regiment past the other, neighbors with different units would arm until
+supply stopped them.)
 
 **3. Swaps.** While rich, in peace, with nothing else to recruit, it replaces one regiment a month:
 
@@ -84,34 +86,29 @@ regiments, when upkeep passes its budget and its gold no longer covers six month
 
 ## What it does
 
-A throwaway build of these rules on Phase 20a, every country played by the AI, seeds 1 to 10, year 40, on average:
+Measured on the finished code, every country played by the AI, seeds 1 to 20, year 40, on average. (The ten-seed runs
+swung too much: Leon was 12% smaller over seeds 1 to 10 and 43% bigger over seeds 11 to 20.)
 
-| | Today | With this phase |
+| | Phase 20a | With this phase |
 |---|---|---|
-| The Steppe's gold | 34k | 13k |
-| All countries' gold | 82k | 41k |
-| Regiments of heavy infantry or cavalry, all countries | 45 | 138 |
+| The Steppe's gold | 40k | 10k |
+| All countries' gold | 84k | 38k |
+| Regiments of heavy infantry or cavalry, all countries | 44 | 137 |
 
-- **The Steppe** fields 31 to 84 cataphracts, where today it has 8 to 122 spearmen. In 9 of the 10 seeds most of its
-  regiments are cataphracts. In seed 2 it still has 73 spearmen beside 32 cataphracts.
-- **Hoarding shrinks but doesn't end:** in seed 5 the Steppe still ends with 40k gold, about as much as today, and Shvetapur
-  holds 47k in one seed: its army matches its neighbors' and is already all war elephants.
-- **Others that gain:** Shvetapur and Ambaral (war elephants), the Order of the White Mountain (its knights)
-  and the Black Forest (Forest Rangers).
-- **Countries that stay poor stay as they are:** Aidmir, Seirone and Muberk are rarely rich, so Aidmir's army is still
-  mostly footmen.
-- **The 50-year soak passes** on seeds 1 to 3 with every existing check.
-- **The map stays balanced.** Provinces in year 40, on average:
+- **The Steppe** fields 44 to 114 cataphracts in 19 of the 20 seeds, where it had none. In seed 11 it is never rich
+  for long, and keeps 102 spearmen.
+- **Hoarding shrinks but doesn't end:** in four seeds the Steppe still holds 22k to 24k.
+- **Others that gain:** Shvetapur and Ambaral (war elephants) and the Black Forest (Forest Rangers).
+- **Countries that stay poor stay as they are:** Aidmir's army is still mostly footmen.
+- **The map stays balanced.** Provinces in year 40:
 
 | | Leon | Mercia | Seirone | Aidmir | Muberk | The Steppe |
 |---|---|---|---|---|---|---|
-| Today | 13.5 | 2.9 | 15.2 | 38.7 | 45.1 | 14.4 |
-| With this phase | 13.1 | 3.1 | 15.8 | 42.2 | 43.2 | 14.0 |
+| Phase 20a | 11.2 | 3.1 | 12.8 | 42.4 | 46.3 | 14.0 |
+| With this phase | 12.8 | 3.4 | 15.0 | 44.2 | 42.4 | 14.3 |
 
-  An earlier run, before Phase 20a's ore fix, had Leon at 14.5 → 11.8 and Mercia at 3.6 → 2.9, and failed the soak's
-  Mercia raid check in seed 1. This run shows no such loss, so that was most likely chance. The plan measures both
-  again on the finished code. If either ends with under 90% of its provinces, first try limiting rule 2 (the bigger
-  peacetime army) to countries that never declare war, then ask the developer.
+  Limiting rule 2 to countries that never declare war was tried and dropped: Leon held 12.1, the Steppe kept 15k, and
+  more seeds failed a soak check.
 
 ## Proof
 

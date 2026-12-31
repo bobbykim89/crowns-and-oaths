@@ -148,6 +148,17 @@ recruits as it can. Either way its upkeep, commanders' pay included, stays under
 when their pay fits in that share too. An equipped unit's equipment upkeep must fit too: within what its
 workshops made last month, plus a twenty-fourth of its stock above a year of upkeep.
 
+A country buys the most strength it can for its gold, which usually means light infantry. A **rich** one, with
+more gold than two years of its bills, arms differently:
+
+- it trains its **best** [units](wiki:units), whatever they cost;
+- in peace it also arms up to the strength of its strongest neighbor by land, even one it has no quarrel with;
+- with nothing left to recruit in peace, it sends its weakest regiment home and trains a better one in its
+  place, about one a month, with few in training at a time.
+
+Better troops cost more to keep, so its gold falls. Once it isn't rich any more it keeps its army and goes back to
+buying the most strength for its gold.
+
 At war with nothing it can besiege by land, an army crosses the sea: it marches to its country's nearest shore
 and [lands](wiki:landings) on the enemy's best shore province, if its merchant fleet can carry it (an army too
 big splits first) and no hostile fleet stands in the way.
