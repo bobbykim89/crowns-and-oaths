@@ -5,6 +5,8 @@ import type { Fixed } from './fixed'
 
 export const TRADE_GOODS = ['food', 'goods', 'minerals', 'equipment', 'luxuries', 'coal'] as const
 export type TradeGood = (typeof TRADE_GOODS)[number]
+/** The goods a country stocks: luxuries are used or sold the day they're made. */
+export type StockGood = Exclude<TradeGood, 'luxuries'>
 
 export interface TradeRules {
   /** Gold per unit of each good. */
@@ -33,6 +35,16 @@ export interface TradeRules {
   acceptBelow: number
   /** A seller spares food above `spareAboveDays` of its demand; a partner wants food up to `wantedUpToDays`. */
   food: { spareAboveDays: number; wantedUpToDays: number }
+  /**
+   * How much of each good a country buys up to (its want) and keeps before it sells (its spare is what's above):
+   * days of its use at full work, or months of its regiments' equipment upkeep, plus a fixed amount.
+   */
+  stocks: {
+    minerals: { wantDays: number; spareDays: number }
+    coal: { wantDays: number; spareDays: number }
+    goods: { wantDays: number; wantPlus: Fixed; spareDays: number; sparePlus: Fixed }
+    equipment: { wantMonths: number; wantPlus: Fixed; spareMonths: number; sparePlus: Fixed }
+  }
   /** A partner keeps this many months of its tax and pays only from gold above it. */
   reserveMonthsOfTax: number
   luxuries: {

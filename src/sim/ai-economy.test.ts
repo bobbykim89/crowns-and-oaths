@@ -2,12 +2,12 @@ import { expect, test } from 'vitest'
 import {
   advisorMove,
   buildMove,
-  equipmentWanted,
   expensesOf,
   projectValue,
   settingMoves,
   wantedTaxLevel,
 } from './ai-economy'
+import { equipmentWanted } from './market'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
 import { emptyLedger, fullyStaffed } from './economy-state'
 import { aiDay } from './ai'
@@ -318,7 +318,7 @@ test("equipment wanted is its damaged ships' repairs and its regiments' refills"
 
 test('a month of upkeep counts toward the equipment the AI wants', () => {
   // Two knights at full strength, 15 equipment a month each: 12 months of it.
-  expect(rules.ai.economy.equipmentUpkeepMonths).toBe(12)
+  expect(rules.trade.stocks.equipment.wantMonths).toBe(12)
   const s = addArmy(game(), rules, 'army-1', 'north', 'a', ['knight', 'knight'])
   expect(equipmentWanted(s, rules, 'north')).toBe(12 * fixed(30))
 })
@@ -373,8 +373,8 @@ test("a workshop's equipment is worth nothing while the stock is in surplus", ()
     'minerals',
     fixed(10_000),
   )
-  expect(rules.ai.economy.equipmentSurplusYears).toBe(3)
-  expect(rules.ai.economy.equipmentFloor).toBe(fixed(500))
+  expect(rules.trade.stocks.equipment.spareMonths).toBe(36)
+  expect(rules.trade.stocks.equipment.sparePlus).toBe(fixed(500))
   const at = (stock: number) =>
     projectValue(setStock(s, 'north', 'equipment', stock), rules, 'north', workshop)
   // The workshop makes 5 equipment a day.

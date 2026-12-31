@@ -19,6 +19,12 @@
   },
   "acceptBelow": 30,
   "food": { "spareAboveDays": 60, "wantedUpToDays": 90 },
+  "stocks": {
+    "minerals": { "wantDays": 90, "spareDays": 180 },
+    "coal": { "wantDays": 90, "spareDays": 180 },
+    "goods": { "wantDays": 90, "wantPlus": 200, "spareDays": 180, "sparePlus": 1000 },
+    "equipment": { "wantMonths": 12, "wantPlus": 500, "spareMonths": 36, "sparePlus": 500 }
+  },
   "reserveMonthsOfTax": 1,
   "luxuries": { "foreignWeight": 1.5, "variety": { "stability": 1, "taxPercent": 1 } },
   "domestic": { "taxPercent": 5 }

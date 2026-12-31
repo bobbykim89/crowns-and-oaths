@@ -38,6 +38,17 @@ export const tradeSchema = z.strictObject({
   }),
   acceptBelow: wholePoints,
   food: z.strictObject({ spareAboveDays: days, wantedUpToDays: days }),
+  stocks: z.strictObject({
+    minerals: z.strictObject({ wantDays: days, spareDays: days }),
+    coal: z.strictObject({ wantDays: days, spareDays: days }),
+    goods: z.strictObject({ wantDays: days, wantPlus: amount, spareDays: days, sparePlus: amount }),
+    equipment: z.strictObject({
+      wantMonths: days,
+      wantPlus: amount,
+      spareMonths: days,
+      sparePlus: amount,
+    }),
+  }),
   reserveMonthsOfTax: z.number().int().min(0),
   luxuries: z.strictObject({
     foreignWeight: amount,
@@ -69,6 +80,20 @@ export function toTradeRules(file: TradeFile): TradeRules {
     },
     acceptBelow: file.acceptBelow,
     food: { ...file.food },
+    stocks: {
+      minerals: { ...file.stocks.minerals },
+      coal: { ...file.stocks.coal },
+      goods: {
+        ...file.stocks.goods,
+        wantPlus: fixed(file.stocks.goods.wantPlus),
+        sparePlus: fixed(file.stocks.goods.sparePlus),
+      },
+      equipment: {
+        ...file.stocks.equipment,
+        wantPlus: fixed(file.stocks.equipment.wantPlus),
+        sparePlus: fixed(file.stocks.equipment.sparePlus),
+      },
+    },
     reserveMonthsOfTax: file.reserveMonthsOfTax,
     luxuries: {
       foreignWeight: fixed(file.luxuries.foreignWeight),

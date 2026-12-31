@@ -149,6 +149,13 @@ function withFieldsAdded(game: GameState): GameState {
   }
   // Phase 18g added insults.
   if (!Array.isArray(g.diplomacy.insults)) g = { ...g, diplomacy: { ...g.diplomacy, insults: [] } }
+  // Phase 20a added each day's flows: the next day fills them.
+  if (!Object.values(g.countries).every((c) => c.flows !== undefined)) {
+    const countries = Object.fromEntries(
+      Object.entries(g.countries).map(([id, c]) => [id, { ...c, flows: c.flows ?? null }]),
+    )
+    g = { ...g, countries }
+  }
   // Phase 18h added equipment upkeep and guilds' minerals to the ledgers, and the guilds' share.
   const current = (c: GameState['countries'][string]) =>
     typeof c.month.equipmentWanted === 'number' &&

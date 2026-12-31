@@ -781,12 +781,13 @@ function unitEquipmentUpkeep(rules: GameRules, country: string, unit: string): F
 
 /**
  * The equipment upkeep a month `here` can keep up: what its workshops made last month, plus its stock above
- * `equipmentUpkeepMonths` of `upkeep` (its current equipment upkeep) drawn down over `equipmentDrawdownMonths`.
+ * the trade rules' `wantMonths` of `upkeep` (its current equipment upkeep) drawn down over `equipmentDrawdownMonths`.
  */
 function equipmentSupply(here: CountryState, rules: GameRules, upkeep: Fixed): Fixed {
-  const { equipmentUpkeepMonths, equipmentDrawdownMonths } = rules.ai.economy
+  const { equipmentDrawdownMonths } = rules.ai.economy
+  const { wantMonths } = rules.trade.stocks.equipment
   const made = Math.max(0, here.lastMonth?.equipment.workshops ?? 0)
-  const above = here.stock.equipment - equipmentUpkeepMonths * upkeep
+  const above = here.stock.equipment - wantMonths * upkeep
   return made + Math.max(0, Math.trunc(above / equipmentDrawdownMonths))
 }
 

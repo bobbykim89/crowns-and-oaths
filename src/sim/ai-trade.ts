@@ -1,4 +1,4 @@
-import { equipmentInSurplus, shortOfEquipment, shortOfFood } from './ai-economy'
+import { equipmentInSurplus, shortOfEquipment, shortOfFood } from './market'
 import { rivalOf } from './ai-rules'
 import { applyCommand, type Command } from './commands'
 import { foodDemand, outsideEconomy } from './economy-state'

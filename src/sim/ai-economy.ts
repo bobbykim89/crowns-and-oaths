@@ -1,15 +1,13 @@
 import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
+import { equipmentInSurplus, shortOfEquipment, shortOfFood } from './market'
 import { neighboursOf, rivalThreat } from './ai-armies'
 import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
-import { foodDemand, ledgerChange, outsideEconomy } from './economy-state'
+import { ledgerChange, outsideEconomy } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
 import { mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import { needsMet } from './needs'
-import { unitOf } from './military'
-import { repairEquipment } from './navy-day'
-import { shipOf } from './navy-rules'
 import type { GameRules, GameState } from './game'
 import { isDormant } from './faction-rules'
 import { ownedBy } from './ownership'
@@ -80,54 +78,6 @@ export function settingMoves(state: GameState, rules: GameRules, country: string
   return moves
 }
 
-/** Whether `country`'s food stock is below `foodShortDays` of what its people eat. */
-export function shortOfFood(state: GameState, rules: GameRules, country: string): boolean {
-  const food = state.countries[country]?.stock.food ?? 0
-  return food < foodDemand(state, rules, country) * rules.ai.economy.foodShortDays
-}
-
-/**
- * The equipment `country` wants in stock: `equipmentUpkeepMonths` of its regiments' upkeep, and what its waiting
- * repairs and refills need: each of its ships' missing hull at repair's rate, and each of its regiments below
- * strength (not mercenaries) its unit's equipment for the soldiers it lacks.
- */
-export function equipmentWanted(state: GameState, rules: GameRules, country: string): Fixed {
-  let wanted = 0
-  for (const fleet of Object.values(state.navy.fleets)) {
-    if (fleet.country !== country) continue
-    for (const ship of fleet.ships) {
-      const missing = shipOf(rules, ship.type).hull - ship.hull
-      if (missing > 0) wanted += repairEquipment(missing)
-    }
-  }
-  const size = rules.military.regimentSize
-  for (const army of Object.values(state.military.armies)) {
-    if (army.country !== country) continue
-    for (const r of army.regiments) {
-      if (r.mercenary || r.soldiers >= size) continue
-      const { equipment } = unitOf(rules, r.unit)
-      if (equipment > 0) wanted += mul(equipment, ratio(size - r.soldiers, size))
-    }
-  }
-  return wanted + rules.ai.economy.equipmentUpkeepMonths * equipmentUpkeepOf(state, rules, country)
-}
-
-/** Whether `country`'s equipment stock is below what it wants (`equipmentWanted`). */
-export function shortOfEquipment(state: GameState, rules: GameRules, country: string): boolean {
-  return (state.countries[country]?.stock.equipment ?? 0) < equipmentWanted(state, rules, country)
-}
-
-/**
- * Whether `country`'s equipment stock is in surplus: above `equipmentSurplusYears` of its regiments' upkeep plus
- * `equipmentFloor`.
- */
-export function equipmentInSurplus(state: GameState, rules: GameRules, country: string): boolean {
-  const { equipmentSurplusYears, equipmentFloor } = rules.ai.economy
-  const above =
-    equipmentSurplusYears * 12 * equipmentUpkeepOf(state, rules, country) + equipmentFloor
-  return (state.countries[country]?.stock.equipment ?? 0) > above
-}
-
 /**
  * `country`'s running bills last month (≥ 0): buildings, advisors, navy, admirals, merchant fleet, armies,
  * commanders and reparations paid; 0 before the first month ends.
@@ -155,7 +105,7 @@ export function expensesOf(state: GameState, country: string): Fixed {
 export interface EconomyOutlook {
   foodShort: boolean
   equipmentShort: boolean
-  /** Above `equipmentSurplusYears` of its regiments' upkeep plus `equipmentFloor`. */
+  /** Above what it keeps before it sells (`stocks.equipment`). */
   equipmentSurplus: boolean
   /** Above `goodsSurplusYears` of its people's goods needs today plus `goodsFloor`. */
   goodsSurplus: boolean

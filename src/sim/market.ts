@@ -1,0 +1,172 @@
+import { coalWanted } from './coal'
+import { foodDemand, outsideEconomy, type CountryState, type DayFlows } from './economy-state'
+import { equipmentUpkeepOf } from './equipment'
+import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
+import type { GameRules, GameState } from './game'
+import { unitOf } from './military'
+import { repairEquipment } from './navy-day'
+import { shipOf } from './navy-rules'
+import { ownedBy } from './ownership'
+import { provinceOutput } from './province-output'
+import type { StockGood, TradeGood } from './trade-rules'
+
+// What each country wants and can spare of each good, for every route that trades with it.
+
+/**
+ * What `country`'s last day made and would have used at full work; before a day has run, worked out from its
+ * provinces as the first day will.
+ */
+export function dayFlows(state: GameState, rules: GameRules, country: string): DayFlows {
+  const here = state.countries[country]!
+  if (here.flows !== null) return here.flows
+  const made = { food: 0, goods: 0, minerals: 0, equipment: 0, coal: 0 }
+  let goodsUsed = 0
+  let equipment = 0
+  const workshop = { minerals: 0, goods: 0 }
+  let guilds = 0
+  for (const p of ownedBy(state, rules, country)) {
+    if (outsideEconomy(state.provinces[p.key]!)) continue
+    const o = provinceOutput(state, rules, p.key)
+    made.food += o.farming
+    made.goods += o.goods
+    made.minerals += o.minerals
+    made.coal += o.coal
+    goodsUsed += o.goodsWanted
+    workshop.minerals += o.workshop.minerals
+    workshop.goods += o.workshop.goods
+    equipment += o.workshop.equipment
+    guilds += o.guild.minerals
+  }
+  const stock = here.stock.minerals + made.minerals
+  const share = workshop.minerals > stock ? ratio(Math.max(0, stock), workshop.minerals) : ONE
+  made.goods += mul(workshop.goods, share)
+  made.equipment = mul(equipment, share)
+  return {
+    food: { made: made.food, used: foodDemand(state, rules, country) },
+    goods: { made: made.goods, used: goodsUsed },
+    minerals: { made: made.minerals, used: workshop.minerals + guilds },
+    equipment: {
+      made: made.equipment,
+      used: roundDiv(equipmentUpkeepOf(state, rules, country), 30),
+    },
+    coal: { made: made.coal, used: coalWanted(state, rules, country) },
+  }
+}
+
+/** Whether `country`'s food stock is below `foodShortDays` of what its people eat. */
+export function shortOfFood(state: GameState, rules: GameRules, country: string): boolean {
+  const food = state.countries[country]?.stock.food ?? 0
+  return food < foodDemand(state, rules, country) * rules.ai.economy.foodShortDays
+}
+
+/**
+ * The equipment `country` needs in stock: `wantMonths` of its regiments' upkeep, and what its waiting
+ * repairs and refills need: each of its ships' missing hull at repair's rate, and each of its regiments below
+ * strength (not mercenaries) its unit's equipment for the soldiers it lacks.
+ */
+export function equipmentWanted(state: GameState, rules: GameRules, country: string): Fixed {
+  let wanted = 0
+  for (const fleet of Object.values(state.navy.fleets)) {
+    if (fleet.country !== country) continue
+    for (const ship of fleet.ships) {
+      const missing = shipOf(rules, ship.type).hull - ship.hull
+      if (missing > 0) wanted += repairEquipment(missing)
+    }
+  }
+  const size = rules.military.regimentSize
+  for (const army of Object.values(state.military.armies)) {
+    if (army.country !== country) continue
+    for (const r of army.regiments) {
+      if (r.mercenary || r.soldiers >= size) continue
+      const { equipment } = unitOf(rules, r.unit)
+      if (equipment > 0) wanted += mul(equipment, ratio(size - r.soldiers, size))
+    }
+  }
+  return wanted + rules.trade.stocks.equipment.wantMonths * equipmentUpkeepOf(state, rules, country)
+}
+
+/** Whether `country`'s equipment stock is below what it needs (`equipmentWanted`). */
+export function shortOfEquipment(state: GameState, rules: GameRules, country: string): boolean {
+  return (state.countries[country]?.stock.equipment ?? 0) < equipmentWanted(state, rules, country)
+}
+
+/** Whether `country`'s equipment stock is in surplus: above what it keeps before it sells. */
+export function equipmentInSurplus(state: GameState, rules: GameRules, country: string): boolean {
+  return (state.countries[country]?.stock.equipment ?? 0) > equipmentKept(state, rules, country)
+}
+
+/** The equipment `country` keeps before it sells: `spareMonths` of its regiments' upkeep and `sparePlus`. */
+function equipmentKept(state: GameState, rules: GameRules, country: string): Fixed {
+  const { spareMonths, sparePlus } = rules.trade.stocks.equipment
+  return spareMonths * equipmentUpkeepOf(state, rules, country) + sparePlus
+}
+
+/** The stock of `good` `country` buys up to (`want`) and the stock it sells above (`spare`). */
+export function stockLevels(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  good: StockGood,
+): { want: Fixed; spare: Fixed } {
+  const { stocks, food } = rules.trade
+  switch (good) {
+    case 'food': {
+      const demand = foodDemand(state, rules, country)
+      return { want: demand * food.wantedUpToDays, spare: demand * food.spareAboveDays }
+    }
+    case 'goods': {
+      const { used } = dayFlows(state, rules, country).goods
+      const { wantDays, wantPlus, spareDays, sparePlus } = stocks.goods
+      return { want: used * wantDays + wantPlus, spare: used * spareDays + sparePlus }
+    }
+    case 'minerals': {
+      const { used } = dayFlows(state, rules, country).minerals
+      return { want: used * stocks.minerals.wantDays, spare: used * stocks.minerals.spareDays }
+    }
+    case 'coal': {
+      const used = coalWanted(state, rules, country)
+      return { want: used * stocks.coal.wantDays, spare: used * stocks.coal.spareDays }
+    }
+    case 'equipment':
+      return {
+        want: equipmentWanted(state, rules, country) + stocks.equipment.wantPlus,
+        spare: equipmentKept(state, rules, country),
+      }
+  }
+}
+
+/**
+ * The units of `good` `country` still wants from abroad (≥ 0): its stock's gap to its want, or, for luxuries, what
+ * would meet the rest of today's want, a foreign one counting `foreignWeight`. `here` is the country as the
+ * day's earlier trade left it.
+ */
+export function wantOf(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  good: TradeGood,
+  here: CountryState = state.countries[country]!,
+): Fixed {
+  if (good === 'luxuries') {
+    const { foreignWeight } = rules.trade.luxuries
+    const { made, sold, bought, wanted } = here.luxuriesToday
+    const unmet = Math.max(0, wanted - (made - sold + mul(bought, foreignWeight)))
+    return Math.floor((unmet * ONE) / foreignWeight)
+  }
+  return Math.max(0, stockLevels(state, rules, country, good).want - here.stock[good])
+}
+
+/**
+ * The units of `good` `country` can spare (≥ 0): its stock above what it keeps, or, for luxuries, what it made
+ * today and hasn't sold. `here` as for `wantOf`.
+ */
+export function spareOf(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  good: TradeGood,
+  here: CountryState = state.countries[country]!,
+): Fixed {
+  if (good === 'luxuries') return Math.max(0, here.luxuriesToday.made - here.luxuriesToday.sold)
+  return Math.max(0, here.stock[good] - stockLevels(state, rules, country, good).spare)
+}
