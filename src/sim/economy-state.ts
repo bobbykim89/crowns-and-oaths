@@ -12,7 +12,7 @@ import { ownedBy } from './ownership'
 import { keepsSlaves } from './slaves'
 import { fitStaff, fullStaff, type Staff } from './classes'
 import type { ProposedTreaty } from './treaties'
-import type { StockGood } from './trade-rules'
+import type { StockGood, TradeGood } from './trade-rules'
 
 // What the economy keeps in the game state: each land province's people and buildings, and each country's
 // stocks, harvest and monthly record. All plain data.
@@ -516,6 +516,9 @@ export type HeadlineBody = Headline extends infer H
 /** What a country's day made of each stocked good, and would have used of it at full work. */
 export type DayFlows = Readonly<Record<StockGood, { made: Fixed; used: Fixed }>>
 
+/** A country's own price for each good, in gold a unit. */
+export type Prices = Readonly<Record<TradeGood, Fixed>>
+
 export interface CountryState {
   /** Its capital province; null when it has none. */
   capital: string | null
@@ -571,6 +574,8 @@ export interface CountryState {
   dynasty: Dynasty | null
   /** Diplomatic power, 0 to the cap. */
   diplomaticPower: Fixed
+  /** Gold a unit of each good here, set on the 1st for the month; null before a day has run. */
+  prices: Prices | null
   /** What the last day made and would have used at full work; null before a day has run. */
   flows: DayFlows | null
   /** Today's luxuries: made and wanted (set by the day's economy), then sold and bought on routes. */
@@ -700,6 +705,7 @@ export function startingCountries(
         dynasty: null,
         diplomaticPower: rules.diplomacy.power.start,
         flows: null,
+        prices: null,
         luxuriesToday: { made: 0, wanted: 0, sold: 0, bought: 0 },
       },
     ]),

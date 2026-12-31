@@ -149,10 +149,13 @@ function withFieldsAdded(game: GameState): GameState {
   }
   // Phase 18g added insults.
   if (!Array.isArray(g.diplomacy.insults)) g = { ...g, diplomacy: { ...g.diplomacy, insults: [] } }
-  // Phase 20a added each day's flows: the next day fills them.
-  if (!Object.values(g.countries).every((c) => c.flows !== undefined)) {
+  // Phase 20a added each day's flows and each month's prices: the next day fills them.
+  if (!Object.values(g.countries).every((c) => c.flows !== undefined && c.prices !== undefined)) {
     const countries = Object.fromEntries(
-      Object.entries(g.countries).map(([id, c]) => [id, { ...c, flows: c.flows ?? null }]),
+      Object.entries(g.countries).map(([id, c]) => [
+        id,
+        { ...c, flows: c.flows ?? null, prices: c.prices ?? null },
+      ]),
     )
     g = { ...g, countries }
   }

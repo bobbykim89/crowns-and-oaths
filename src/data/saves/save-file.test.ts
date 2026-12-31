@@ -130,22 +130,27 @@ test('a save from before insults (Phase 18g) loads with none, and a day runs', (
   expect(advanceDay(loaded.game, rules).day).toBe(game.day + 1)
 })
 
-test('a save from before trade by need (Phase 20a) loads with no flows, and its next day runs', () => {
+test('a save from before trade by need (Phase 20a) loads with no flows or prices, and its next day runs', () => {
   const game = days(newGame(rules, 3, 'seirone', { ai: true }), 40)
   const countries = Object.fromEntries(
     Object.entries(game.countries).map(([id, c]) => {
       const older: Partial<typeof c> = { ...c }
       delete older.flows
+      delete older.prices
       return [id, older]
     }),
   )
   const header = newSaveHeader(game, stamp, 'manual', 'An 18h save', 1_000)
   const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp)
   if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
-  for (const c of Object.values(loaded.game.countries)) expect(c.flows).toBeNull()
+  for (const c of Object.values(loaded.game.countries)) {
+    expect(c.flows).toBeNull()
+    expect(c.prices).toBeNull()
+  }
   const next = advanceDay(loaded.game, rules)
   for (const c of Object.values(next.countries)) {
     expect(c.flows).not.toBeNull()
+    expect(c.prices).not.toBeNull()
     for (const amount of Object.values(c.stock)) expect(Number.isFinite(amount)).toBe(true)
   }
 })

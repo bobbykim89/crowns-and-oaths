@@ -11,6 +11,7 @@ import { staffedEffects, workingBuildings } from './classes'
 import { cargoShare } from './navy'
 import { factionBonus } from './meters'
 import { researchBonus } from './research'
+import { withMonthPrices } from './market'
 import {
   EMPTY_MONTH,
   fitMerchants,
@@ -200,7 +201,10 @@ function settle(
 
 /** Every route's day, in opening order, after `fitMerchants`. Domestic routes move nothing. */
 export function tradeDay(state: GameState, rules: GameRules): GameState {
-  const fitted = fitMerchants(state, rules)
+  const priced = Object.values(state.countries).some((c) => c.prices === null)
+    ? withMonthPrices(state, rules, true)
+    : state
+  const fitted = fitMerchants(priced, rules)
   if (fitted.trade.routes.length === 0) return fitted
   const countries: Record<string, CountryState> = { ...fitted.countries }
   // Each owner's cargo share, worked out once a day.
@@ -254,8 +258,9 @@ export function tradeDay(state: GameState, rules: GameRules): GameState {
   return { ...fitted, countries, trade: { ...fitted.trade, routes } }
 }
 
-/** The 1st: each route grows while it runs or declines while it doesn't; its month becomes last month. */
-export function closeTrade(state: GameState, rules: GameRules): GameState {
+/** The 1st: every country's prices are set for the month, and each route grows while it runs or declines while it doesn't; its month becomes last month. */
+export function closeTrade(before: GameState, rules: GameRules): GameState {
+  const state = withMonthPrices(before, rules)
   if (state.trade.routes.length === 0) return state
   const routes = state.trade.routes.map((route): Route => {
     const relationship = isActive(state, rules, route)

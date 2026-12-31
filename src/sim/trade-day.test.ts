@@ -24,6 +24,7 @@ import {
   withMeter,
 } from './test-rules'
 import { closeTrade, dailyCapacity, routeGrowth, tradeBonus, tradeDay } from './trade-day'
+import { priceOf } from './market'
 import { routePath, type Route } from './trade'
 
 const rules = testRules()
@@ -384,4 +385,24 @@ test('trade income scales tariffs: a weak Council takes a fifth', () => {
     faction: percent(20),
     total: percent(40),
   })
+})
+
+test('prices are set on the 1st, with no routes anywhere, and hold for the month', () => {
+  const food = foodDemand(newGame(rules, 1, 'north'), rules, 'south')
+  let s = setStock(newGame(rules, 1, 'north'), 'south', 'food', 360 * food)
+  const price = () => priceOf(s, rules, 'south', 'food')
+  // The first day sets prices never worked out.
+  expect(s.countries.south!.prices).toBeNull()
+  s = advanceDay(s, rules)
+  expect(s.countries.south!.prices).not.toBeNull()
+  const january = price()
+  for (let i = 0; i < 9; i++) s = advanceDay(s, rules)
+  s = setStock(s, 'south', 'food', 0)
+  expect(price()).toBe(january)
+  while (fromDayNumber(rules.calendar, s.day).day !== 1) {
+    s = setStock(advanceDay(s, rules), 'south', 'food', 0)
+    if (fromDayNumber(rules.calendar, s.day).day !== 1) expect(price()).toBe(january)
+  }
+  expect(price()).toBeGreaterThan(january)
+  expect(s.countries.north!.prices).not.toBeNull()
 })

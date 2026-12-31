@@ -1,5 +1,11 @@
 import { coalWanted } from './coal'
-import { foodDemand, outsideEconomy, type CountryState, type DayFlows } from './economy-state'
+import {
+  foodDemand,
+  outsideEconomy,
+  type CountryState,
+  type DayFlows,
+  type Prices,
+} from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -8,9 +14,9 @@ import { repairEquipment } from './navy-day'
 import { shipOf } from './navy-rules'
 import { ownedBy } from './ownership'
 import { provinceOutput } from './province-output'
-import type { StockGood, TradeGood } from './trade-rules'
+import { TRADE_GOODS, type StockGood, type TradeGood } from './trade-rules'
 
-// What each country wants and can spare of each good, for every route that trades with it.
+// What each country wants and can spare of each good, and its own price for it, for every route that trades with it.
 
 /**
  * What `country`'s last day made and would have used at full work; before a day has run, worked out from its
@@ -169,4 +175,81 @@ export function spareOf(
 ): Fixed {
   if (good === 'luxuries') return Math.max(0, here.luxuriesToday.made - here.luxuriesToday.sold)
   return Math.max(0, here.stock[good] - stockLevels(state, rules, country, good).spare)
+}
+
+/** The point `share` of the way (0..ONE) from `from` to `to`. */
+const between = (from: Fixed, to: Fixed, share: Fixed): Fixed => from + mul(to - from, share)
+
+/**
+ * A price as a ratio of the good's value for a `stock`, by scarcity: straight lines from `empty` with none to
+ * `wanted` at `want`, `spare` at `spare` and `glut` at twice that and above. With no want at all, `glut`.
+ */
+export function priceFactor(rules: GameRules, stock: Fixed, want: Fixed, spare: Fixed): Fixed {
+  const p = rules.trade.prices
+  if (want <= 0) return p.glut
+  const held = Math.max(0, stock)
+  if (held < want) return between(p.empty, p.wanted, ratio(held, want))
+  if (held < spare) return between(p.wanted, p.spare, ratio(held - want, spare - want))
+  if (held < 2 * spare) return between(p.spare, p.glut, ratio(held - spare, spare))
+  return p.glut
+}
+
+/**
+ * Luxuries' price as a ratio of their value, by last month: `empty` when none of the people's want was met,
+ * `wanted` when all of it was, and down to `glut` as home makes `luxuriesGlut` times the want.
+ */
+function luxuriesFactor(rules: GameRules, here: CountryState): Fixed {
+  const p = rules.trade.prices
+  const last = here.lastMonth
+  if (last === null) return p.wanted
+  const wanted = last.luxuriesWanted
+  if (wanted <= 0) return p.glut
+  const got =
+    last.luxuriesMade -
+    last.luxuriesSold +
+    mul(last.luxuriesBought, rules.trade.luxuries.foreignWeight)
+  if (got < wanted) return between(p.empty, p.wanted, ratio(Math.max(0, got), wanted))
+  const over = ratio(last.luxuriesMade, wanted) - ONE
+  if (over <= 0) return p.wanted
+  return between(p.wanted, p.glut, Math.min(ONE, ratio(over, p.luxuriesGlut - ONE)))
+}
+
+/** `country`'s prices as its stocks stand today: what the 1st sets for the month. */
+export function monthPrices(state: GameState, rules: GameRules, country: string): Prices {
+  const here = state.countries[country]!
+  const factorOf = (good: TradeGood): Fixed => {
+    if (good === 'luxuries') return luxuriesFactor(rules, here)
+    if (good === 'food') {
+      const demand = foodDemand(state, rules, country)
+      const { wantDays, spareDays } = rules.trade.prices.food
+      return priceFactor(rules, here.stock.food, demand * wantDays, demand * spareDays)
+    }
+    const { want, spare } = stockLevels(state, rules, country, good)
+    return priceFactor(rules, here.stock[good], want, spare)
+  }
+  // Never 0: a price divides what a buyer can pay.
+  return Object.fromEntries(
+    TRADE_GOODS.map((g) => [g, Math.max(1, mul(rules.trade.values[g], factorOf(g)))]),
+  ) as Prices
+}
+
+/** The gold a unit of `good` costs in `country` this month. */
+export function priceOf(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  good: TradeGood,
+): Fixed {
+  return (state.countries[country]!.prices ?? monthPrices(state, rules, country))[good]
+}
+
+/** `state` with every country's prices set for the month, or (`missing`) only those never worked out. */
+export function withMonthPrices(state: GameState, rules: GameRules, missing = false): GameState {
+  const countries = Object.fromEntries(
+    Object.entries(state.countries).map(([id, c]) => [
+      id,
+      missing && c.prices !== null ? c : { ...c, prices: monthPrices(state, rules, id) },
+    ]),
+  )
+  return { ...state, countries }
 }

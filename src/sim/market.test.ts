@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest'
-import type { CountryState, DayFlows } from './economy-state'
-import { foodDemand } from './economy-state'
-import { fixed, ratio } from './fixed'
+import { emptyLedger, foodDemand, type CountryState, type DayFlows } from './economy-state'
+import { fixed, mul, ratio } from './fixed'
 import { advanceDay, newGame, type GameState } from './game'
 import {
   dayFlows,
@@ -10,6 +9,9 @@ import {
   stockLevels,
   wantOf,
   equipmentInSurplus,
+  monthPrices,
+  priceFactor,
+  priceOf,
 } from './market'
 import { addArmy, seironeRules, setStock, testRules, withWorkingBuildings } from './test-rules'
 
@@ -144,4 +146,86 @@ test('a day of the economy records what each country makes and would use at full
   expect(flows.minerals.used).toBeGreaterThan(0)
   expect(flows.food.used).toBe(foodDemand(staffed, rules, 'south'))
   expect(flows.goods.used).toBe(next.countries.south!.month.needs.goodsWanted)
+})
+
+test('the price factor runs from 2 with none to 1 at the want, 0.75 at the spare and 0.5 at twice that', () => {
+  const at = (stock: number) => priceFactor(rules, fixed(stock), fixed(90), fixed(180))
+  const line = [
+    [-5, 2],
+    [0, 2],
+    [45, 1.5],
+    [90, 1],
+    [135, 0.875],
+    [180, 0.75],
+    [270, 0.625],
+    [360, 0.5],
+    [9999, 0.5],
+  ] as const
+  for (const [stock, factor] of line) expect([stock, at(stock)]).toEqual([stock, fixed(factor)])
+})
+
+test('a good with no use costs half its base price', () => {
+  expect(priceFactor(rules, 0, 0, 0)).toBe(fixed(0.5))
+  // North has no workshops and no burners.
+  const prices = monthPrices(game(), rules, 'north')
+  expect(prices.minerals).toBe(fixed(0.05))
+  expect(prices.coal).toBe(fixed(0.1))
+})
+
+test('want and spare at one level leave no gap to divide by', () => {
+  const at = (stock: number) => priceFactor(rules, stock, fixed(500), fixed(500))
+  expect(at(fixed(500) - 1)).toBe(fixed(1))
+  expect(at(fixed(499))).toBe(fixed(1.002))
+  expect(at(fixed(500))).toBe(fixed(0.75))
+})
+
+test('luxuries are dear when none of the want was met and cheap when twice it was made', () => {
+  const month = (made: number, sold: number, bought: number, wanted = 100) => {
+    const l = emptyLedger()
+    const lastMonth = {
+      ...l,
+      luxuriesMade: fixed(made),
+      luxuriesSold: fixed(sold),
+      luxuriesBought: fixed(bought),
+      luxuriesWanted: fixed(wanted),
+    }
+    return monthPrices(edit(game(), 'north', { lastMonth }), rules, 'north').luxuries
+  }
+  expect(month(0, 0, 0)).toBe(fixed(0.2))
+  expect(month(50, 0, 0)).toBe(fixed(0.15))
+  // 40 foreign ones count as 60.
+  expect(month(0, 0, 40)).toBe(fixed(0.14))
+  expect(month(100, 0, 0)).toBe(fixed(0.1))
+  // Imports past the want make nothing cheaper: only what is made at home does.
+  expect(month(100, 0, 100)).toBe(fixed(0.1))
+  expect(month(150, 0, 0)).toBe(fixed(0.075))
+  expect(month(200, 100, 0)).toBe(fixed(0.05))
+  expect(month(900, 0, 0)).toBe(fixed(0.05))
+  expect(month(0, 0, 0, 0)).toBe(fixed(0.05))
+  expect(monthPrices(game(), rules, 'north').luxuries).toBe(fixed(0.1))
+})
+
+test('food is priced by its own days, and equipment by its want and spare', () => {
+  const s = game()
+  const demand = foodDemand(s, rules, 'north')
+  const food = (days: number) =>
+    monthPrices(setStock(s, 'north', 'food', days * demand), rules, 'north').food
+  expect([food(0), food(90), food(180), food(360)]).toEqual(
+    [0.1, 0.05, 0.0375, 0.025].map((v) => fixed(v)),
+  )
+  const knights = addArmy(s, rules, 'army-1', 'north', 'a', ['knight', 'knight'])
+  const equipment = (stock: number) =>
+    monthPrices(setStock(knights, 'north', 'equipment', fixed(stock)), rules, 'north').equipment
+  expect([equipment(0), equipment(860), equipment(1580)]).toEqual(
+    [0.4, 0.2, 0.15].map((v) => fixed(v)),
+  )
+})
+
+test('a new game, paused before its first day, has a price for every good', () => {
+  const s = newGame(rules, 1, 'north')
+  for (const good of ['food', 'goods', 'minerals', 'equipment', 'luxuries', 'coal'] as const) {
+    const price = priceOf(s, rules, 'south', good)
+    expect(price).toBeGreaterThanOrEqual(mul(rules.trade.values[good], fixed(0.5)))
+    expect(price).toBeLessThanOrEqual(2 * rules.trade.values[good])
+  }
 })

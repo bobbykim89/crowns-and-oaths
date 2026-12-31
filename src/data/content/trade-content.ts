@@ -8,6 +8,8 @@ export const TRADE_FILE = 'common/trade.json'
 
 /** Never 0: a value divides capacity and payments. */
 const value = z.number().min(0.000001)
+/** A price as a multiple of the good's value. */
+const price = z.number().min(0.01).max(10)
 const amount = z.number().min(0)
 const percentage = z.number().min(0).max(1000)
 const days = z.number().int().min(0)
@@ -48,6 +50,14 @@ export const tradeSchema = z.strictObject({
       spareMonths: days,
       sparePlus: amount,
     }),
+  }),
+  prices: z.strictObject({
+    empty: price,
+    wanted: price,
+    spare: price,
+    glut: price,
+    food: z.strictObject({ wantDays: days.min(1), spareDays: days.min(1) }),
+    luxuriesGlut: z.number().min(1.000001),
   }),
   reserveMonthsOfTax: z.number().int().min(0),
   luxuries: z.strictObject({
@@ -93,6 +103,14 @@ export function toTradeRules(file: TradeFile): TradeRules {
         wantPlus: fixed(file.stocks.equipment.wantPlus),
         sparePlus: fixed(file.stocks.equipment.sparePlus),
       },
+    },
+    prices: {
+      empty: fixed(file.prices.empty),
+      wanted: fixed(file.prices.wanted),
+      spare: fixed(file.prices.spare),
+      glut: fixed(file.prices.glut),
+      food: { ...file.prices.food },
+      luxuriesGlut: fixed(file.prices.luxuriesGlut),
     },
     reserveMonthsOfTax: file.reserveMonthsOfTax,
     luxuries: {

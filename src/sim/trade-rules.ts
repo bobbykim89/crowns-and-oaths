@@ -45,6 +45,19 @@ export interface TradeRules {
     goods: { wantDays: number; wantPlus: Fixed; spareDays: number; sparePlus: Fixed }
     equipment: { wantMonths: number; wantPlus: Fixed; spareMonths: number; sparePlus: Fixed }
   }
+  /**
+   * A country's own price for a good, as a ratio of its value: `empty` with none in stock, `wanted` at its want,
+   * `spare` at its spare, `glut` from twice that or with no use for it, straight lines between. Food's price
+   * uses `food`'s days, and luxuries' is `glut` when `luxuriesGlut` times what its people want is made.
+   */
+  prices: {
+    empty: Fixed
+    wanted: Fixed
+    spare: Fixed
+    glut: Fixed
+    food: { wantDays: number; spareDays: number }
+    luxuriesGlut: Fixed
+  }
   /** A partner keeps this many months of its tax and pays only from gold above it. */
   reserveMonthsOfTax: number
   luxuries: {
