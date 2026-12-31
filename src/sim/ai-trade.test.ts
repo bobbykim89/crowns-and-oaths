@@ -362,6 +362,60 @@ test('with every merchant buying equipment, the food crisis closes that route: f
   ])
 })
 
+/** South short of equipment for `knights` knights (15 a month each), its route buying it from east open. */
+function importing(knights: number, first: readonly Command[] = []): GameState {
+  const s = addArmy(
+    setStock(withEastLand(), 'east', 'equipment', fixed(100_000)),
+    east,
+    'army-1',
+    'south',
+    'c',
+    Array.from({ length: knights }, () => 'knight'),
+  )
+  return applied(setStock(s, 'south', 'equipment', 0), [...first, buyEquipment])
+}
+
+const equipmentRoute = (s: GameState) => routeId(s, (r) => buyingFrom(r, 'east', 'equipment'))
+
+const addTo = (s: GameState) =>
+  ({ type: 'routeAction', route: equipmentRoute(s), action: 'addMerchant' }) as const
+
+test('still short, the AI adds merchants to its equipment route until it could cover the upkeep', () => {
+  // A merchant buys 75 a month at a full relationship: 15 gold at 0.2 each. Six knights use 90.
+  const s = importing(6)
+  expect(equipmentRouteMove(s, east, 'south')).toEqual([addTo(s)])
+  // With two it could buy 150: no third, though the route has yet to grow.
+  expect(equipmentRouteMove(applied(s, [addTo(s)]), east, 'south')).toEqual([])
+  // Five knights use 75, which one merchant covers.
+  expect(equipmentRouteMove(importing(5), east, 'south')).toEqual([])
+  // Its workshops made 15 of the 90 last month: one merchant covers the rest.
+  const here = s.countries.south!
+  const ledger = here.lastMonth ?? emptyLedger()
+  const lastMonth = { ...ledger, equipment: { ...ledger.equipment, workshops: fixed(15) } }
+  const making = { ...s, countries: { ...s.countries, south: { ...here, lastMonth } } }
+  expect(equipmentRouteMove(making, east, 'south')).toEqual([])
+})
+
+test('the AI adds no merchant to an equipment route held back by gold, stock or ships', () => {
+  const s = importing(6)
+  for (const limit of ['gold', 'spare', 'cargo'] as const) {
+    const held: GameState = {
+      ...s,
+      trade: { ...s.trade, routes: s.trade.routes.map((r) => ({ ...r, limit })) },
+    }
+    expect(equipmentRouteMove(held, east, 'south')).toEqual([])
+  }
+})
+
+test('with none free, the AI closes a route to add its merchant, never one buying food', () => {
+  const s = importing(6, [{ type: 'openDomesticRoute', province: 'c' }])
+  expect(equipmentRouteMove(s, east, 'south')).toEqual([
+    { type: 'routeAction', route: routeId(s, (r) => r.kind === 'domestic'), action: 'close' },
+    addTo(s),
+  ])
+  expect(equipmentRouteMove(importing(6, [buyFood]), east, 'south')).toEqual([])
+})
+
 test('short of equipment, the think opens a route buying it, beyond the month’s limits', () => {
   const idle = withEast((x) => {
     x.ai = {

@@ -3,12 +3,12 @@ import { rivalOf } from './ai-rules'
 import { applyCommand, type Command } from './commands'
 import { foodDemand, outsideEconomy } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
-import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
+import { fixed, mul, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { cargoNeed, cargoOf, routeNeed } from './navy'
 import { ownedBy } from './ownership'
 import { provinceOutput } from './province-output'
-import { EMPTY_MONTH, merchantsOf, monthlyCapacity, routePath, type Route } from './trade'
+import { EMPTY_MONTH, isActive, merchantsOf, monthlyCapacity, routePath, type Route } from './trade'
 import { tradeRefusal, type TradeCommand } from './trade-commands'
 import type { TradeGood } from './trade-rules'
 
@@ -229,10 +229,32 @@ const buyingRoute = (r: Route, country: string, good: TradeGood) =>
   r.owner === country && r.kind === 'international' && r.good === good && r.direction === 'buy'
 
 /**
+ * The route `country` closes to free a merchant for buying `good`: its route selling `good`, else the one that
+ * earned least last month (ties to the first opened) with one buying equipment last, never a route already buying
+ * food or `good`. Null for none.
+ */
+function leastRoute(state: GameState, country: string, good: 'food' | 'equipment'): Route | null {
+  const mine = state.trade.routes.filter(
+    (r) =>
+      r.owner === country && !buyingRoute(r, country, 'food') && !buyingRoute(r, country, good),
+  )
+  const selling = mine.find(
+    (r) => r.kind === 'international' && r.good === good && r.direction === 'sell',
+  )
+  const earned = (r: Route) => r.lastMonth?.gold ?? 0
+  const least = (routes: readonly Route[]) =>
+    routes.reduce<Route | null>(
+      (low, r) => (low === null || earned(r) < earned(low) ? r : low),
+      null,
+    )
+  // A route buying equipment only costs gold, so it would always be the least: it goes last, or the equipment
+  // crisis would take another merchant to open it again, every think.
+  return selling ?? least(mine.filter((r) => !buyingRoute(r, country, 'equipment'))) ?? least(mine)
+}
+
+/**
  * A crisis route: `country` opens a route buying `good` from the best partner. With every merchant at work it first
- * closes a route to free one: its route selling `good`, else the one that earned least last month (ties to the first
- * opened) with one buying equipment last, never a route already buying food or `good`. It closes nothing when no
- * partner would sell it `good`.
+ * closes a route to free one (`leastRoute`). It closes nothing when no partner would sell it `good`.
  */
 function crisisRoute(
   state: GameState,
@@ -252,24 +274,7 @@ function crisisRoute(
   }
   const memo = newMemo()
   if (!buying.some((c) => valueOf(state, rules, country, c, memo) > 0)) return []
-  // A route already buying what a crisis wants is never one to close.
-  const mine = state.trade.routes.filter(
-    (r) =>
-      r.owner === country && !buyingRoute(r, country, 'food') && !buyingRoute(r, country, good),
-  )
-  const selling = mine.find(
-    (r) => r.kind === 'international' && r.good === good && r.direction === 'sell',
-  )
-  const earned = (r: Route) => r.lastMonth?.gold ?? 0
-  const least = (routes: readonly Route[]) =>
-    routes.reduce<Route | null>(
-      (low, r) => (low === null || earned(r) < earned(low) ? r : low),
-      null,
-    )
-  // A route buying equipment only costs gold, so it would always be the least: it goes last, or the equipment
-  // crisis would take another merchant to open it again, every think.
-  const closing =
-    selling ?? least(mine.filter((r) => !buyingRoute(r, country, 'equipment'))) ?? least(mine)
+  const closing = leastRoute(state, country, good)
   if (closing === null) return []
   const close: Command = { type: 'routeAction', route: closing.id, action: 'close' }
   const closed = applyCommand(state, rules, country, close)
@@ -288,9 +293,36 @@ export function foodRouteMove(state: GameState, rules: GameRules, country: strin
 }
 
 /**
+ * One more merchant for `route`, on which `country`, still short, buys equipment: while its merchants, at a full
+ * relationship, couldn't carry the upkeep beyond what the workshops `made` last month. With none free it first
+ * closes a route (`leastRoute`). None for a route that isn't running, or that gold, the seller's stock or a lack
+ * of cargo ships holds back: more merchants would move no more.
+ */
+function addMerchantMove(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  route: Route,
+  made: Fixed,
+): Command[] {
+  if (route.limit !== null || !isActive(state, rules, route)) return []
+  const gold = monthlyCapacity(state, rules, { ...route, relationship: fixed(100) })
+  const carried = ratio(gold, rules.trade.values.equipment)
+  if (made + carried >= equipmentUpkeepOf(state, rules, country)) return []
+  const add: Command = { type: 'routeAction', route: route.id, action: 'addMerchant' }
+  if (hasFreeMerchant(state, rules, country)) return [add]
+  const closing = leastRoute(state, country, 'equipment')
+  if (closing === null) return []
+  const close: Command = { type: 'routeAction', route: closing.id, action: 'close' }
+  const closed = applyCommand(state, rules, country, close)
+  return closed.ok && hasFreeMerchant(closed.state, rules, country) ? [close, add] : []
+}
+
+/**
  * What `country` does for its equipment at its think. With a route buying equipment, it closes it once its stock is
- * in surplus, or once it isn't short and its workshops made its month's upkeep last month. Without one, while
- * short, it opens one from the best partner whose equipment is in surplus (`crisisRoute`).
+ * in surplus, or once it isn't short and its workshops made its month's upkeep last month; still short, it adds a
+ * merchant to it when it needs more (`addMerchantMove`). Without one, while short, it opens one from the best
+ * partner whose equipment is in surplus (`crisisRoute`).
  */
 export function equipmentRouteMove(state: GameState, rules: GameRules, country: string): Command[] {
   const here = state.countries[country]
@@ -300,9 +332,10 @@ export function equipmentRouteMove(state: GameState, rules: GameRules, country: 
   if (route) {
     const made = here.lastMonth?.equipment.workshops ?? 0
     const supplied = !short && made >= equipmentUpkeepOf(state, rules, country)
-    return equipmentInSurplus(state, rules, country) || supplied
-      ? [{ type: 'routeAction', route: route.id, action: 'close' }]
-      : []
+    if (equipmentInSurplus(state, rules, country) || supplied) {
+      return [{ type: 'routeAction', route: route.id, action: 'close' }]
+    }
+    return short ? addMerchantMove(state, rules, country, route, made) : []
   }
   return short ? crisisRoute(state, rules, country, 'equipment') : []
 }

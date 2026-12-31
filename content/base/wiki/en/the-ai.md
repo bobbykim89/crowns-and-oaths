@@ -18,7 +18,7 @@ leading no army go first, then mercenaries, then its weakest regiments. In debt,
 advisor and dismisses every commander leading no army. Short of food, it opens a route buying food from a country with food to spare, closing one of its
 routes first if every merchant is at work. Short of equipment (below a year of its armies' upkeep, with its
 repairs and refills), it opens a route buying equipment the same way, from a country with more than three years
-of its own; it closes it once its own stock reaches that, or once it is stocked and its workshops make its
+of its own, and adds merchants to it while one can't carry enough; it closes it once its own stock reaches that, or once it is stocked and its workshops make its
 upkeep.
 
 ## Its economy
