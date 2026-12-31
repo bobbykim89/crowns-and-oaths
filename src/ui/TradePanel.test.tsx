@@ -8,7 +8,7 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { TradePanel } from './TradePanel'
 import { tradeView } from './trade-view'
-import type { RouteEdit, TradeDraft } from './ui-state'
+import type { DealFilter, RouteEdit, TradeDraft } from './ui-state'
 import { WikiLinksProvider } from './wiki-link'
 
 afterEach(cleanup)
@@ -34,21 +34,28 @@ const buyFood: TradeDraft = {
   direction: 'buy',
 }
 
-function renderPanel(game: GameState, draft: TradeDraft, edit: RouteEdit | null = null) {
+function renderPanel(
+  game: GameState,
+  draft: TradeDraft,
+  edit: RouteEdit | null = null,
+  filter: DealFilter = { good: null, direction: null },
+) {
   const drafts: TradeDraft[] = []
   const commands: Command[] = []
   const edits: (RouteEdit | null)[] = []
+  const filters: DealFilter[] = []
   let closed = 0
   render(
     <TradePanel
-      view={tradeView(game, content.rules, player, content.text, draft, edit)}
+      view={tradeView(game, content.rules, player, content.text, draft, edit, filter)}
       onDraft={(d) => drafts.push(d)}
       onEdit={(e) => edits.push(e)}
+      onFilter={(f) => filters.push(f)}
       onCommand={(command) => commands.push(command)}
       onClose={() => closed++}
     />,
   )
-  return { drafts, commands, edits, closed: () => closed }
+  return { drafts, commands, edits, filters, closed: () => closed }
 }
 
 test('choosing a partner, good and direction sends the draft', () => {
@@ -155,6 +162,7 @@ test("Mercia's panel shows the Merchant Council's hold on its income", () => {
       view={tradeView(mercia, content.rules, 'mercia', content.text, buyFood)}
       onDraft={() => {}}
       onEdit={() => {}}
+      onFilter={() => {}}
       onCommand={() => {}}
       onClose={() => {}}
     />,
@@ -211,4 +219,41 @@ test('a domestic route has no Edit', () => {
   renderPanel(result.state, buyFood)
   expect(screen.getByTestId('trade-route-route-1')).toBeTruthy()
   expect(screen.queryByTestId('trade-edit-route-1')).toBeNull()
+})
+
+test('choosing a deal fills in the form', () => {
+  const { drafts } = renderPanel(start, buyFood)
+  const [first] = tradeView(start, content.rules, player, content.text, buyFood).deals
+  const row = screen.getByTestId(first!.testId)
+  for (const cell of [first!.partner, first!.deal, first!.price, first!.first, first!.grown])
+    expect(row.textContent).toContain(cell)
+  fireEvent.click(row)
+  expect(drafts).toEqual([{ kind: 'international', ...first!.offer }])
+})
+
+test("the deals' filter sends the good and the direction; pressing a direction again clears it", () => {
+  const all = renderPanel(start, buyFood)
+  fireEvent.change(screen.getByTestId('trade-deals-good'), { target: { value: 'food' } })
+  fireEvent.click(screen.getByTestId('trade-deals-sell'))
+  expect(all.filters).toEqual([
+    { good: 'food', direction: null },
+    { good: null, direction: 'sell' },
+  ])
+  cleanup()
+  const selling = renderPanel(start, buyFood, null, { good: 'food', direction: 'sell' })
+  fireEvent.click(screen.getByTestId('trade-deals-sell'))
+  fireEvent.change(screen.getByTestId('trade-deals-good'), { target: { value: '' } })
+  expect(selling.filters).toEqual([
+    { good: 'food', direction: null },
+    { good: null, direction: 'sell' },
+  ])
+})
+
+test('an import switch sends its command', () => {
+  const { commands } = renderPanel(start, buyFood)
+  const goods = screen.getByTestId('trade-import-goods')
+  expect(goods.getAttribute('aria-pressed')).toBe('false')
+  expect(screen.getByTestId('trade-import-food').getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(goods)
+  expect(commands).toEqual([{ type: 'acceptImports', good: 'goods', accept: true }])
 })

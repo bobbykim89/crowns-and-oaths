@@ -13,6 +13,8 @@ import {
   toNumber,
   type Command,
   type GameState,
+  type Route,
+  type TradeGood,
 } from '../sim'
 import { setStock, withFinishedResearch, withMeter } from '../sim/test-rules'
 import { provinceEconomyView, topBarView } from './economy-view'
@@ -336,4 +338,55 @@ test("the Trade panel names a decision's bonus to trade income: Form the Kush Em
   expect(tradeView(bonused, rules, 'madhyavar', text, buyLuxuries).faction).toContain(
     'The Kush kingdoms +10%',
   )
+})
+
+test('a route shows the price it trades at, and its capacity at that price', () => {
+  const priced = (factor: number): GameState => {
+    const g = opened()
+    const prices = { ...rules.trade.values, luxuries: rules.trade.values.luxuries * factor }
+    return { ...g, countries: { ...g.countries, leon: { ...g.countries.leon!, prices } } }
+  }
+  const row = (g: GameState) => view(g).routes[0]!
+  // A new route carries 6 gold's worth at the base price.
+  expect(row(priced(1)).price).toBe('Price 0.10 (fair)')
+  expect(row(priced(1)).relationship).toBe('Trade relationship 20 → 6 gold a month')
+  expect(row(priced(2)).price).toBe('Price 0.20 (scarce)')
+  expect(row(priced(2)).relationship).toBe('Trade relationship 20 → 12 gold a month')
+  expect(row(act(start(), { type: 'openDomesticRoute', province: 'seirone' })).price).toBeNull()
+})
+
+test('a route selling what its partner has enough of says so', () => {
+  const g = act(start(), { type: 'openRoute', partner: 'leon', good: 'goods', direction: 'sell' })
+  const noteFor = (good: TradeGood) => {
+    const route = { ...g.trade.routes[0]!, good, limit: 'wants' } as Route
+    return view({ ...g, trade: { ...g.trade, routes: [route] } }).routes[0]!.note
+  }
+  expect(noteFor('goods')).toBe('Leon has all the consumer goods it needs')
+  expect(noteFor('minerals')).toBe('Leon has all the minerals it needs')
+  expect(noteFor('equipment')).toBe('Leon has all the equipment it needs')
+  expect(noteFor('coal')).toBe('Leon has all the coal it needs')
+})
+
+test('the imports list has every good with its switch', () => {
+  const imports = (g: GameState) => view(g).imports
+  expect(imports(start()).map((i) => [i.good, i.name, i.accepted])).toEqual([
+    ['food', 'Food', true],
+    ['goods', text.t('trade.good.goods.name'), false],
+    ['minerals', 'Minerals', false],
+    ['equipment', 'Equipment', false],
+    ['luxuries', 'Luxuries', true],
+    ['coal', 'Coal', false],
+  ])
+  const [food, goods] = imports(start())
+  expect(food!.action.command).toEqual({ type: 'acceptImports', good: 'food', accept: false })
+  expect(goods!.action.command).toEqual({ type: 'acceptImports', good: 'goods', accept: true })
+  expect(goods!.action.disabled).toBeNull()
+  expect(imports(act(start(), goods!.action.command))[1]!.accepted).toBe(true)
+})
+
+test("the new route shows the draft's forecast; a domestic one has none", () => {
+  const { forecast } = view(start()).newRoute
+  expect(forecast[0]).toMatch(/^Price there: /)
+  expect(forecast.at(-1)).toBe("Estimates at this month's prices")
+  expect(view(start(), { kind: 'domestic', province: 'seirone' }).newRoute.forecast).toEqual([])
 })

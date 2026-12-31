@@ -12,7 +12,10 @@ import {
   merchantsStat,
   editCost,
   monthlyCapacity,
+  mulWide,
   openingCost,
+  priceOf,
+  ratio,
   routeNeed,
   seaRouteZones,
   routeBlock,
@@ -30,7 +33,8 @@ import { refusalText } from './event-view'
 import { researchNotes } from './research-view'
 import { factionNotes } from './faction-text'
 import { MERCHANT_COUNT, ROUTE_CARGO, routeFullKey, routeWhatKey, UI_TEXT } from './text-keys'
-import type { RouteEdit, TradeDraft } from './ui-state'
+import { dealRows, forecastLines, priceText, type DealRow } from './trade-deals'
+import type { DealFilter, RouteEdit, TradeDraft } from './ui-state'
 import { countryName as styledName } from './country-name'
 
 // The Trade panel and the map's trade lines, worked out from the game state as plain strings.
@@ -53,8 +57,10 @@ export interface RouteRow {
   what: string
   /** "2 merchants". */
   merchants: string
-  /** "Trade relationship 34 → 41 gold a month" (the capacity at today's relationship). */
+  /** "Trade relationship 34 → 41 gold a month" (the capacity at today's relationship and price). */
   relationship: string
+  /** The partner's price, which it trades at: "Price 0.36 (scarce)"; null for a domestic route. */
+  price: string | null
   /** Last month's lines: "Luxuries +62, Gold -6, Tariff +1"; domestic: "Tax +5%"; '' before a month ends. */
   lastMonth: string
   /** Why it moved less than its capacity, or why it is blocked, or "Stopped"; null when it runs full. */
@@ -83,6 +89,11 @@ export interface TradeView {
   /** "Cargo 14 of 16 needed: 88% of sea trade moves"; null when no route needs cargo ships. */
   cargo: string | null
   routes: readonly RouteRow[]
+  /** The routes we could open, best first, as the filter narrows them. */
+  deals: readonly DealRow[]
+  dealFilter: DealFilter
+  /** Each good, and whether other countries' routes may sell it to us. */
+  imports: readonly { good: TradeGood; name: string; accepted: boolean; action: TradeAction }[]
   /** The research in merchants, capacity, tariffs and growth: "Merchant Charters I: Merchant guild merchants +1". */
   research: readonly string[]
   /** The faction's hold on trade income: "Merchant Council −20%". */
@@ -93,6 +104,8 @@ export interface TradeView {
     goods: readonly { value: TradeGood; label: string }[]
     /** The draft, its partner filled in with the first when null. */
     draft: TradeDraft
+    /** What the draft's route would bring, line by line; empty for a domestic one or an unreachable partner. */
+    forecast: readonly string[]
     /** "Open (-26 gold)". */
     open: TradeAction
   }
@@ -116,6 +129,7 @@ export function tradeView(
   text: Text,
   draft: TradeDraft,
   edit: RouteEdit | null = null,
+  dealFilter: DealFilter = { good: null, direction: null },
 ): TradeView {
   if (!game.countries[player]) throw new Error(`no country "${player}"`)
   const { t } = text
@@ -202,6 +216,14 @@ export function tradeView(
     }
   }
 
+  /** The gold a route's merchants could trade for a month, at the price it trades at. */
+  const goldCapacity = (r: Route): Fixed => {
+    const capacity = monthlyCapacity(game, rules, r)
+    if (r.kind === 'domestic') return capacity
+    const price = priceOf(game, rules, r.partner, r.good)
+    return mulWide(capacity, ratio(price, rules.trade.values[r.good]))
+  }
+
   const routes = game.trade.routes
     .filter((r) => r.owner === player)
     .map((r): RouteRow => ({
@@ -211,8 +233,14 @@ export function tradeView(
       merchants: text.plural(MERCHANT_COUNT, r.merchants, { count: r.merchants }),
       relationship: t(UI_TEXT.tradeRelationship, {
         value: whole(toNumber(r.relationship)),
-        gold: whole(toNumber(monthlyCapacity(game, rules, r))),
+        gold: whole(toNumber(goldCapacity(r))),
       }),
+      price:
+        r.kind === 'domestic'
+          ? null
+          : t(UI_TEXT.tradeRoutePrice, {
+              price: priceText(rules, text, r.good, priceOf(game, rules, r.partner, r.good)),
+            }),
       lastMonth: lastMonth(r),
       note: note(r),
       cargo: routeCargo(r),
@@ -291,11 +319,38 @@ export function tradeView(
     t(UI_TEXT.tradeOpenTooltip, { cost }),
   ])
 
+  const forecast =
+    filled.kind === 'domestic' || filled.partner === null
+      ? []
+      : forecastLines(game, rules, player, text, {
+          partner: filled.partner,
+          good: filled.good,
+          direction: filled.direction,
+        })
+  const imports = TRADE_GOODS.map((good) => {
+    const name = t(`trade.good.${good}.name`)
+    const accepted = game.trade.imports[good]
+    return {
+      good,
+      name,
+      accepted,
+      action: action(
+        name,
+        { type: 'acceptImports', good, accept: !accepted },
+        `trade-import-${good}`,
+        [t(UI_TEXT.tradeImportTooltip, { good: name })],
+      ),
+    }
+  })
+
   const { total, working } = merchantsOf(game, rules, player)
   return {
     merchants: t(UI_TEXT.tradeMerchants, { working, total }),
     cargo: cargoText(game, rules, text, player),
     routes,
+    deals: dealRows(game, rules, player, text, dealFilter),
+    dealFilter,
+    imports,
     research: researchNotes(
       game,
       rules,
@@ -311,7 +366,7 @@ export function tradeView(
       text,
     ),
     faction: factionNotes(game, rules, player, 'trade.income', text),
-    newRoute: { partners, goods, draft: filled, open },
+    newRoute: { partners, goods, draft: filled, forecast, open },
   }
 }
 

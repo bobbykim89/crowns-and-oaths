@@ -61,6 +61,8 @@ export interface UiState {
   diplomacyTarget: string | null
   /** The Trade panel's new route; kept while it is closed. */
   tradeDraft: TradeDraft
+  /** Which of the Trade panel's best deals show; kept while it is closed. */
+  dealFilter: DealFilter
   /** The province panel's chosen tab, kept from one province to the next. */
   provinceTab: ProvinceTab
   /** The Trade panel's open route editor, or null. */
@@ -71,6 +73,12 @@ export interface UiState {
   peaceTicked: readonly string[]
   /** Picking sea zones on the map for a fleet's patrol (any number), raid or landing support (one), or null. */
   picking: Picking | null
+}
+
+/** The Trade panel's best deals narrowed to a good, to buying or selling, or neither (null). */
+export interface DealFilter {
+  good: TradeGood | null
+  direction: 'buy' | 'sell' | null
 }
 
 export type MenuScreen = 'main' | 'save' | 'load' | 'settings'
@@ -99,6 +107,7 @@ export function createInitialUiState(wikiStart: string): UiState {
     wiki: initialWikiNav(wikiStart),
     diplomacyTarget: null,
     tradeDraft: { kind: 'international', partner: null, good: 'food', direction: 'buy' },
+    dealFilter: { good: null, direction: null },
     routeEdit: null,
     provinceTab: 'overview',
     peaceWar: null,
@@ -127,6 +136,8 @@ export type UiEvent =
   | { type: 'diplomacyOpen'; country: string }
   /** Replaces the Trade panel's new route. */
   | { type: 'tradeDraft'; draft: TradeDraft }
+  /** Replaces the filter of the Trade panel's best deals. */
+  | { type: 'dealFilter'; filter: DealFilter }
   /** Shows a tab of the province panel. */
   | { type: 'provinceTab'; tab: ProvinceTab }
   /** Opens the route editor, changes what it has, or (null) closes it. */
@@ -199,6 +210,9 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   }
   if (event.type === 'tradeDraft') {
     return state.menuOpen ? state : { ...state, tradeDraft: event.draft }
+  }
+  if (event.type === 'dealFilter') {
+    return state.menuOpen ? state : { ...state, dealFilter: event.filter }
   }
   if (event.type === 'provinceTab') {
     return state.menuOpen || state.provinceTab === event.tab

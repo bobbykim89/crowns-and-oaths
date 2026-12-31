@@ -1028,6 +1028,28 @@ export const UI_TEXT = {
   tradeEditDomestic: 'ui.trade.editDomestic',
   tradeImportsOff: 'ui.trade.importsOff',
   tradeUnchanged: 'ui.trade.unchanged',
+  // The best deals, a new route's forecast, and the goods others may sell us.
+  tradeDeals: 'ui.trade.deals.title',
+  tradeDealsNote: 'ui.trade.deals.note',
+  tradeDealsNone: 'ui.trade.deals.none',
+  tradeAllGoods: 'ui.trade.deals.allGoods',
+  tradeDealColumn: 'ui.trade.deals.deal',
+  tradePriceColumn: 'ui.trade.deals.price',
+  tradeFirstMonthColumn: 'ui.trade.deals.firstMonth',
+  tradeOnceGrownColumn: 'ui.trade.deals.onceGrown',
+  tradePriceScarce: 'ui.trade.price.scarce',
+  tradePriceFair: 'ui.trade.price.fair',
+  tradePricePlentiful: 'ui.trade.price.plentiful',
+  tradeRoutePrice: 'ui.trade.price.route',
+  tradePriceThere: 'ui.trade.forecast.price',
+  tradeFirstMonth: 'ui.trade.forecast.firstMonth',
+  tradeOnceGrown: 'ui.trade.forecast.onceGrown',
+  tradeOwnWorth: 'ui.trade.forecast.ownWorth',
+  tradeOpening: 'ui.trade.forecast.opening',
+  tradeNoPayback: 'ui.trade.forecast.noPayback',
+  tradeEstimates: 'ui.trade.forecast.estimates',
+  tradeImports: 'ui.trade.imports.title',
+  tradeImportTooltip: 'ui.trade.imports.tooltip',
   // Refusals of the military commands.
   militaryNotOwned: 'ui.military.refusal.notOwned',
   militaryInRevolt: 'ui.military.refusal.inRevolt',
@@ -1295,6 +1317,8 @@ export const SPEED_PER_DAY = 'wiki.speeds.perDay'
 
 /** Plural: a route's merchants, e.g. "2 merchants". */
 export const MERCHANT_COUNT = 'ui.trade.merchantCount'
+/** Plural by months: "Opening costs 26 gold, paid back in 5 months". */
+export const PAYBACK_MONTHS = 'ui.trade.forecast.payback'
 /** Plural: "Needs 3 cargo ships". */
 export const ROUTE_CARGO = 'ui.trade.routeCargo'
 /** Plurals of the navy's views. */
@@ -1583,6 +1607,7 @@ export function allCodeKeys(): string[] {
       PLOT_COOLDOWN,
       REGENCY_LEFT,
       MERCHANT_COUNT,
+      PAYBACK_MONTHS,
       ROUTE_CARGO,
       NAVY_SAILING,
       NAVY_RETREATING,

@@ -823,6 +823,58 @@ kbd {
   font: inherit;
 }
 
+/* Wider than the other side panels, so a deal fits on a line. */
+.side-panel.trade-panel {
+  width: 480px;
+}
+
+/* The best deals: a row fills in the new route's form. */
+.trade-deals {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85em;
+}
+
+.trade-deals th {
+  color: #7d838e;
+  font-weight: normal;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.trade-deals th,
+.trade-deals td {
+  padding: 2px 6px 2px 0;
+}
+
+.trade-deals th:nth-child(n + 4),
+.trade-deals td:nth-child(n + 4) {
+  padding-right: 0;
+  padding-left: 4px;
+  text-align: right;
+}
+
+.trade-deals td:nth-child(2),
+.trade-deals td:nth-child(3) {
+  white-space: nowrap;
+}
+
+.trade-deals tbody tr {
+  cursor: pointer;
+}
+
+.trade-deals tbody tr:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.trade-deals .link-button {
+  margin: 0;
+}
+
+.trade-forecast {
+  margin: 6px 0;
+}
+
 /* The army in the left panel: a link to its province, its morale bar, regiments and orders. */
 .link-button {
   padding: 0;
@@ -963,6 +1015,10 @@ kbd {
 /* A side panel covers the right edge (its width, padding and border), so the cards step left of it. */
 .side-panel ~ .news-cards {
   right: 405px;
+}
+
+.side-panel.trade-panel ~ .news-cards {
+  right: 525px;
 }
 
 .side-panel.wiki-panel ~ .news-cards {

@@ -30,6 +30,26 @@ test('opening a route lists it in the Trade panel and the gold tooltip', async (
   await expect(page.getByTestId('tooltip')).toContainText('Routes opened')
 })
 
+test('the best deals fill in a new route, which opens at the price shown', async () => {
+  await page.keyboard.press('t')
+  const deal = page.locator('[data-testid^="trade-deal-"]').first()
+  const id = (await deal.getAttribute('data-testid'))!
+  const [, partner, direction, good] = /^trade-deal-(.+)-(buy|sell)-(.+)$/.exec(id)!
+  const price = await deal.locator('td').nth(2).innerText()
+  await deal.click()
+  await expect(page.getByTestId('trade-partner')).toHaveValue(partner!)
+  await expect(page.getByTestId('trade-good')).toHaveValue(good!)
+  await expect(page.getByTestId(`trade-direction-${direction}`)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.getByTestId('trade-forecast')).toContainText(`Price there: ${price}`)
+  await page.getByTestId('trade-open').click()
+  await expect(page.getByTestId('trade-route-route-1')).toContainText(`Price ${price}`)
+  // It is open now, so no longer a deal.
+  await expect(page.getByTestId(id)).toHaveCount(0)
+})
+
 test('F3 shows the trade routes', async () => {
   const button = page.getByRole('button', { name: 'Trade routes' })
   await page.keyboard.press('F3')
