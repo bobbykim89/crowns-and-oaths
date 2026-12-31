@@ -198,7 +198,7 @@ export function offerWorth(
     if (mineralWorth(state, rules, country, memo) <= 0) return 0
   } else {
     const { want } = stockLevels(state, rules, country, good)
-    if (here.stock[good] >= mul(want, rules.ai.economy.importBelow)) return 0
+    if (here.stock[good] >= mulWide(want, rules.ai.economy.importBelow)) return 0
   }
   if (spareOf(state, rules, partner, good) <= 0) return 0
   const f = routeForecast(state, rules, country, offer, memo.forecast, merchants)

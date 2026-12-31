@@ -2,13 +2,21 @@ import { expect, test } from 'vitest'
 import {
   advisorMove,
   buildMove,
+  economyOutlook,
   expensesOf,
   projectValue,
   settingMoves,
   wantedTaxLevel,
 } from './ai-economy'
+import { bestRouteValues } from './ai-route-value'
 import { equipmentWanted } from './market'
-import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
+import {
+  applyCommand,
+  commandCost,
+  commandRefusal,
+  type BuildCommand,
+  type Command,
+} from './commands'
 import { emptyLedger, fullyStaffed } from './economy-state'
 import { aiDay } from './ai'
 import { fromDayNumber } from './calendar'
@@ -23,6 +31,7 @@ import { provinceOutput } from './province-output'
 import {
   addArmy,
   addFleet,
+  setConstruction,
   setStock,
   testBuilding,
   testRules,
@@ -31,8 +40,10 @@ import {
   withEast,
   withProvince,
   withInfirmary,
+  withMarket,
   withNeeds,
   withRules,
+  withWorkingBuildings,
 } from './test-rules'
 
 const rules = testRules()
@@ -667,4 +678,129 @@ test('a filled post or an unwanted type is never hired', () => {
     }
   })
   expect(advisorMove(hiring(game(), 'south', 10, [2, 4]), wantsNone, 'south')).toBeNull()
+})
+
+/** `withEast` with north no rival of south's and 30 gold a merchant: the base game's load of 10 minerals a day. */
+const trading = withEast((r) => {
+  r.ai = {
+    ...r.ai,
+    profiles: r.ai.profiles.map((p) => (p.id === 'southern' ? { ...p, rivals: [] } : p)),
+  }
+  r.trade.merchantGoldPerMonth = fixed(30)
+})
+
+/** South, with `buildings` in its capital and no ore, beside east in d with `spare` minerals; north has none. */
+function oreless(spare: number, buildings: string[] = []): GameState {
+  let s = withProvince(newGame(trading, 1, 'north', { ai: true }), 'd', { owner: 'east' })
+  s = withWorkingBuildings(s, trading, 'c', ['royal_palace', ...buildings])
+  for (const id of ['north', 'south', 'east']) {
+    s = withMarket(setStock(s, id, 'gold', fixed(100_000)), trading, id)
+    s = setStock(s, id, 'minerals', 0)
+  }
+  return setStock(s, 'east', 'minerals', fixed(spare))
+}
+const outlookOf = (s: GameState) => economyOutlook(s, trading, 'south')
+
+test('minerals a route brought last month count for a new workshop', () => {
+  const s = oreless(0)
+  const ledger = emptyLedger()
+  const withTrade = (trade: number): GameState => {
+    const lastMonth = {
+      ...ledger,
+      days: 30,
+      minerals: { ...ledger.minerals, trade: fixed(trade) },
+    }
+    return { ...s, countries: { ...s.countries, south: { ...s.countries.south!, lastMonth } } }
+  }
+  const none = outlookOf(withTrade(0))
+  const some = outlookOf(withTrade(300))
+  expect(some.mineralsForWorkshops - none.mineralsForWorkshops).toBe(fixed(10))
+  expect(some.mineralsSpare - none.mineralsSpare).toBe(fixed(10))
+  // What it sold is no loss: it sells only what it can spare.
+  expect(outlookOf(withTrade(-300)).mineralsForWorkshops).toBe(none.mineralsForWorkshops)
+})
+
+test("a country with no ore counts one merchant's load when a partner can spare minerals", () => {
+  const found = (s: GameState) => outlookOf(s).mineralsForWorkshops
+  expect(found(oreless(100_000, ['merchant_guild']))).toBe(fixed(10))
+  // No merchants, or nobody with minerals to spare: none.
+  expect(found(oreless(100_000))).toBe(0)
+  expect(found(oreless(0, ['merchant_guild']))).toBe(0)
+  // Both merchants on a domestic route still count; on routes abroad they don't.
+  const guild = oreless(100_000, ['merchant_guild'])
+  const issue = (s: GameState, commands: readonly Command[]) =>
+    commands.reduce((state, command) => {
+      const done = applyCommand(state, trading, 'south', command)
+      if (!done.ok) throw new Error(`refused: ${command.type}`)
+      return done.state
+    }, s)
+  const twice = (open: Command) =>
+    issue(guild, [open, { type: 'routeAction', route: 'route-1', action: 'addMerchant' }])
+  expect(found(twice({ type: 'openDomesticRoute', province: 'c' }))).toBe(fixed(10))
+  expect(
+    found(twice({ type: 'openRoute', partner: 'east', good: 'food', direction: 'sell' })),
+  ).toBe(0)
+  // A workshop or guild on its way would take that load; anything else wouldn't.
+  const building = (id: string) =>
+    setConstruction(guild, 'c', { kind: 'building', building: id, progress: 0 })
+  expect(found(building('workshop'))).toBe(0)
+  expect(found(building('artisan_guild'))).toBe(0)
+  expect(found(building('farm'))).toBe(fixed(10))
+})
+
+test('with no merchant free, a merchant guild is worth the best routes its merchants could open', () => {
+  const guild: BuildCommand = { type: 'build', province: 'c', building: 'merchant_guild' }
+  const selling = (stock: number, buildings: string[] = []) => {
+    let s = setStock(oreless(0, buildings), 'south', 'equipment', fixed(stock))
+    s = setStock(s, 'south', 'coal', 0)
+    s = withMarket(s, trading, 'east', { equipment: [0, 100] }, { equipment: 1.5 })
+    return setStock(s, 'east', 'equipment', 0)
+  }
+  const rich = selling(1_000_000)
+  const best = bestRouteValues(rich, trading, 'south', 3)
+  expect(best.length).toBeGreaterThan(0)
+  expect(outlookOf(rich).routeWorths).toEqual(best)
+  const worth = (s: GameState, r = trading) => projectValue(s, r, 'south', guild)
+  const plain = { ...outlookOf(rich), routeWorths: [] }
+  const sum = best.slice(0, 2).reduce((a, b) => a + b, 0)
+  expect(worth(rich) - projectValue(rich, trading, 'south', guild, undefined, plain)).toBe(sum)
+  // With a merchant free it needs no more of them.
+  expect(outlookOf(selling(1_000_000, ['merchant_guild'])).routeWorths).toEqual([])
+  // A trade-minded country counts no less than a new route's load for each.
+  const minded = {
+    ...trading,
+    ai: {
+      ...trading.ai,
+      profiles: trading.ai.profiles.map((p) =>
+        p.id === 'southern' ? { ...p, tradeMinded: true } : p,
+      ),
+    },
+  }
+  const load = 2 * fixed(6)
+  const mindedWorth = (routeWorths: readonly number[]) =>
+    projectValue(rich, minded, 'south', guild, undefined, { ...plain, routeWorths }) -
+    projectValue(rich, trading, 'south', guild, undefined, plain)
+  expect(mindedWorth([])).toBe(load)
+  expect(mindedWorth([fixed(1)])).toBe(load)
+  expect(mindedWorth([fixed(20), fixed(10), fixed(5)])).toBe(fixed(30))
+})
+
+test('a country short of ore researches commerce', () => {
+  const r = withRules((x) => {
+    const [first] = x.research.projects
+    x.research.projects = [
+      ...x.research.projects,
+      { ...first!, id: 'contracts', category: 'commerce', requires: [] },
+    ]
+  })
+  const picked = (made: number, used: number) => {
+    const s = withMarket(newGame(r, 1, 'north', { ai: true }), r, 'north', {
+      minerals: [made, used],
+    })
+    return settingMoves(s, r, 'north').flatMap((c) =>
+      c.type === 'pickResearch' ? [c.project] : [],
+    )
+  }
+  expect(picked(5, 5)).not.toContain('contracts')
+  expect(picked(5, 6)).toContain('contracts')
 })
