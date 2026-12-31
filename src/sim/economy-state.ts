@@ -594,6 +594,11 @@ export interface CountryState {
   diplomaticPower: Fixed
   /** Gold a unit of each good here, set on the 1st for the month; null before a day has run. */
   prices: Prices | null
+  /**
+   * Set with the prices: null for a country that isn't large (`TradeRules.large`), else the partners it is friendly
+   * enough with to trade on normal terms.
+   */
+  largeFriends: readonly string[] | null
   /** What the last day made and would have used at full work; null before a day has run. */
   flows: DayFlows | null
   /** Today's luxuries: made and wanted (set by the day's economy), then sold and bought on routes. */
@@ -724,6 +729,7 @@ export function startingCountries(
         diplomaticPower: rules.diplomacy.power.start,
         flows: null,
         prices: null,
+        largeFriends: null,
         luxuriesToday: { made: 0, wanted: 0, sold: 0, bought: 0, worth: 0, kinds: {} },
       },
     ]),

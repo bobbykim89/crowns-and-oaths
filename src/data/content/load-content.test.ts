@@ -1893,6 +1893,7 @@ test('the rules carry trade', () => {
     rarePrice: percent(50),
     variety: { stability: fixed(1), tax: percent(1) },
   })
+  expect(trade.large).toEqual({ provinces: 25, change: percent(25), friendlyFrom: 60 })
   expect(trade.domestic.tax).toBe(percent(5))
 })
 

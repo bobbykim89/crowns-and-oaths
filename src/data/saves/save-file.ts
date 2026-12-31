@@ -182,6 +182,16 @@ function withFieldsAdded(game: GameState): GameState {
     )
     g = { ...g, countries }
   }
+  // Phase 20b added large countries' terms: the next 1st sets them.
+  if (!Object.values(g.countries).every((c) => c.largeFriends !== undefined)) {
+    const countries = Object.fromEntries(
+      Object.entries(g.countries).map(([id, c]) => [
+        id,
+        { ...c, largeFriends: c.largeFriends ?? null },
+      ]),
+    )
+    g = { ...g, countries }
+  }
   // Phase 20a added the player's import switches.
   if (g.trade.imports === undefined) g = { ...g, trade: { ...g.trade, imports: STARTING_IMPORTS } }
   // Phase 18h added equipment upkeep and guilds' minerals to the ledgers, and the guilds' share.

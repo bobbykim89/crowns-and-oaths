@@ -321,6 +321,22 @@ test("a save from before rare luxuries (Phase 20b) keeps last month's bought lux
   }
 })
 
+test('a save from before large countries (Phase 20b) loads with no terms, set on the next 1st', () => {
+  const game = days(newGame(rules, 3, 'seirone', { ai: true }), 40)
+  const countries = Object.fromEntries(
+    Object.entries(game.countries).map(([id, c]) => {
+      const copy: Partial<typeof c> = { ...c }
+      delete copy.largeFriends
+      return [id, copy]
+    }),
+  )
+  const header = newSaveHeader(game, stamp, 'manual', 'A Phase 21 save', 1_000)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp, rules)
+  if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
+  for (const c of Object.values(loaded.game.countries)) expect(c.largeFriends).toBeNull()
+  expect(days(loaded.game, 31).countries.aidmir!.largeFriends).not.toBeNull()
+})
+
 test('a save made before a project’s effects changed counts its finished projects as the rules have them now', () => {
   const game = newGame(rules, 3, 'seirone')
   const here = game.research.seirone!

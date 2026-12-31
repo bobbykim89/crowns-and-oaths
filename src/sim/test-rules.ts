@@ -1085,6 +1085,7 @@ export const TEST_TRADE_RULES: TradeRules = {
     rarePrice: percent(50),
     variety: { stability: fixed(1), tax: percent(1) },
   },
+  large: { provinces: 25, change: percent(25), friendlyFrom: 60 },
   domestic: { tax: percent(5), merchantGoldPerMonth: fixed(15) },
 }
 

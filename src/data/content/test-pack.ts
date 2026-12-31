@@ -506,6 +506,7 @@ export const TEST_TRADE = {
   },
   reserveMonthsOfTax: 1,
   luxuries: { rareWeight: 1.5, rarePricePercent: 50, variety: { stability: 1, taxPercent: 1 } },
+  large: { provinces: 25, percent: 25, friendlyFrom: 60 },
   domestic: { taxPercent: 5, merchantGoldPerMonth: 15 },
 }
 

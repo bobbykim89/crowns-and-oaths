@@ -69,6 +69,7 @@ import { projectValue } from '../../sim/ai-economy'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { applyEffects } from '../../sim/event-effects'
 import { NO_TARGETS } from '../../sim/decisions'
+import { tradeDay } from '../../sim/trade-day'
 import { baseCapacity, monthlyCapacity, type Route } from '../../sim/trade'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
@@ -1379,6 +1380,7 @@ test('trade has the spec values', () => {
   expect(trade.food).toEqual({ spareAboveDays: 60, wantedUpToDays: 90, reserveMonthsOfTax: 1 })
   expect(trade.luxuries.rareWeight).toBe(fixed(1.5))
   expect(trade.luxuries.rarePrice).toBe(percent(50))
+  expect(trade.large).toEqual({ provinces: 25, change: percent(25), friendlyFrom: 60 })
   expect(trade.domestic).toEqual({ tax: percent(5), merchantGoldPerMonth: fixed(15) })
   const guild = buildings.find((b) => b.id === 'merchant_guild')!
   expect(guild.where.capital).toBe(true)
@@ -1390,6 +1392,13 @@ test('trade has the spec values', () => {
   expect(port.effects.merchants).toBe(1)
   expect(port.effects.port).toBe(true)
   expect(port.cost).toEqual({ gold: fixed(80), goods: fixed(40), days: 150 })
+})
+
+test('Aidmir, Muberk and Leon start large, and nobody else', () => {
+  const { rules } = content()
+  const s = tradeDay(newGame(rules, 1, 'mercia'), rules)
+  const large = rules.countries.filter((id) => s.countries[id]!.largeFriends !== null)
+  expect(large.sort()).toEqual(['aidmir', 'leon', 'muberk'])
 })
 
 test('the chief of commerce is the fifth advisor type', () => {

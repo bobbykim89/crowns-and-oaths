@@ -65,6 +65,12 @@ export const tradeSchema = z.strictObject({
     rarePricePercent: percentage,
     variety: z.strictObject({ stability: amount, taxPercent: percentage }),
   }),
+  /** A large country's worse prices with partners who aren't friends; under 100%, or it would sell for nothing. */
+  large: z.strictObject({
+    provinces: z.number().int().min(1),
+    percent: z.number().min(0).max(99),
+    friendlyFrom: wholePoints,
+  }),
   domestic: z.strictObject({ taxPercent: percentage, merchantGoldPerMonth: amount }),
 })
 export type TradeFile = z.infer<typeof tradeSchema>
@@ -121,6 +127,11 @@ export function toTradeRules(file: TradeFile): TradeRules {
         stability: fixed(file.luxuries.variety.stability),
         tax: percent(file.luxuries.variety.taxPercent),
       },
+    },
+    large: {
+      provinces: file.large.provinces,
+      change: percent(file.large.percent),
+      friendlyFrom: file.large.friendlyFrom,
     },
     domestic: {
       tax: percent(file.domestic.taxPercent),

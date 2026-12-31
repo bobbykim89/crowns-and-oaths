@@ -71,6 +71,11 @@ export interface TradeRules {
     /** For each rare kind bought: points to the stability target and a ratio to the luxury tax bonus. */
     variety: { stability: Fixed; tax: Fixed }
   }
+  /**
+   * A country with this many provinces or more is large: with a partner whose relationship is below `friendlyFrom`
+   * whole points it pays `change` more when it buys and gets `change` less when it sells, as a ratio of the price.
+   */
+  large: { provinces: number; change: Fixed; friendlyFrom: number }
   /** A domestic route's tax bonus in its province, as a ratio, and its own gold's worth a merchant a month. */
   domestic: { tax: Fixed; merchantGoldPerMonth: Fixed }
 }

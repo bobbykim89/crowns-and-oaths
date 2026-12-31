@@ -6,6 +6,8 @@ import type { GameRules, GameState } from './game'
 import { unitOf } from './military'
 import { repairEquipment } from './navy-day'
 import { shipOf } from './navy-rules'
+import { relationOf, wholePoints } from './diplomacy'
+import { ownedBy } from './ownership'
 import { dayFlows } from './first-day'
 import { luxuryWorth } from './rare'
 import { perState } from './per-state'
@@ -198,12 +200,43 @@ export function priceOf(
 /** `monthPrices` while a country has none yet. */
 const firstPrices = perState(monthPrices)
 
-/** `state` with every country's prices set for the month, or (`missing`) only those never worked out. */
+/** Whom `country` would trade with on normal terms as things stand today: null, everyone, unless it is large. */
+function friendsWhileLarge(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+): readonly string[] | null {
+  const { provinces, friendlyFrom } = rules.trade.large
+  if (ownedBy(state, rules, country).length < provinces) return null
+  return rules.countries.filter(
+    (c) => c !== country && wholePoints(relationOf(state, country, c)) >= friendlyFrom,
+  )
+}
+
+const firstFriends = perState(friendsWhileLarge)
+
+/** `country`'s `largeFriends` this month, worked out as things stand while its prices are. */
+export function largeFriendsOf(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+): readonly string[] | null {
+  const here = state.countries[country]!
+  return here.prices === null ? firstFriends(state, rules, country) : here.largeFriends
+}
+
+/** `state` with every country's prices, and a large one's friends, set for the month, or (`missing`) only those never worked out. */
 export function withMonthPrices(state: GameState, rules: GameRules, missing = false): GameState {
   const countries = Object.fromEntries(
     Object.entries(state.countries).map(([id, c]) => [
       id,
-      missing && c.prices !== null ? c : { ...c, prices: monthPrices(state, rules, id) },
+      missing && c.prices !== null
+        ? c
+        : {
+            ...c,
+            prices: monthPrices(state, rules, id),
+            largeFriends: friendsWhileLarge(state, rules, id),
+          },
     ]),
   )
   return { ...state, countries }
