@@ -39,7 +39,7 @@
     "equipmentShortWeight": 3,
     "mineralsYears": 2,
     "equipmentDrawdownMonths": 24,
-    "importBudgetPercent": 30,
+    "importBudgetPercent": 50,
     "importBelowPercent": 33,
     "routePaybackMonths": 60,
     "swapPercent": 150,

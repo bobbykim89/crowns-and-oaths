@@ -212,7 +212,7 @@ month; `src/sim/ai-trade.ts` chooses. Tuning values under `economy` in `common/a
 - **One more merchant** on a route abroad that carried all it could yesterday: what the route brings with it less
   what it brings without.
 - **By sea,** cut to the share of the need its cargo ships cover, counting the new route.
-- **Budget:** its routes buying minerals, goods and coal pay at most `importBudgetPercent` (30%) of a month's tax a
+- **Budget:** its routes buying minerals, goods and coal pay at most `importBudgetPercent` (50%) of a month's tax a
   month, plus what its routes earned by selling last month, checked daily.
 
 A **free merchant** takes the best of these above 0. Never with a rival; ties go abroad first, then by partner, then by
