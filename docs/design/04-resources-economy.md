@@ -136,6 +136,17 @@ bonus each, times the share met, outside the caps above. Every stock's tooltip h
 routes opened, trade and tariffs, and luxuries bought and sold (see
 [Trade](09-trade.md#as-built-in-phase-8b)).
 
+## Uneven resources
+
+The developer's direction (2026-12-30): countries are **unequal on purpose**. Large empires hold every resource but have
+few friends; small kingdoms such as Mercia lack some, buy them by trade and sell their surplus for profit. The kingdom
+a player picks is a second kind of difficulty, beside the setting. A kingdom without ore gets it only by trade or by
+taking land that has some. At the start 14 of the 25 countries mine no minerals and 3 dig coal.
+
+Built in Phase 20a: every good has, in each country, a **want** (the stock it buys up to), a **spare** (what it holds
+above the stock it keeps) and a **price** that follows its scarcity. See
+[Trade](09-trade.md#as-built-in-phase-20a).
+
 ## Manpower
 
 - Your recruitable population. You can only recruit military units up to a certain percentage of the

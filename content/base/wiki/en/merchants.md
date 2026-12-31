@@ -17,7 +17,9 @@ trading port in Torvik, and so with one merchant. See [Buildings](wiki:buildings
 
 ## Adding and removing
 
-**+ Merchant** puts a free merchant on a route: it carries more, and its relationship grows faster.
+**+ Merchant** puts a free merchant on a route: it carries more, and its relationship grows faster. Each carries up
+to 30 gold of goods a month abroad, 15 at home (see [Trade routes](wiki:trade-routes)). A route already held back by
+what its partner wants or can spare gains nothing from another; its row says so.
 **- Merchant** takes one off. A route keeps at least one; close it to free the last.
 
 ## Losing a building

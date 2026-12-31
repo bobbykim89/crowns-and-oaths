@@ -15,7 +15,8 @@ Seirone starts with a mine in Kaskimaa, and Dagoria and Sarga with mines in thei
 can be bought on a [trade route](wiki:trade).
 
 Coal is a [trade](wiki:trade) good, worth 0.2 gold: a country with coal to spare can sell it on a route, and
-one that needs it can buy it.
+one that needs it can buy it. Only a country whose armies burn coal wants any, so nobody else buys it from you (see
+[Prices](wiki:prices)).
 
 ## Burning coal
 

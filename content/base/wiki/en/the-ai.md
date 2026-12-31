@@ -2,7 +2,7 @@
 title: The AI
 topic: diplomacy
 order: 5
-keywords: ai, computer, other countries, rivals, within reach, old claims, busy rival, lead, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies, building, build, school, market, infirmary, equipment, minerals
+keywords: ai, computer, other countries, rivals, trade, routes, merchants, within reach, old claims, busy rival, lead, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies, building, build, school, market, infirmary, equipment, minerals
 ---
 
 Every country you don't play is run by the AI. It uses the same actions you do, by the same rules: it builds,
@@ -28,14 +28,16 @@ Each month, besides its other actions, a country:
 - **Sets its tax:** High while its stability is 60 or more and none of its land is in revolt, Low below 30,
   Moderate otherwise (see [Tax level](wiki:tax-level)).
 - **Picks research:** the cheapest open project in each field its character favors, and Military too while a
-  rival it can reach is stronger (see [Research](wiki:research)).
+  rival it can reach is stronger, and Commerce while its workshops and guilds use more minerals than it mines (see
+  [Research](wiki:research)).
 - **Starts one building** or infrastructure level: whichever pays back soonest for its cost. It counts what
   the building makes, the tax of the workers its province can hire for it, less the goods and luxuries those
   workers will want. It values a market by the gold its province's shoppers bring, an infirmary by the people it
   adds over the years, and a school by the workers it hires sooner where jobs wait. It favors farms when its
   food runs short, workshops when its armies' upkeep, repairs and refills wait on equipment, merchant buildings
-  if it lives by trade or needs them to buy equipment it can't make, and fortresses on a rival's border.
-  A new workshop or artisan guild counts only what the minerals it would get can make, a workshop's equipment
+  when every merchant is busy and there are good routes left to open, or it lives by trade, or needs them to buy
+  equipment it can't make, and fortresses on a rival's border.
+  A new workshop or artisan guild counts only what the minerals it would get can make, bought ones included, a workshop's equipment
   counts nothing while the stock holds three years of upkeep, goods count nothing while it holds three years of
   its people's needs, and a guild's luxuries count only up to what its people went without. It stops wanting mines once it holds two years of its workshops' and guilds' minerals.
   It waits until its gold covers 6 months of expenses plus the cost, but short of equipment a workshop needs
@@ -43,9 +45,28 @@ Each month, besides its other actions, a country:
 - **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising.
 - **Settles land beside it** that broke away, one province at a time, while its gold covers 6 months of
   expenses plus the cost (see [Settling](wiki:settling)).
-- **Opens one trade route**, if it has a merchant free: a route at home, food or luxuries sold to a country
-  that wants them, or food bought when it runs short (see [Trade routes](wiki:trade-routes)). It never
-  trades with a rival. With every merchant busy, it closes a route abroad that moved nothing last month.
+- **Puts one merchant to work**, if it has one free, wherever that brings the most gold (see How
+  it trades, below).
+
+## How it trades
+
+It weighs every [route](wiki:trade-routes) it could open by the same forecast the Trade panel shows you, and never
+trades with a rival.
+
+- **It sells** any good it can spare, where that earns most once the route has grown, unless the opening would take
+  more than five years to pay back.
+- **It buys minerals** for its workshops and guilds while what they make of them is worth more than they cost.
+  Equipment it needs itself counts at its value, and the rest at the best [price](wiki:prices) another country would
+  pay; with no buyer left, it stops buying. It buys consumer goods and coal once its stock falls below a third of what
+  it wants.
+- **It keeps to a budget.** Minerals, consumer goods and coal together cost it at most 30% of a month's tax, plus what
+  its routes earned by selling last month. Food and equipment it is short of aren't limited.
+- **One more merchant** goes on a route that is carrying all it can, when that is worth more than a new one.
+- **With every merchant busy**, it closes a route abroad that moved nothing last month, or gives up its poorest route
+  at home for one abroad worth at least half as much again.
+- **Short of equipment**, it opens no route that would cost it the gold for a workshop.
+
+It sells you only the goods you accept (see [Prices](wiki:prices)).
 
 ## Character
 

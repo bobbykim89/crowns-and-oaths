@@ -2,15 +2,19 @@
 title: Trade routes
 topic: trade
 order: 2
-keywords: route, routes, cargo, cargo ships, trade route, path, land, sea, port, open, opening cost, capacity, trade relationship, growth, stop, resume, close, blocked, domestic, map mode, edit, change good
+keywords: route, routes, cargo, cargo ships, trade route, path, land, sea, port, open, opening cost, capacity, trade relationship, growth, stop, resume, close, blocked, domestic, map mode, edit, change good, forecast, best deals, accept imports
 ---
 
 ## Opening a route
 
 In the Trade panel ({key:panel.trade}), choose a partner, a good and whether to buy or sell, then press
-**Open**. Opening costs a month of your tax, never less than 10 gold, paid at once; a domestic route costs
+**Open**, or pick one of the [best deals](wiki:prices) to fill the form in. Before you open it, the form shows a
+forecast: what the route would move, earn or cost in its first month and once grown. Opening costs a month of your tax, never less than 10 gold, paid at once; a domestic route costs
 half that. It needs a free [merchant](wiki:merchants). You can have one route for each partner, good and
 direction.
+
+Other countries open routes to you too. **Accept imports** in the panel says which goods they may sell you (see
+[Prices](wiki:prices)).
 
 ## The path
 
@@ -33,9 +37,12 @@ route.
 
 ## Capacity and the trade relationship
 
-A route's capacity is 15 gold of goods a month for each merchant on it, times its **trade relationship** in
-percent. A new route starts at 20, so with one merchant it carries 3 gold of goods a month. Trade Contracts
+A route's capacity is 30 gold of goods a month for each merchant on it, times its **trade relationship** in
+percent. A new route starts at 20, so with one merchant it carries 6 gold of goods a month. Trade Contracts
 raise it (see [Commerce research](wiki:commerce-research)).
+
+Capacity counts goods at their [value](wiki:trade), whatever they cost: a merchant at a full relationship carries 300
+minerals or 150 equipment a month, cheap or dear.
 
 On the 1st of each month a running route's relationship grows by 1, and 0.5 more for each extra merchant, up
 to 100. A Merchant guild makes it grow 20% faster, a customs union with the partner 50% faster, and
@@ -56,7 +63,8 @@ still needs its cargo ships. Domestic routes have no good to change.
 
 A domestic route runs inside your country, in one of your provinces: choose "Domestic" and the province as
 the partner. It trades with no one. While it runs, the province's tax is 5% higher, and it builds as if it
-made its route's capacity in extra consumer goods (see [Buildings](wiki:buildings)).
+made its route's capacity in extra consumer goods (see [Buildings](wiki:buildings)). A merchant on a domestic route
+carries 15 gold a month at a full relationship, half what one carries abroad.
 
 ## On the map
 

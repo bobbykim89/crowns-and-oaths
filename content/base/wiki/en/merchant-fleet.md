@@ -11,8 +11,8 @@ starts with **4 cargo caravels**.
 
 ## What sea routes need
 
-A [trade route](wiki:trade-routes) that goes by sea **needs** one cargo for each 5 gold a month of its
-capacity, rounded up, at least 1. A one-merchant route needs 1 at a trade relationship of 20 and 3 at 100. A
+A [trade route](wiki:trade-routes) that goes by sea **needs** one cargo for each 10 gold a month of its
+capacity before Trade Contracts, rounded up, at least 1. A one-merchant route needs 1 at a trade relationship of 20 and 3 at 100. A
 route that moves nothing (stopped or blocked) needs none, and land and domestic routes never do.
 
 While your cargo is less than what your sea routes need together, **every sea route moves only cargo ÷ need**
