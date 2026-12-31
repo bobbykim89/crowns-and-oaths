@@ -13,7 +13,16 @@ import {
   priceFactor,
   priceOf,
 } from './market'
-import { addArmy, seironeRules, setStock, testRules, withWorkingBuildings } from './test-rules'
+import {
+  addArmy,
+  addFleet,
+  seironeRules,
+  setStock,
+  testRules,
+  withHarbour,
+  withProvince,
+  withWorkingBuildings,
+} from './test-rules'
 
 const rules = testRules()
 const none = { made: 0, used: 0 }
@@ -144,8 +153,26 @@ test('a day of the economy records what each country makes and would use at full
   const flows = next.countries.south!.flows!
   expect(flows).toEqual(dayFlows(staffed, rules, 'south'))
   expect(flows.minerals.used).toBeGreaterThan(0)
-  expect(flows.food.used).toBe(foodDemand(staffed, rules, 'south'))
   expect(flows.goods.used).toBe(next.countries.south!.month.needs.goodsWanted)
+})
+
+test("the food a day uses is every meal its store pays for: the people's, the soldiers' and the sailors'", () => {
+  const r = withHarbour()
+  let s = newGame(r, 1, 'north')
+  s = addArmy(s, r, 'army-9', 'north', 'a', Array<string>(20).fill('spear'))
+  s = addFleet(s, r, 'fleet-9', 'north', 'e', ['carrack', 'carrack'])
+  const eaten = (state: GameState) => {
+    const day = advanceDay(state, r).countries.north!
+    const { eaten, armies, navy } = day.month.food
+    expect([armies < 0, navy < 0]).toEqual([true, true])
+    expect(day.month.foodUnmet).toBe(0)
+    expect(day.flows!.food.used).toBe(0 - eaten - armies - navy)
+    // Before the first day, the same is worked out from the provinces.
+    expect(dayFlows(state, r, 'north').food).toEqual(day.flows!.food)
+    return day.flows!.food.used
+  }
+  // A province in revolt neither feeds the store nor eats from it.
+  expect(eaten(withProvince(s, 'b', { revolt: true }))).toBeLessThan(eaten(s))
 })
 
 test('the price factor runs from 2 with none to 1 at the want, 0.75 at the spare and 0.5 at twice that', () => {

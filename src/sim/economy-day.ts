@@ -183,7 +183,7 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       workshopShare: share,
       guildShare,
       flows: {
-        food: { made: farming, used: foodDemand(state, rules, id) },
+        food: { made: farming, used: wanted },
         goods: { made: madeGoods + goods, used: goodsWanted },
         minerals: { made: mined, used: workshop.minerals + guild.minerals },
         equipment: { made: equipment, used: upkeepWant },

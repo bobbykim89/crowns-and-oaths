@@ -2,9 +2,11 @@ import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
 import { fixed, mul, percent, type Fixed } from './fixed'
 import { monthNeed, monthSurplus, routeForecast, type RouteOffer } from './forecast'
-import { newGame, type GameRules, type GameState } from './game'
+import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { stockLevels } from './market'
+import { soldierFood } from './military'
 import {
+  addArmy,
   setStock,
   testRules,
   treaty,
@@ -290,6 +292,26 @@ test('food and luxuries we could not use are worth nothing to us', () => {
   expect(f.ownWorth).toBe(mul(fixed(30), rules.trade.values.food))
   const stuffed = setStock(s, 'north', 'food', 2 * want)
   expect(routeForecast(stuffed, rules, 'north', buy('food'))!.ownWorth).toBe(0)
+})
+
+test('food an army eats is food its country can use', () => {
+  const r = testRules()
+  let s = setStock(newGame(r, 1, 'north'), 'south', 'food', 1e12)
+  s = setStock(s, 'north', 'food', stockLevels(s, r, 'north', 'food').want)
+  const peace: GameState = { ...s, military: { ...s.military, armies: {} } }
+  const army = addArmy(peace, r, 'army-9', 'north', 'a', Array<string>(200).fill('spear'))
+  const need = (state: GameState) => monthNeed(state, r, 'north', 'food', null, 0)
+  // Its harvest covers its people, but not its soldiers' 180 or so a month as well: before the first day, and
+  // once a day has run.
+  for (const [state, fed] of [
+    [army, peace],
+    [advanceDay(army, r), advanceDay(peace, r)],
+  ] as const) {
+    expect(need(fed)).toBeLessThan(fixed(1))
+    expect(soldierFood(state, r, 'north')).toBeGreaterThan(fixed(5))
+    expect(need(state)).toBeGreaterThan(fixed(50))
+    expect(routeForecast(state, r, 'north', buy('food'))!.ownWorth).toBeGreaterThan(0)
+  }
 })
 
 test('a good that keeps is worth nothing to a country with no use for it', () => {

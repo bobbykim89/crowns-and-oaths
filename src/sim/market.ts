@@ -9,7 +9,8 @@ import {
 import { equipmentUpkeepOf } from './equipment'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { unitOf } from './military'
+import { soldierFood, unitOf } from './military'
+import { sailorFood } from './navy'
 import { repairEquipment } from './navy-day'
 import { shipOf } from './navy-rules'
 import { ownedBy } from './ownership'
@@ -42,6 +43,7 @@ export function withLuxuries(state: GameState, rules: GameRules, country: string
 const firstDay = perState((state, rules, country) => {
   const here = state.countries[country]!
   const made = { food: 0, goods: 0, minerals: 0, equipment: 0, coal: 0 }
+  let eaten = soldierFood(state, rules, country) + sailorFood(state, rules, country)
   let goodsUsed = 0
   let equipment = 0
   const workshop = { minerals: 0, goods: 0 }
@@ -51,6 +53,7 @@ const firstDay = perState((state, rules, country) => {
     if (outsideEconomy(state.provinces[p.key]!)) continue
     const o = provinceOutput(state, rules, p.key)
     made.food += o.farming
+    eaten += o.eaten
     made.goods += o.goods
     made.minerals += o.minerals
     made.coal += o.coal
@@ -71,7 +74,7 @@ const firstDay = perState((state, rules, country) => {
   const left = Math.max(0, stock - mul(workshop.minerals, share))
   luxuries.made += mul(guild.luxuries, left >= guild.minerals ? ONE : ratio(left, guild.minerals))
   const flows: DayFlows = {
-    food: { made: made.food, used: foodDemand(state, rules, country) },
+    food: { made: made.food, used: eaten },
     goods: { made: made.goods, used: goodsUsed },
     minerals: { made: made.minerals, used: workshop.minerals + guild.minerals },
     equipment: {

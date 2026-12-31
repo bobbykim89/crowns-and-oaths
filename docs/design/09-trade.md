@@ -194,7 +194,7 @@ and uses meanwhile; the opening cost and the
 months to pay it back. The day's own limits bound it.
 
 **The Trade panel** gains **Best deals** (up to 12, for every good or one: sales by gold once grown, purchases by their
-worth at our own price less their cost, counting only the food and luxuries we can use, and nothing for a good we have no use for, such as
+worth at our own price less their cost, counting only the food (our soldiers' and sailors' meals included) and luxuries we can use, and nothing for a good we have no use for, such as
 coal for all but Seirone), the forecast under the
 new route's form, each route's price, and **Accept imports**: a switch for each good others may sell the player, on at
 first for food and luxuries. While it is off, no AI opens or runs such a route.
