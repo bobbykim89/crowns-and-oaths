@@ -168,6 +168,8 @@ export interface AiEconomyRules {
   mineralsYears: number
   /** Recruiting may draw the stock above the trade rules' `stocks.equipment.wantMonths` of upkeep down over this many months. */
   equipmentDrawdownMonths: number
+  /** The share of a month's tax the AI may spend a month on minerals, goods and coal from abroad. */
+  importBudget: Fixed
   /** Goods are worth nothing while the stock is above this many years of its people's goods needs plus `goodsFloor`. */
   goodsSurplusYears: number
   /** Goods kept on top of the surplus's years, for building. */

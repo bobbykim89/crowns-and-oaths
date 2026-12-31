@@ -78,6 +78,7 @@ export function toAiRules(file: AiFile): AiRules {
       equipmentShortWeight: fixed(file.economy.equipmentShortWeight),
       mineralsYears: file.economy.mineralsYears,
       equipmentDrawdownMonths: file.economy.equipmentDrawdownMonths,
+      importBudget: percent(file.economy.importBudgetPercent),
       goodsSurplusYears: file.economy.goodsSurplusYears,
       goodsFloor: fixed(file.economy.goodsFloor),
     },

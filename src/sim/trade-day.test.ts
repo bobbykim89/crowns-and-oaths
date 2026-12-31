@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { daysInYear, fromDayNumber } from './calendar'
 import { applyCommand, type Command } from './commands'
 import { withRelationChange } from './diplomacy'
-import { ledgerChange, foodDemand } from './economy-state'
+import { emptyLedger, foodDemand, ledgerChange, type CountryState } from './economy-state'
 import { STOCK_IDS } from './economy-rules'
 import { monthOfTax } from './event-effects'
 import { fixed, mul, mulWide, ONE, percent, ratio, roundDiv } from './fixed'
@@ -23,7 +23,14 @@ import {
   withFaction,
   withMeter,
 } from './test-rules'
-import { closeTrade, dailyCapacity, routeGrowth, tradeBonus, tradeDay } from './trade-day'
+import {
+  closeTrade,
+  dailyCapacity,
+  importBudget,
+  routeGrowth,
+  tradeBonus,
+  tradeDay,
+} from './trade-day'
 import { priceOf } from './market'
 import { routePath, type Route } from './trade'
 
@@ -83,7 +90,12 @@ test('coal is traded like minerals', () => {
 test('a buyer pays no more than it can spare, to the millionth', () => {
   // North buys minerals with 0.0003 gold: 0.003 minerals at 0.1 each.
   const g = setStock(
-    setStock(open(guilded(), buy('south', 'minerals')), 'south', 'minerals', fixed(100)),
+    setStock(
+      using(open(guilded(), buy('south', 'minerals')), 'south', {}),
+      'south',
+      'minerals',
+      1e8,
+    ),
     'north',
     'gold',
     300,
@@ -94,7 +106,7 @@ test('a buyer pays no more than it can spare, to the millionth', () => {
   expect(after.countries.north!.month.gold.trade).toBe(-300)
   expect(after.countries.north!.stock.gold).toBeGreaterThanOrEqual(0)
   // South buys goods from north with one millionth above its reserve of a month's tax.
-  const s = open(guilded(), sell('south', 'goods'))
+  const s = using(open(guilded(), sell('south', 'goods')), 'south', { goods: 10 })
   const reserve = monthOfTax(s, rules, 'south')
   const poor = tradeDay(setStock(s, 'south', 'gold', reserve + 1), rules)
   expect(route(poor).month.moved).toBe(1)
@@ -130,7 +142,7 @@ test('both sides pay and earn on their ledgers, tariffs raised by the bonuses', 
   })
   const after = tradeDay(g, r)
   const moved = route(after).month.moved
-  const value = mul(moved, fixed(1))
+  const value = mul(moved, priceOf(after, r, 'south', 'goods'))
   expect(moved).toBeGreaterThan(0)
   const north = after.countries.north!.month
   const south = after.countries.south!.month
@@ -260,12 +272,15 @@ test('ledgers add up over a year of trade, for the player and every partner', ()
   g = open(g, buy('south', 'minerals'), r)
   g = open(g, buy('east', 'equipment'), r)
   expect(g.trade.routes).toHaveLength(5)
+  // The routes that moved something: a partner filled up to its want buys no more.
+  const moving = new Set<string>()
   for (let day = 0; day < YEAR; day++) {
     g = advanceDay(g, r)
     for (const c of Object.values(g.countries)) {
       for (const stock of STOCK_IDS) expect(c.stock[stock]).toBeGreaterThanOrEqual(0)
     }
     if (fromDayNumber(r.calendar, g.day).day !== 1) continue
+    for (const x of g.trade.routes) if ((x.lastMonth?.moved ?? 0) > 0) moving.add(x.id)
     for (const id of r.countries) {
       const ledger = g.countries[id]!.lastMonth!
       for (const stock of STOCK_IDS) {
@@ -275,8 +290,7 @@ test('ledgers add up over a year of trade, for the player and every partner', ()
     }
     start = g
   }
-  const moved = g.trade.routes.map((x) => x.lastMonth?.moved ?? 0)
-  expect(moved.filter((m) => m > 0).length).toBeGreaterThanOrEqual(3)
+  expect(moving.size).toBeGreaterThanOrEqual(3)
 })
 
 // The merchant fleet's cut.
@@ -405,4 +419,180 @@ test('prices are set on the 1st, with no routes anywhere, and hold for the month
   }
   expect(price()).toBeGreaterThan(january)
   expect(s.countries.north!.prices).not.toBeNull()
+})
+
+// Trade by need, at the partner's price.
+
+const country = (s: GameState, id: string, change: Partial<CountryState>): GameState => ({
+  ...s,
+  countries: { ...s.countries, [id]: { ...s.countries[id]!, ...change } },
+})
+const idle = { made: 0, used: 0 }
+/** `s` with `id` using `used` a day of minerals and of goods, and every price there at its value. */
+const using = (s: GameState, id: string, used: { minerals?: number; goods?: number }): GameState =>
+  country(s, id, {
+    flows: {
+      food: idle,
+      goods: { made: 0, used: fixed(used.goods ?? 0) },
+      minerals: { made: 0, used: fixed(used.minerals ?? 0) },
+      equipment: idle,
+      coal: idle,
+    },
+    prices: rules.trade.values,
+  })
+/** North, the player or an AI, trading with a rich south, its route fully grown; no armies anywhere. */
+const grown = (command: Command, player: 'north' | 'south' = 'north'): GameState => {
+  const base = newGame(rules, 1, player)
+  let s = withBuildings(base, 'a', ['royal_palace', 'merchant_guild'])
+  s = { ...s, military: { ...s.military, armies: {} } }
+  for (const id of ['north', 'south']) s = using(setStock(s, id, 'gold', fixed(10_000)), id, {})
+  s = open(s, command)
+  const routes = s.trade.routes.map((x) => ({ ...x, relationship: fixed(100) }))
+  return { ...s, trade: { ...s.trade, routes } }
+}
+
+test.each([
+  ['minerals', { minerals: 10 }, 900],
+  ['goods', { goods: 1 }, 290],
+  ['equipment', {}, 500],
+] as const)('a partner buys %s only up to its want', (good, used, want) => {
+  const s = setStock(using(grown(sell('south', good)), 'south', used), 'north', good, fixed(5000))
+  const full = tradeDay(setStock(s, 'south', good, fixed(want)), rules)
+  expect(route(full).month.moved).toBe(0)
+  expect(route(full).limit).toBe('wants')
+  const near = tradeDay(setStock(s, 'south', good, fixed(want) - fixed(0.1)), rules)
+  expect(route(near).month.moved).toBe(fixed(0.1))
+  expect(near.countries.south!.stock[good]).toBe(fixed(want))
+})
+
+test('a partner with no use for coal buys none', () => {
+  const s = tradeDay(setStock(grown(sell('south', 'coal')), 'north', 'coal', fixed(5000)), rules)
+  expect(route(s).month.moved).toBe(0)
+  expect(route(s).limit).toBe('wants')
+})
+
+test('two routes on one day share what the partner wants', () => {
+  const s = grown(sell('south', 'minerals'))
+  // The same route twice: each could carry a day's 15 ÷ 31 gold, 4.8 minerals.
+  const twice = {
+    ...s,
+    trade: { ...s.trade, routes: [route(s), { ...route(s), id: 'route-9' }] },
+  }
+  const short = setStock(
+    setStock(using(twice, 'south', { minerals: 10 }), 'north', 'minerals', fixed(5000)),
+    'south',
+    'minerals',
+    fixed(894),
+  )
+  const after = tradeDay(short, rules)
+  const [first, second] = after.trade.routes
+  expect(first!.limit).toBeNull()
+  expect(second!.limit).toBe('wants')
+  expect(first!.month.moved + second!.month.moved).toBe(fixed(6))
+  expect(after.countries.south!.stock.minerals).toBe(fixed(900))
+})
+
+test('a partner sells only from its spare', () => {
+  const s = using(grown(buy('south', 'minerals')), 'south', { minerals: 10 })
+  const kept = tradeDay(setStock(s, 'south', 'minerals', fixed(1800)), rules)
+  expect(route(kept).month.moved).toBe(0)
+  expect(route(kept).limit).toBe('spare')
+  const more = tradeDay(setStock(s, 'south', 'minerals', fixed(1801)), rules)
+  expect(route(more).month.moved).toBe(fixed(1))
+})
+
+test('the player may sell its whole stock, an AI only its spare', () => {
+  const at = (player: 'north' | 'south') => {
+    const s = using(grown(sell('south', 'minerals'), player), 'north', { minerals: 10 })
+    const wanting = setStock(using(s, 'south', { minerals: 10 }), 'south', 'minerals', 0)
+    return route(tradeDay(setStock(wanting, 'north', 'minerals', fixed(3)), rules)).month.moved
+  }
+  expect(at('north')).toBe(fixed(3))
+  expect(at('south')).toBe(0)
+})
+
+test('the player may buy past its want, an AI stops at it', () => {
+  const at = (player: 'north' | 'south') => {
+    const s = using(grown(buy('south', 'minerals'), player), 'north', { minerals: 1 })
+    const stocked = setStock(setStock(s, 'north', 'minerals', fixed(90)), 'south', 'minerals', 1e12)
+    return route(tradeDay(stocked, rules)).month.moved
+  }
+  expect(at('north')).toBeGreaterThan(0)
+  expect(at('south')).toBe(0)
+})
+
+test('an AI buying equipment or food in a crisis fills past its want', () => {
+  for (const good of ['equipment', 'food'] as const) {
+    const s = setStock(grown(buy('south', good), 'south'), 'south', good, 1e12)
+    const after = tradeDay(setStock(s, 'north', good, 1e11), rules)
+    expect(route(after).month.moved).toBeGreaterThan(0)
+  }
+})
+
+test("a route pays the partner's price, and both tariffs follow it", () => {
+  const s = setStock(grown(sell('south', 'equipment')), 'north', 'equipment', fixed(5000))
+  const south = s.countries.south!
+  const dear = country(setStock(s, 'south', 'equipment', 0), 'south', {
+    stock: { ...south.stock, equipment: 0 },
+    prices: { ...rules.trade.values, equipment: fixed(0.36) },
+  })
+  const plain = tradeDay(setStock(s, 'south', 'equipment', 0), rules)
+  const after = tradeDay(dear, rules)
+  const { moved, gold, tariff } = route(after).month
+  // The same units as at the plain price, for 1.8 times the gold.
+  expect(moved).toBe(route(plain).month.moved)
+  expect(gold).toBe(mul(moved, fixed(0.36)))
+  expect(tariff).toBe(mul(gold, mul(percent(10), percent(120))))
+  expect(after.countries.south!.month.gold.tariffs).toBe(mul(gold, percent(10)))
+})
+
+test('a partner keeps months of its tax by what it buys: more for food than for the rest', () => {
+  const r = withRules((x) => {
+    x.trade.reserveMonthsOfTax = 3
+    x.trade.food.reserveMonthsOfTax = 1
+  })
+  for (const [good, months] of [
+    ['equipment', 3],
+    ['food', 1],
+  ] as const) {
+    let s = setStock(grown(sell('south', good)), 'south', good, 0)
+    s = setStock(s, 'north', good, 1e12)
+    const reserve = months * monthOfTax(s, r, 'south')
+    const at = (gold: number) => route(tradeDay(setStock(s, 'south', 'gold', gold), r)).month.moved
+    expect([good, at(reserve)]).toEqual([good, 0])
+    expect(at(reserve + fixed(1))).toBeGreaterThan(0)
+  }
+})
+
+test("an AI's imports stop at its month's budget, all such routes together", () => {
+  // The least month of tax there is: 30% of it a month.
+  const s = using(grown(buy('south', 'minerals'), 'south'), 'north', { minerals: 1000 })
+  const twice = {
+    ...s,
+    trade: { ...s.trade, routes: [route(s), { ...route(s), id: 'route-9' }] },
+  }
+  let g = setStock(setStock(twice, 'south', 'minerals', 1e12), 'north', 'minerals', 0)
+  const taxed = { ...emptyLedger(), gold: { ...emptyLedger().gold, tax: fixed(20) } }
+  g = country(g, 'north', { lastMonth: taxed })
+  expect(importBudget(g, rules, 'north')).toBe(fixed(6))
+  for (let i = 0; i < 28; i++) g = tradeDay(g, rules)
+  const paid = g.trade.routes.map((x) => -x.month.gold)
+  expect(paid[0]! + paid[1]!).toBe(fixed(6))
+  expect(g.trade.routes.map((x) => x.limit)).toEqual(['gold', 'gold'])
+  // A new month, a new budget.
+  const next = tradeDay(closeTrade(g, rules), rules)
+  expect(route(next).month.moved).toBeGreaterThan(0)
+  // The player has none.
+  const mine = tradeDay({ ...g, player: 'north' }, rules)
+  expect(route(mine).month.moved).toBeGreaterThan(route(g).month.moved)
+})
+
+test("last month's sales add to the import budget", () => {
+  const s = grown(sell('south', 'minerals'), 'south')
+  const month = { moved: fixed(10), gold: fixed(4), tariff: 0 }
+  const sold = {
+    ...s,
+    trade: { ...s.trade, routes: s.trade.routes.map((x) => ({ ...x, lastMonth: month })) },
+  }
+  expect(importBudget(sold, rules, 'north')).toBe(importBudget(s, rules, 'north') + fixed(4))
 })

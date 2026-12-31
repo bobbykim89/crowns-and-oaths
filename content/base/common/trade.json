@@ -18,7 +18,7 @@
     "customsUnionPercent": 50
   },
   "acceptBelow": 30,
-  "food": { "spareAboveDays": 60, "wantedUpToDays": 90 },
+  "food": { "spareAboveDays": 60, "wantedUpToDays": 90, "reserveMonthsOfTax": 1 },
   "stocks": {
     "minerals": { "wantDays": 90, "spareDays": 180 },
     "coal": { "wantDays": 90, "spareDays": 180 },
@@ -33,7 +33,7 @@
     "food": { "wantDays": 90, "spareDays": 180 },
     "luxuriesGlut": 2
   },
-  "reserveMonthsOfTax": 1,
+  "reserveMonthsOfTax": 3,
   "luxuries": { "foreignWeight": 1.5, "variety": { "stability": 1, "taxPercent": 1 } },
   "domestic": { "taxPercent": 5, "merchantGoldPerMonth": 15 }
 }

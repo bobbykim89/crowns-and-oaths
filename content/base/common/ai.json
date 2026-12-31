@@ -39,6 +39,7 @@
     "equipmentShortWeight": 3,
     "mineralsYears": 2,
     "equipmentDrawdownMonths": 24,
+    "importBudgetPercent": 30,
     "goodsSurplusYears": 3,
     "goodsFloor": 1000
   },

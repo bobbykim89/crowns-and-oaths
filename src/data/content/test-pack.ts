@@ -470,7 +470,7 @@ export const TEST_TRADE = {
   open: { monthsOfTax: 1, minGold: 10, domesticPercent: 50, editPercent: 50 },
   relationship: { start: 20, growth: 1, growthPerMore: 0.5, decline: 1, customsUnionPercent: 50 },
   acceptBelow: 30,
-  food: { spareAboveDays: 60, wantedUpToDays: 90 },
+  food: { spareAboveDays: 60, wantedUpToDays: 90, reserveMonthsOfTax: 1 },
   stocks: {
     minerals: { wantDays: 90, spareDays: 180 },
     coal: { wantDays: 90, spareDays: 180 },
@@ -1319,6 +1319,7 @@ export const TEST_AI = {
     equipmentShortWeight: 3,
     mineralsYears: 2,
     equipmentDrawdownMonths: 24,
+    importBudgetPercent: 30,
     goodsSurplusYears: 3,
     goodsFloor: 1000,
   },

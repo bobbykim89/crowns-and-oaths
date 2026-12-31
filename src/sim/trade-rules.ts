@@ -33,8 +33,11 @@ export interface TradeRules {
   }
   /** Whole points: the least relationship to trade with a partner or pass through its land. */
   acceptBelow: number
-  /** A seller spares food above `spareAboveDays` of its demand; a partner wants food up to `wantedUpToDays`. */
-  food: { spareAboveDays: number; wantedUpToDays: number }
+  /**
+   * A seller spares food above `spareAboveDays` of its demand; a partner wants food up to `wantedUpToDays`, and
+   * pays for it from gold above `reserveMonthsOfTax` of its tax.
+   */
+  food: { spareAboveDays: number; wantedUpToDays: number; reserveMonthsOfTax: number }
   /**
    * How much of each good a country buys up to (its want) and keeps before it sells (its spare is what's above):
    * days of its use at full work, or months of its regiments' equipment upkeep, plus a fixed amount.
@@ -58,7 +61,7 @@ export interface TradeRules {
     food: { wantDays: number; spareDays: number }
     luxuriesGlut: Fixed
   }
-  /** A partner keeps this many months of its tax and pays only from gold above it. */
+  /** A partner keeps this many months of its tax and pays only from gold above it (food has its own). */
   reserveMonthsOfTax: number
   luxuries: {
     /** How much a bought luxury counts toward demand: 1.5x is 1_500_000. */

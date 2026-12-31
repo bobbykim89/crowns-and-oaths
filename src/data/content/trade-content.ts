@@ -39,7 +39,7 @@ export const tradeSchema = z.strictObject({
     customsUnionPercent: percentage,
   }),
   acceptBelow: wholePoints,
-  food: z.strictObject({ spareAboveDays: days, wantedUpToDays: days }),
+  food: z.strictObject({ spareAboveDays: days, wantedUpToDays: days, reserveMonthsOfTax: days }),
   stocks: z.strictObject({
     minerals: z.strictObject({ wantDays: days, spareDays: days }),
     coal: z.strictObject({ wantDays: days, spareDays: days }),

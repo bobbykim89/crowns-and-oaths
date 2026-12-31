@@ -1062,7 +1062,7 @@ export const TEST_TRADE_RULES: TradeRules = {
     customsUnion: percent(50),
   },
   acceptBelow: 30,
-  food: { spareAboveDays: 60, wantedUpToDays: 90 },
+  food: { spareAboveDays: 60, wantedUpToDays: 90, reserveMonthsOfTax: 1 },
   stocks: {
     minerals: { wantDays: 90, spareDays: 180 },
     coal: { wantDays: 90, spareDays: 180 },
@@ -1634,6 +1634,7 @@ export const TEST_AI_RULES: AiRules = {
     equipmentShortWeight: fixed(3),
     mineralsYears: 2,
     equipmentDrawdownMonths: 24,
+    importBudget: percent(30),
     goodsSurplusYears: 3,
     goodsFloor: fixed(1000),
   },
