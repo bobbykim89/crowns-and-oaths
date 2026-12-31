@@ -1,10 +1,19 @@
 import { expect, test } from 'vitest'
-import { armyBudget, armyDue, armyOrder, isRich, recruitMoves, upkeepOf } from './ai-armies'
+import {
+  armyBudget,
+  armyDue,
+  armyOrder,
+  isRich,
+  peaceGoal,
+  recruitMoves,
+  upkeepOf,
+} from './ai-armies'
 import { aiDay } from './ai'
+import { strengthOf } from './ai-strength'
 import { emptyLedger } from './economy-state'
 import { fixed } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
-import { REBELS, supplyLimit } from './military'
+import { placeRegiment, REBELS, supplyLimit } from './military'
 import { applyMilitaryCommand, militaryCommandRefusal } from './military-commands'
 import {
   addArmy,
@@ -1040,4 +1049,79 @@ test('a rich AI passes over units that need coal while its coal is short', () =>
   }
   expect(best(10)).toBe('knight')
   expect(best(0)).toBe('mage')
+})
+
+/** `s` with north owning d, so it borders south's c. North has no rivals. */
+const bordering = (s: GameState) => withProvince(s, 'd', { owner: 'north' })
+/** South with four knights in c, north with none. */
+const guarded = (r: GameRules = idle) =>
+  addArmy(empty(r), r, 'army-1', 'south', 'c', Array<string>(4).fill('knight'))
+
+test('in peace a rich AI arms to match its strongest land neighbor, though it is no rival', () => {
+  const s = bordering(guarded())
+  expect(recruited(wealthy(s, 'north'), idle, 'north').length).toBeGreaterThan(0)
+  // Not rich, it arms only against rivals, and has none.
+  expect(recruited(wealthy(s, 'north'), rules, 'north')).toEqual([])
+})
+
+test('a rich AI does not arm against a country it shares no border with', () => {
+  // d is nobody's: north reaches south through it, but they don't touch.
+  expect(recruited(wealthy(guarded(), 'north'), idle, 'north')).toEqual([])
+})
+
+test('a rich AI with a target still arms to the lead it needs when that is more', () => {
+  let s = addArmy(bordering(empty()), rules, 'army-1', 'north', 'a', ['knight', 'knight'])
+  s = wealthy(addArmy(s, rules, 'army-2', 'south', 'c', ['knight', 'knight']), 'south')
+  // Declaring on north needs 1.3 times its strength, more than matching it.
+  expect(peaceGoal(s, idle, 'south')).toBe(peaceGoal(s, rules, 'south'))
+  expect(peaceGoal(s, idle, 'south')).toBeGreaterThan(strengthOf(s, rules, ['north']))
+})
+
+/**
+ * `s` after both countries recruit by turns, each round's regiments trained at once and both kept `wealthy`,
+ * until a round in which neither moves; null when 40 rounds don't bring one.
+ */
+function standstill(s: GameState, r: GameRules): GameState | null {
+  let now = s
+  for (let round = 0; round < 40; round++) {
+    let moved = false
+    for (const country of ['north', 'south']) {
+      now = wealthy(now, country)
+      for (const move of recruitMoves(now, r, country)) {
+        if (move.type !== 'recruit' && move.type !== 'disbandRegiment') continue
+        expect(militaryCommandRefusal(now, r, country, move)).toBeNull()
+        now = applyMilitaryCommand(now, r, country, move)
+        moved = true
+      }
+      const { training } = now.military
+      now = { ...now, military: { ...now.military, training: [] } }
+      for (const t of training)
+        now = placeRegiment(now, r, country, t.province, {
+          id: `trained-${round}-${t.id}`,
+          unit: t.unit,
+          soldiers: r.military.regimentSize,
+          mercenary: null,
+        })
+    }
+    if (!moved) return now
+  }
+  return null
+}
+
+test('two rich neighbors match each other and stop', () => {
+  let s = addArmy(bordering(guarded()), idle, 'army-2', 'north', 'a', ['knight'])
+  s = {
+    ...s,
+    war: { ...s.war, truces: [{ a: 'south', b: 'north', until: s.day + 100_000 }] },
+  }
+  const end = standstill(s, idle)
+  expect(end).not.toBeNull()
+  const units = (country: string) =>
+    Object.values(end!.military.armies)
+      .filter((a) => a.country === country)
+      .flatMap((a) => a.regiments.map((x) => x.unit))
+  // Four knights each, well under what c or a can feed.
+  expect(units('north')).toEqual(Array(4).fill('knight'))
+  expect(units('south')).toEqual(Array(4).fill('knight'))
+  expect(supplyLimit(end!, idle, 'south', 'c')).toBeGreaterThan(4)
 })

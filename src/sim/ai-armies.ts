@@ -1,6 +1,6 @@
 import { neighboursOf, profileOf, rivalOf } from './ai-rules'
 import { regimentStrength, strengthOf } from './ai-strength'
-import { requiredRatio, sideStrengths, warTarget } from './ai-targets'
+import { landNeighbours, requiredRatio, sideStrengths, warTarget } from './ai-targets'
 import { mayEnter } from './army-paths'
 import { hostile } from './battles'
 import { coalShort } from './coal'
@@ -693,10 +693,15 @@ export function peaceThreat(state: GameState, rules: GameRules, country: string)
 /**
  * The strength `country` recruits up to in peace: with a target (`warTarget`), enough for its side to hold the
  * lead declaring needs, allies counted as `readyForWar` counts them, and never less than `peaceThreat`; without
- * one, `peaceThreat`.
+ * one, `peaceThreat`. While rich (`isRich`), never less than its strongest land neighbour, rival or not: two
+ * rich neighbours match each other and stop.
  */
 export function peaceGoal(state: GameState, rules: GameRules, country: string): Fixed {
-  const threat = peaceThreat(state, rules, country)
+  const neighbours = isRich(state, rules, country) ? landNeighbours(state, rules, country) : []
+  const threat = Math.max(
+    peaceThreat(state, rules, country),
+    strongest(state, rules, [...neighbours]),
+  )
   const target = warTarget(state, rules, country)
   if (target === null) return threat
   const { ours, theirs } = sideStrengths(state, rules, country, target)
