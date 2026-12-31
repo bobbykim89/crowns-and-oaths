@@ -144,7 +144,7 @@ Engine Siege Rig.
   type's attack +10%, needs Gunpowder Weapons), Battle Engine Siege Rig (13,500, Seirone only, Battle Engines cut
   sieges 25% a regiment). Caps: army attack and defense +25% each.
 - **Commerce** (99,000 in all): Merchant Charters I-III (Merchant guild merchants +1), Trade Contracts I-III
-  (trade capacity +10%, each level needs Merchant Charters of its level), Harbor Expansion I-III (sea route
+  (trade capacity +10%, since Phase 20a +30% abroad and +10% on domestic routes, each level needs Merchant Charters of its level), Harbor Expansion I-III (sea route
   tariffs and growth +5%, +5%, +10%), Customs Houses (13,500, tariffs +10%, needs Merchant Charters III).
 - **Where each term sits:** army research beside the ruler's trait in each army's battle bracket, weighted by the
   army's share; training time beside the barrack's and stable's cut; supply limit as a factor before the floor;

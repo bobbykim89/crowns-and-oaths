@@ -1017,9 +1017,11 @@ export function App({
                     content.text,
                     state.tradeDraft,
                     state.routeEdit,
+                    state.dealFilter,
                   )}
                   onDraft={(draft) => dispatch({ type: 'tradeDraft', draft })}
                   onEdit={(edit) => dispatch({ type: 'routeEdit', edit })}
+                  onFilter={(filter) => dispatch({ type: 'dealFilter', filter })}
                   onCommand={(command) => {
                     // A change made closes its editor.
                     const done = apply(player, command).ok

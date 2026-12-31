@@ -141,8 +141,9 @@ first 12 characters of the git commit in production builds (or `CROWNS_BUILD_ID`
 development, test and e2e builds. A save records both and the base pack's version, and loads only in a game that
 matches all three. e2e launches point the user-data folder at a new temporary folder through
 `CROWNS_USER_DATA_DIR`. Because development builds all stamp `test`, a play-test's saves load across phases, so
-loading fills in empty any field added to the state since the save was made (so far, each country's
-`headlines`, from Phase 18a).
+loading fills in any field added to the state since the save was made, and adds up each country's research
+bonuses and unlocks again from its finished projects, so a project whose effects have changed gives its new ones
+at once.
 
 Should a day ever throw while playing (a bug), the clock stops on that day, logs the error to the console and
 shows it with its stack in a dialog. Closing the dialog leaves the game paused, and it can still be saved;

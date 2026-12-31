@@ -4,7 +4,7 @@
   "repair": { "perMonthPercent": 10 },
   "moraleRecovery": { "portPercent": 10, "seaPercent": 5 },
   "refitDays": 30,
-  "cargoPerGold": 5,
+  "cargoPerGold": 10,
   "startingCargo": { "caravel": 4, "carrack": 0 },
   "portCapacity": 25,
   "admirals": {

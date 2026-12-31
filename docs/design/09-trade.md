@@ -33,7 +33,7 @@ Trade can be **domestic** or **international**. You need a **Merchant guild** or
 - Several merchants can use the same route, which makes the relationship grow faster.
 - Commerce research raises the cap on how many merchants can use a guild or port, and raises trading capacity.
   Built in Phase 11b: Merchant Charters (Merchant guild merchants +1 a level), Trade Contracts (trade capacity
-  +10% a level), Harbor Expansion (tariffs and growth on sea routes) and Customs Houses (tariffs +10%); see
+  +10% a level, +30% abroad since Phase 20a), Harbor Expansion (tariffs and growth on sea routes) and Customs Houses (tariffs +10%); see
   [Research](13-research.md#as-built-in-phase-11b).
 
 > **Proposed (tuning values):** The Merchant guild provides 2 merchants and each Trading port provides 1.
@@ -156,28 +156,79 @@ of its route's trade (the Pirates lines); a convoy guards a route. See [Navy](12
   short, or on a domestic route, which has no good. The Trade panel's **Edit** opens the route's good and
   Buy/Sell choice with **Change: {cost} gold**, which closes the editor once it succeeds.
 
-## How the AI trades (Phase 13b)
+## As built in Phase 20a
 
-At each think, outside its monthly actions, an AI country with a free merchant opens at most one route: the
-one worth the most gold a month, above 0.
+Built 2026-12-30 ([spec](../superpowers/specs/2026-12-30-phase-20a-trade-design.md)). Trade in every good by need, at
+prices that follow scarcity. It replaces 8b's limits, values and capacity above. Tuning values in `common/trade.json`.
 
-- **Domestic:** 30 days of the province's tax × the domestic bonus (5%); nothing while the province is
-  occupied or in revolt, since it pays no tax.
-- **Selling:** only food and luxuries, and only to a partner that wants them. A partner buys any other good it
-  is sold, without limit, so an AI selling goods, minerals, equipment or coal would drain its partner's gold
-  unasked (the player's above all, the first country in the list). The value is the new route's capacity (one
-  merchant at the starting relationship) or the value of the spare or of the partner's unmet want, whichever
-  is least, plus the tariff. The spare is food above 60 days of demand, or a month of today's unsold luxuries;
-  the unmet want, food up to the partner's wanted days, or a month of its luxuries short of its wants.
-- **Buying:** only food, only while its food stock is below 30 days of demand, from a partner with food to
-  spare. Such a route is worth 3 × its capacity.
-- **By sea:** the value is cut to the share of the routes' need that its cargo ships cover, counting the new
-  route.
-- **Partners:** never a rival. Ties go abroad first, then by country, then by good.
-- **Idle routes:** with every merchant at work, it closes its first route abroad that moved nothing all last
-  month instead, and opens a better one at a later think.
+**Want and spare** (`src/sim/market.ts`). A country buys up to its want and sells from its spare:
 
-Short of food, its crisis opens the best route buying food first, before the rest of its think. With every
-merchant at work, it first closes a route to free one: its route selling food, else the one that earned least
-last month (ties to the first opened), never a route already buying food. It closes nothing when no partner
-would sell it food.
+| Good | Wants, up to | Can spare, above |
+|---|---|---|
+| Food | 90 days of its people's demand | 60 days of it |
+| Consumer goods | 90 days of its people's needs + 200 | 180 days of them + 1,000 |
+| Minerals | 90 days of its workshops' and guilds' use at full work | 180 days of it |
+| Equipment | 12 months of upkeep, its waiting repairs and refills, + 500 | 36 months of upkeep + 500 |
+| Luxuries | the day's unmet want ÷ 1.5 | the day's luxuries not sold |
+| Coal | 90 days of what its armies burn | 180 days of it |
+
+- The **partner** always keeps to the table. The **player**, on their own route, buys without limit and sells their
+  whole stock of anything but food and luxuries. An **AI** on its own route keeps to the table, except buying
+  equipment in a crisis. Food past its want would only rot (the whole-branch review found Muberk paying 90 gold a month
+  for it).
+- A partner pays from gold above **3 months** of its tax, 1 month for food.
+
+**Prices.** A country's price is the good's value × a factor set by its stock: 2 when empty, 1 at its want, 0.75 at the
+stock it keeps, 0.5 at twice that or with no use for the good, in straight lines between. Food counts 90 and 180 days
+here. Luxuries follow last month's share of the want met: 2 at none, 1 at all, 0.5 at twice. Set on the 1st, held for the
+month and saved; an older save works them out as it loads. A route pays, and both sides earn tariffs on, its
+**partner's** price. Capacity, cargo ships, pirates, events and a building's worth to the AI count goods at their value.
+
+**Capacity.** A merchant abroad carries **30** gold of goods a month at a full relationship (300 minerals, 150
+equipment); a domestic route's stays 15. Trade Contracts add 30% a level abroad, 10% at home. A cargo ship covers **10**
+gold, counted before Trade Contracts.
+
+**The forecast** (`src/sim/forecast.ts`), one for the player and the AI: the partner's price; units, gold and tariff in
+the first month and once grown (relationship 100, a gap in a stock spread over 12 months), counting what each side makes
+and uses meanwhile; the opening cost and the
+months to pay it back. The day's own limits bound it.
+
+**The Trade panel** gains **Best deals** (up to 12, for every good or one: sales by gold once grown, purchases by their
+worth at our own price less their cost, counting only the food (our soldiers' and sailors' meals included) and luxuries we can use, and nothing for a good we have no use for, such as
+coal for all but Seirone), the forecast under the
+new route's form, each route's price, and **Accept imports**: a switch for each good others may sell the player, on at
+first for food and luxuries. While it is off, no AI opens or runs such a route.
+
+## How the AI trades (Phase 20a)
+
+Each think, an AI country moves at most one merchant. `src/sim/ai-route-value.ts` gives a route its worth in gold a
+month; `src/sim/ai-trade.ts` chooses. Tuning values under `economy` in `common/ai.json`.
+
+- **Selling** any good it can spare, to a partner that wants it, is worth the forecast once grown, tariff included.
+  Nothing when the opening takes over `routePaybackMonths` (60) to pay back, or the player doesn't accept the good.
+- **Buying minerals** is worth what they'd make less their price: by the workshops' recipe while its mines give them
+  less than they use, else by the guilds'. Each product counts at its value while the country wants some, else at the
+  best price among the partners it can sell to that want some, else nothing. A guild's luxuries can't be stored, so
+  they are split: only as many as its people would lack without that ore count at their value, the rest at the buyer's
+  price. It closes routes buying minerals once a unit makes less than its price less the tariff.
+- **Buying goods and coal** only below `importBelowPercent` (33%) of its want: their worth at home less their price.
+- **Buying food and equipment** only when short of them: the good's shortage weight (3) × the capacity, less the cost.
+- **Domestic:** 30 days of the province's tax × 5%; nothing while it is occupied or in revolt.
+- **One more merchant** on a route abroad that carried all it could yesterday (not one buying food or equipment, which
+  their crises look after): what the route brings with it less
+  what it brings without.
+- **By sea,** cut to the share of the need its cargo ships cover, counting the new route.
+- **Budget:** its routes buying minerals, goods and coal pay at most `importBudgetPercent` (50%) of a month's tax a
+  month, plus what its routes earned by selling last month, checked daily.
+
+A **free merchant** takes the best of these above 0. Never with a rival; ties go abroad first, then by partner, then by
+good. With **none free**, it closes its first route abroad that moved nothing all last month; else its least domestic
+route gives way to one abroad worth at least `swapPercent` (150%) as much. While its equipment is short, it opens
+no route that would leave less gold than the cheapest workshop costs, except to buy the ore its own workshops wait for.
+
+**Short of food**, its crisis opens the best route buying food first, before the rest of its think. With every merchant
+at work, it first closes a route to free one: its route selling food, else the one that earned least last month (ties
+to the first opened), never a route already buying food. It closes nothing when no partner would sell it food.
+Equipment has the same crisis (see [AI](16-ai.md#as-built-in-phase-18h)).
+
+What trade adds to its building and research is in [AI](16-ai.md#as-built-in-phase-20a).

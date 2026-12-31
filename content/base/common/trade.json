@@ -7,7 +7,7 @@
     "luxuries": 0.1,
     "coal": 0.2
   },
-  "merchantGoldPerMonth": 15,
+  "merchantGoldPerMonth": 30,
   "tariffPercent": 10,
   "open": { "monthsOfTax": 1, "minGold": 10, "domesticPercent": 50, "editPercent": 50 },
   "relationship": {
@@ -18,8 +18,22 @@
     "customsUnionPercent": 50
   },
   "acceptBelow": 30,
-  "food": { "spareAboveDays": 60, "wantedUpToDays": 90 },
-  "reserveMonthsOfTax": 1,
+  "food": { "spareAboveDays": 60, "wantedUpToDays": 90, "reserveMonthsOfTax": 1 },
+  "stocks": {
+    "minerals": { "wantDays": 90, "spareDays": 180 },
+    "coal": { "wantDays": 90, "spareDays": 180 },
+    "goods": { "wantDays": 90, "wantPlus": 200, "spareDays": 180, "sparePlus": 1000 },
+    "equipment": { "wantMonths": 12, "wantPlus": 500, "spareMonths": 36, "sparePlus": 500 }
+  },
+  "prices": {
+    "empty": 2,
+    "wanted": 1,
+    "spare": 0.75,
+    "glut": 0.5,
+    "food": { "wantDays": 90, "spareDays": 180 },
+    "luxuriesGlut": 2
+  },
+  "reserveMonthsOfTax": 3,
   "luxuries": { "foreignWeight": 1.5, "variety": { "stability": 1, "taxPercent": 1 } },
-  "domestic": { "taxPercent": 5 }
+  "domestic": { "taxPercent": 5, "merchantGoldPerMonth": 15 }
 }

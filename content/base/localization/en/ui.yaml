@@ -1030,6 +1030,39 @@ ui:
     lastMonth: '{good} {moved}, Gold {gold}, Tariff {tariff}'
     domesticTax: 'Tax +{value}%'
     noRoutes: No trade routes yet.
+    # The routes we could open, best first. Gold is a month's, with its tariff.
+    deals:
+      title: Best deals
+      note: >-
+        Gold a month, tariff included. A purchase ranks by what it is worth to us, less its cost. Choose one to fill
+        in the form below.
+      none: No deals open to us now
+      allGoods: All goods
+      deal: Deal
+      price: Price
+      firstMonth: First month
+      onceGrown: Once grown
+    # A country's price for a good, against the good's usual value.
+    price:
+      scarce: '{price} (scarce)'
+      fair: '{price} (fair)'
+      plentiful: '{price} (plentiful)'
+      route: 'Price {price}'
+    # What a new route would bring.
+    forecast:
+      price: 'Price there: {price}'
+      firstMonth: 'First month: {good} {units}, Gold {gold}, Tariff {tariff}'
+      onceGrown: 'Once grown, a month: {good} {units}, Gold {gold}, Tariff {tariff}'
+      ownWorth: 'What we can use of it is worth {gold} gold a month at our own price'
+      opening: 'Opening costs {cost} gold'
+      payback:
+        one: 'Opening costs {cost} gold, paid back in {count} month'
+        other: 'Opening costs {cost} gold, paid back in {count} months'
+      noPayback: 'Opening costs {cost} gold: too much to pay back in 20 years'
+      estimates: Estimates at this month's prices
+    imports:
+      title: Accept imports
+      tooltip: "Whether other countries' routes may sell us {good}, at our price"
     what:
       buy:
         food: Buy food
@@ -1090,6 +1123,7 @@ ui:
     notStopped: Not stopped
     lastMerchant: A route needs a merchant; close it instead
     editDomestic: A domestic route trades no good
+    importsOff: '{country} accepts no imports of it'
     unchanged: No change
   military:
     # The rebels' armies, as a side's name and on their counters.
@@ -1524,6 +1558,7 @@ ui:
       refitEquipment: 'Refit equipment {amount}'
       merchants: '{building} merchants {amount}'
       tradeCapacity: 'Trade capacity {amount}'
+      domesticCapacity: 'Domestic route capacity {amount}'
       tariffs: 'Tariffs {amount}'
       seaTariffs: 'Sea route tariffs {amount}'
       seaGrowth: 'Sea route growth {amount}'

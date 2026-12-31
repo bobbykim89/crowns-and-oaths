@@ -56,6 +56,10 @@ import {
   equipmentUpkeepOf,
   mulWide,
   researchBonus,
+  dayFlows,
+  priceOf,
+  TRADE_GOODS,
+  type TradeGood,
 } from '../../sim'
 import { loadBaseContent } from '../../../tests/support/base-content'
 
@@ -157,6 +161,30 @@ interface Run {
    */
   equipmentMonths: Map<string, [met: number, counted: number]>
   equipmentAll: Map<string, [met: number, counted: number]>
+  /**
+   * Year 20's trade: the routes abroad on its last day, and how many of them brought minerals last month; and, over
+   * its months, the minerals routes brought the countries that mine none, and what their workshops and guilds would
+   * use at full work.
+   */
+  trade: { abroad: number; carryingOre: number; oreBrought: number; oreUsed: number }
+}
+
+/** A line on each country's own prices, as shares of the good's value, its treasury, and last month's trade and tax. */
+function printMarkets(seed: number, year: number, state: GameState): void {
+  const gold = (n: number) => Math.round(toNumber(n))
+  const lines = Object.entries(state.countries).flatMap(([country, here]) => {
+    const month = here.lastMonth
+    if (!month || ownedBy(state, rules, country).length === 0) return []
+    const prices = TRADE_GOODS.map((good) => {
+      const share = ratio(priceOf(state, rules, country, good), rules.trade.values[good])
+      return `${good} ${toNumber(share).toFixed(2)}`
+    })
+    const trade = gold(month.gold.trade + month.gold.tariffs)
+    return [
+      `  ${country}: ${prices.join(' ')}; treasury ${gold(here.stock.gold)}, trade ${trade} beside tax ${gold(month.gold.tax)}`,
+    ]
+  })
+  console.log(`seed ${seed}: year ${year} prices, × value:\n${lines.join('\n')}`)
 }
 
 /** How many of each building stand in the world. */
@@ -294,6 +322,11 @@ function run(seed: number, years: number): Run {
   const unhappyMonths = new Map<string, [number, number]>()
   const equipmentMonths = new Map<string, [number, number]>()
   const equipmentAll = new Map<string, [number, number]>()
+  const trade = { abroad: 0, carryingOre: 0, oreBrought: 0, oreUsed: 0 }
+  const movedInYear20 = new Map<TradeGood, number>()
+  // Routes abroad that bought, closed over the run, and those of them closed within a year of opening.
+  let importsClosed = 0
+  let importsShut = 0
   // Of each faction's months over 10% unhappy, those short of food more than of goods, and the rest.
   const unhappyCause = new Map<string, [food: number, goods: number]>()
   const builtAtStart = buildingCounts(state)
@@ -391,6 +424,22 @@ function run(seed: number, years: number): Run {
       })
       console.log(`seed ${seed}: year ${(day + 1) / 365} economy: ${lines.join(', ')}`)
     }
+    if ([1, 20, 40].includes((day + 1) / 365)) printMarkets(seed, (day + 1) / 365, state)
+    if (state.trade.routes !== before.trade.routes) {
+      const open = new Set(state.trade.routes.map((r) => r.id))
+      for (const r of before.trade.routes) {
+        if (r.kind !== 'international' || r.direction !== 'buy' || open.has(r.id)) continue
+        importsClosed++
+        if (state.day - r.since < 365) importsShut++
+      }
+    }
+    if (day + 1 === 20 * 365) {
+      const abroad = state.trade.routes.filter((r) => r.kind === 'international')
+      trade.abroad = abroad.length
+      trade.carryingOre = abroad.filter(
+        (r) => r.good === 'minerals' && (r.lastMonth?.moved ?? 0) > 0,
+      ).length
+    }
     if (day + 1 === year20) {
       for (const c of MAJORS) armyYear20.set(c, armyFigures(state, c))
       for (const c of MAJORS) {
@@ -457,6 +506,23 @@ function run(seed: number, years: number): Run {
       if (seenTreaties.has(key)) continue
       seenTreaties.add(key)
       if (t.kind !== 'embassy' && t.kind !== 'embargo') treatiesSigned.push(state.day)
+    }
+    // The 1sts that close a month of year 20.
+    if (
+      fromDayNumber(rules.calendar, state.day).day === 1 &&
+      day + 1 > 19 * 365 &&
+      day + 1 <= 20 * 365
+    ) {
+      for (const r of state.trade.routes) {
+        if (r.kind !== 'international') continue
+        movedInYear20.set(r.good, (movedInYear20.get(r.good) ?? 0) + (r.lastMonth?.moved ?? 0))
+      }
+      for (const [country, here] of Object.entries(state.countries)) {
+        const month = here.lastMonth
+        if (!month || month.minerals.mined > 0) continue
+        trade.oreBrought += Math.max(0, month.minerals.trade)
+        trade.oreUsed += dayFlows(state, rules, country).minerals.used * month.days
+      }
     }
     if (fromDayNumber(rules.calendar, state.day).day === 1) {
       if (state.day - start >= 365) {
@@ -646,6 +712,12 @@ function run(seed: number, years: number): Run {
   console.log(
     `seed ${seed}: country-months with more than 10% unhappy, by great faction: ${unhappy.join(', ')}`,
   )
+  // Printed only, for 20a: what routes abroad moved in year 20, and how long the ones that buy stay open.
+  const moved = [...movedInYear20].map(([good, n]) => `${good} ${Math.round(toNumber(n) / 12)}`)
+  console.log(`seed ${seed}: year 20, moved a month: ${moved.join(', ') || 'nothing'}`)
+  console.log(
+    `seed ${seed}: routes buying abroad closed: ${importsClosed}, ${importsShut} within a year of opening`,
+  )
   return {
     start,
     state,
@@ -678,6 +750,7 @@ function run(seed: number, years: number): Run {
     insults,
     equipmentMonths,
     equipmentAll,
+    trade,
     built: new Map(
       [...buildingCounts(state)]
         .map(([id, n]): [string, number] => [id, n - (builtAtStart.get(id) ?? 0)])
@@ -945,6 +1018,32 @@ test.each(SEEDS)(
     const months = [...r.equipmentMonths]
     const short = months.filter(([, [met, counted]]) => met < 0.9 * counted).map(([c]) => c)
     expect(short).toEqual([])
+  },
+  1_800_000,
+)
+
+test.each(SEEDS)(
+  'seed %i: by year 20 at least 16 routes cross a border, one of them carrying minerals',
+  (seed) => {
+    if (YEARS < 20) return
+    const { abroad, carryingOre } = soak(seed).trade
+    console.log(`seed ${seed}: year 20: ${abroad} routes abroad, ${carryingOre} carrying minerals`)
+    expect(abroad).toBeGreaterThanOrEqual(16)
+    expect(carryingOre).toBeGreaterThanOrEqual(1)
+  },
+  1_800_000,
+)
+
+test.each(SEEDS)(
+  'seed %i: in year 20 routes bring a third of the minerals that countries mining none use',
+  (seed) => {
+    if (YEARS < 20) return
+    const { oreBrought, oreUsed } = soak(seed).trade
+    const share = oreUsed === 0 ? 0 : oreBrought / oreUsed
+    console.log(
+      `seed ${seed}: year 20: countries mining no minerals were brought ${(100 * share).toFixed(1)}% of what they use`,
+    )
+    expect(share).toBeGreaterThanOrEqual(1 / 3)
   },
   1_800_000,
 )

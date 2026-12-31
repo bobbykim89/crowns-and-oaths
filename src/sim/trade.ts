@@ -56,12 +56,43 @@ export interface TradeState {
   routes: readonly Route[]
   /** The next route's number: route IDs are `route-<n>`. */
   next: number
+  /** The goods other countries' routes may sell the player. */
+  imports: Readonly<Record<TradeGood, boolean>>
 }
 
 export const EMPTY_MONTH: RouteMonth = { moved: 0, gold: 0, tariff: 0 }
 
+/**
+ * What the player lets others sell it at first: what its people eat and use. The rest would spend its gold on goods
+ * it never asked for.
+ */
+export const STARTING_IMPORTS: TradeState['imports'] = {
+  food: true,
+  luxuries: true,
+  goods: false,
+  minerals: false,
+  equipment: false,
+  coal: false,
+}
+
 export function startingTrade(): TradeState {
-  return { routes: [], next: 1 }
+  return { routes: [], next: 1, imports: STARTING_IMPORTS }
+}
+
+/** Whether a route of `owner`'s with `partner` would sell the player a good it doesn't accept. */
+export function importsRefused(
+  state: GameState,
+  owner: string,
+  partner: string,
+  good: TradeGood,
+  direction: 'buy' | 'sell',
+): boolean {
+  return (
+    direction === 'sell' &&
+    partner === state.player &&
+    owner !== state.player &&
+    !state.trade.imports[good]
+  )
 }
 
 /**
@@ -207,22 +238,28 @@ export function routeBlock(
 }
 
 /**
- * A route's gold's worth a month: merchantGoldPerMonth × merchants × relationship ÷ 100 × (1 + its owner's
- * Trade Contracts).
+ * A route's gold's worth a month before research, at the goods' values: a merchant's (its own at home) ×
+ * merchants × relationship ÷ 100.
  */
-export function monthlyCapacity(state: GameState, rules: GameRules, route: Route): Fixed {
+export function baseCapacity(rules: GameRules, route: Route): Fixed {
+  const { merchantGoldPerMonth, domestic } = rules.trade
+  const each = route.kind === 'domestic' ? domestic.merchantGoldPerMonth : merchantGoldPerMonth
   // Wide: many merchants' gold times a Fixed share passes 2^53 before the division brings it back.
-  const base = mulWide(
-    rules.trade.merchantGoldPerMonth * route.merchants,
-    roundDiv(route.relationship, 100),
-  )
-  return mulWide(base, ONE + researchBonus(state, rules, route.owner, 'trade.capacity'))
+  return mulWide(each * route.merchants, roundDiv(route.relationship, 100))
 }
 
-/** Running today: not stopped by its owner and, abroad, not blocked. */
+/** A route's gold's worth a month, at the goods' values: `baseCapacity` × (1 + its owner's Trade Contracts). */
+export function monthlyCapacity(state: GameState, rules: GameRules, route: Route): Fixed {
+  const stat = route.kind === 'domestic' ? 'trade.domesticCapacity' : 'trade.capacity'
+  return mulWide(baseCapacity(rules, route), ONE + researchBonus(state, rules, route.owner, stat))
+}
+
+/** Running today: not stopped by its owner and, abroad, not blocked or selling the player what it refuses. */
 export function isActive(state: GameState, rules: GameRules, route: Route): boolean {
   if (route.stopped) return false
-  return route.kind === 'domestic' || routeBlock(state, rules, route.owner, route.partner) === null
+  if (route.kind === 'domestic') return true
+  if (importsRefused(state, route.owner, route.partner, route.good, route.direction)) return false
+  return routeBlock(state, rules, route.owner, route.partner) === null
 }
 
 /** Gold a route costs to open: max(monthOfTax × monthsOfTax, minGold); domestic: × domesticShare. */

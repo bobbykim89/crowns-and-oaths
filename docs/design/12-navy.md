@@ -168,7 +168,8 @@ for ships, operation range and naval battles; dominance, missions, pirates and l
 - **Refit:** at the player's military port, a cargo caravel or carrack for its crew and equipment (no gold),
   30 days, then docks there. **Decommission** returns a warship in a friendly port to cargo, and **scrap**
   removes one; both give back crew × hull ÷ full hull, not the equipment. Both are buttons on the fleet panel's ship rows and take the type's most damaged ship.
-- **Merchant fleet:** cargo = caravels + 2 × carracks; a sea route needs ⌈capacity ÷ 5 gold⌉ cargo, at least 1;
+- **Merchant fleet:** cargo = caravels + 2 × carracks; a sea route needs ⌈capacity ÷ 5 gold⌉ cargo (10 gold
+  since Phase 20a, before Trade Contracts), at least 1;
   below the total need every sea route moves cargo ÷ need. Every country with a trading port starts with 4 cargo
   caravels. Upkeep is the gold line "Merchant fleet".
 - **Fleets:** move along the fastest path, ⌈50 ÷ the slowest ship's speed⌉ days a zone; another body of water

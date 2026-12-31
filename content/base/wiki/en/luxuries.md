@@ -28,7 +28,9 @@ they stay happy when luxuries run short. It earns [gold](wiki:gold-and-tax) from
 ## Foreign luxuries and variety
 
 Luxuries can be bought and sold along [trade routes](wiki:trade). Luxuries bought abroad count 1.5 times
-toward your people's needs; those you sell don't count for you. The top bar's tooltip shows what you made, bought and
+toward your people's needs; those you sell don't count for you. Another
+country buys only what its people went without, and pays more the less of their want was met (see
+[Prices](wiki:prices)). The top bar's tooltip shows what you made, bought and
 sold.
 
 Each country you bought luxuries from in the month adds variety: +1 to the stability target and +1% to tax,

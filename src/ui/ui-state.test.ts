@@ -233,6 +233,14 @@ test('a trade draft replaces the last one', () => {
   expect(s.openPanel).toBeNull()
 })
 
+test("the deals' filter replaces the last one, and starts with every deal", () => {
+  expect(initialUiState.dealFilter).toEqual({ good: null, direction: null })
+  const filter = { good: 'equipment', direction: 'sell' } as const
+  expect(uiReducer(initialUiState, { type: 'dealFilter', filter }).dealFilter).toEqual(filter)
+  const menu = run('menu.escape')
+  expect(uiReducer(menu, { type: 'dealFilter', filter })).toBe(menu)
+})
+
 test('the peace dialog opens for one war and closes, and Esc closes it first', () => {
   const start = { ...createInitialUiState('known-world'), paused: false }
   const withPanelOpen = uiReducer(start, { type: 'action', action: 'panel.military' })

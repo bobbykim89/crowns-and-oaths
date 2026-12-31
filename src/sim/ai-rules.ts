@@ -166,14 +166,16 @@ export interface AiEconomyRules {
   equipmentShortWeight: Fixed
   /** Minerals are worth nothing while the stock is above this many years of the workshops' use. */
   mineralsYears: number
-  /** Months of its regiments' equipment upkeep the AI wants in stock, beside its repairs and refills. */
-  equipmentUpkeepMonths: number
-  /** Equipment is worth nothing while the stock is above this many years of upkeep plus `equipmentFloor`. */
-  equipmentSurplusYears: number
-  /** Equipment kept on top of the surplus's years, so a country with no equipped regiments can save to recruit. */
-  equipmentFloor: Fixed
-  /** Recruiting may draw the stock above `equipmentUpkeepMonths` of upkeep down over this many months. */
+  /** Recruiting may draw the stock above the trade rules' `stocks.equipment.wantMonths` of upkeep down over this many months. */
   equipmentDrawdownMonths: number
+  /** The share of a month's tax the AI may spend a month on minerals, goods and coal from abroad. */
+  importBudget: Fixed
+  /** The AI buys goods or coal from abroad while its stock is below this share of its want. */
+  importBelow: Fixed
+  /** The AI opens no route to sell that takes over this many months to pay back its opening. */
+  routePaybackMonths: number
+  /** With no merchant free, a domestic route gives way to a route abroad worth this many times as much. */
+  swap: Fixed
   /** Goods are worth nothing while the stock is above this many years of its people's goods needs plus `goodsFloor`. */
   goodsSurplusYears: number
   /** Goods kept on top of the surplus's years, for building. */

@@ -1,6 +1,6 @@
 // What a save means: its header, whether this build may load it, and the game state it holds. The main
 // process stores the files (src/app/main/save-store.ts); this side decides what they say.
-import type { GameState, Ledger } from '../../sim'
+import { bonusesOf, STARTING_IMPORTS, type GameRules, type GameState, type Ledger } from '../../sim'
 import { z } from '../zod'
 
 /** A named save, the one quick save, or one of the yearly autosaves. */
@@ -65,6 +65,8 @@ const stateSchema = z
     records: z.record(z.string(), z.unknown()),
     campaign: z.object({}).passthrough(),
     diplomacy: z.object({}).passthrough(),
+    // Its finished projects, which withResearchCounted adds up.
+    research: z.record(z.string(), z.object({ finished: z.array(z.string()) }).passthrough()),
   })
   .passthrough()
 
@@ -111,11 +113,12 @@ export function saveRefusal(header: unknown, stamp: SaveStamp): SaveRefusal | nu
   return null
 }
 
-/** The game a save holds, or why it can't load. Never throws. */
+/** The game a save holds, ready to play by `rules`, or why it can't load. Never throws. */
 export function decodeSave(
   header: unknown,
   state: string,
   stamp: SaveStamp,
+  rules: GameRules,
 ): { ok: true; game: GameState } | { ok: false; refusal: SaveRefusal } {
   const refusal = saveRefusal(header, stamp)
   if (refusal !== null) return { ok: false, refusal }
@@ -128,7 +131,19 @@ export function decodeSave(
   }
   const checked = stateSchema.safeParse(parsed)
   if (!checked.success || checked.data.player !== readHeader(header)!.country) return damaged
-  return { ok: true, game: withFieldsAdded(parsed as GameState) }
+  return { ok: true, game: withResearchCounted(withFieldsAdded(parsed as GameState), rules) }
+}
+
+/**
+ * `game` with each country's research totals and unlocks added up again from its finished projects. The state
+ * keeps them added up, so a dev build's save from before a project's effects changed would hold the old ones
+ * until the country's next project finished (Phase 20a changed Trade Contracts).
+ */
+function withResearchCounted(game: GameState, rules: GameRules): GameState {
+  const research = Object.fromEntries(
+    Object.entries(game.research).map(([id, r]) => [id, { ...r, ...bonusesOf(rules, r.finished) }]),
+  )
+  return { ...game, research }
 }
 
 /**
@@ -149,6 +164,18 @@ function withFieldsAdded(game: GameState): GameState {
   }
   // Phase 18g added insults.
   if (!Array.isArray(g.diplomacy.insults)) g = { ...g, diplomacy: { ...g.diplomacy, insults: [] } }
+  // Phase 20a added each day's flows and each month's prices: the next day fills them.
+  if (!Object.values(g.countries).every((c) => c.flows !== undefined && c.prices !== undefined)) {
+    const countries = Object.fromEntries(
+      Object.entries(g.countries).map(([id, c]) => [
+        id,
+        { ...c, flows: c.flows ?? null, prices: c.prices ?? null },
+      ]),
+    )
+    g = { ...g, countries }
+  }
+  // Phase 20a added the player's import switches.
+  if (g.trade.imports === undefined) g = { ...g, trade: { ...g.trade, imports: STARTING_IMPORTS } }
   // Phase 18h added equipment upkeep and guilds' minerals to the ledgers, and the guilds' share.
   const current = (c: GameState['countries'][string]) =>
     typeof c.month.equipmentWanted === 'number' &&

@@ -17,6 +17,7 @@ import type {
   Modifier,
   PendingEvent,
   ProvinceState,
+  DayFlows,
 } from './economy-state'
 import { fullyStaffed } from './economy-state'
 import type { Treaty } from './diplomacy'
@@ -24,12 +25,12 @@ import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
 import { bonusesOf } from './research'
 import type { ResearchCategory, ResearchProject, ResearchRules } from './research-rules'
-import type { TradeRules } from './trade-rules'
+import type { StockGood, TradeGood, TradeRules } from './trade-rules'
 import type { MilitaryRules, UnitRules } from './military-rules'
 import { shipOf, type NavyRules, type ShipType } from './navy-rules'
 import { maxFleetMorale, type Fleet } from './navy'
 import type { Dynasty } from './dynasty'
-import { fixed, ONE, percent, type Fixed } from './fixed'
+import { fixed, mul, ONE, percent, type Fixed } from './fixed'
 import { emptyFactionRules, type GreatRevoltRules, type MeterRules } from './faction-rules'
 import { emptyHeritageRules, type HeritageEffect } from './heritage-rules'
 import { advanceDay, type GameRules, type GameState } from './game'
@@ -1062,10 +1063,24 @@ export const TEST_TRADE_RULES: TradeRules = {
     customsUnion: percent(50),
   },
   acceptBelow: 30,
-  food: { spareAboveDays: 60, wantedUpToDays: 90 },
+  food: { spareAboveDays: 60, wantedUpToDays: 90, reserveMonthsOfTax: 1 },
+  stocks: {
+    minerals: { wantDays: 90, spareDays: 180 },
+    coal: { wantDays: 90, spareDays: 180 },
+    goods: { wantDays: 90, wantPlus: fixed(200), spareDays: 180, sparePlus: fixed(1000) },
+    equipment: { wantMonths: 12, wantPlus: fixed(500), spareMonths: 36, sparePlus: fixed(500) },
+  },
+  prices: {
+    empty: fixed(2),
+    wanted: fixed(1),
+    spare: fixed(0.75),
+    glut: fixed(0.5),
+    food: { wantDays: 90, spareDays: 180 },
+    luxuriesGlut: fixed(2),
+  },
   reserveMonthsOfTax: 1,
   luxuries: { foreignWeight: fixed(1.5), variety: { stability: fixed(1), tax: percent(1) } },
-  domestic: { tax: percent(5) },
+  domestic: { tax: percent(5), merchantGoldPerMonth: fixed(15) },
 }
 
 /** The base game's diplomacy values. */
@@ -1444,6 +1459,27 @@ export function setStock(
   return editCountry(state, country, { stock: { ...current.stock, [stock]: value } })
 }
 
+/** `country` making and using `flows` a day, with its prices at `factors` of the goods' values (1 when not given). */
+export function withMarket(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  flows: Partial<Record<StockGood, [made: number, used: number]>> = {},
+  factors: Partial<Record<TradeGood, number>> = {},
+): GameState {
+  const goods = ['food', 'goods', 'minerals', 'equipment', 'coal'] as const
+  const day = Object.fromEntries(
+    goods.map((g) => {
+      const [made, used] = flows[g] ?? [0, 0]
+      return [g, { made: fixed(made), used: fixed(used) }]
+    }),
+  ) as DayFlows
+  const prices = { ...rules.trade.values }
+  for (const [g, f] of Object.entries(factors) as [TradeGood, number][])
+    prices[g] = mul(prices[g], fixed(f))
+  return editCountry(state, country, { flows: day, prices })
+}
+
 /** `days` days later, with the given rules. */
 export function runDays(state: GameState, days: number, rules: GameRules = testRules()): GameState {
   let s = state
@@ -1619,10 +1655,11 @@ export const TEST_AI_RULES: AiRules = {
     growthYears: 20,
     equipmentShortWeight: fixed(3),
     mineralsYears: 2,
-    equipmentUpkeepMonths: 12,
-    equipmentSurplusYears: 3,
-    equipmentFloor: fixed(500),
     equipmentDrawdownMonths: 24,
+    importBudget: percent(30),
+    importBelow: percent(33),
+    routePaybackMonths: 60,
+    swap: percent(150),
     goodsSurplusYears: 3,
     goodsFloor: fixed(1000),
   },

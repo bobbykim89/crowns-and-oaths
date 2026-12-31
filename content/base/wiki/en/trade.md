@@ -2,7 +2,7 @@
 title: Trade
 topic: trade
 order: 1
-keywords: trade, buy, sell, tariff, tariffs, value, gold, goods, food, minerals, equipment, luxuries, coal, variety, embargo, customs union, mercantilist, commerce
+keywords: trade, price, spare, want, reserve, buy, sell, tariff, tariffs, value, gold, goods, food, minerals, equipment, luxuries, coal, variety, embargo, customs union, mercantilist, commerce
 ---
 
 Trade moves goods between you and another country, paid for in gold, along a trade route. Open the Trade
@@ -12,7 +12,7 @@ panel ({key:panel.trade}) to see your routes and open new ones. Every route need
 ## Buying and selling
 
 A route carries one good one way: you buy it from your partner, or sell it to them. Food, consumer goods,
-minerals, equipment, luxuries and [coal](wiki:coal) can be traded, each unit paid for at its value:
+minerals, equipment, luxuries and [coal](wiki:coal) can be traded. Each has a value:
 
 | Good           | Value in gold |
 | -------------- | ------------- |
@@ -23,15 +23,20 @@ minerals, equipment, luxuries and [coal](wiki:coal) can be traded, each unit pai
 | Luxuries       | 0.1           |
 | Coal           | 0.2           |
 
+What a unit costs is your **partner's price**: from half its value where the good is plentiful to twice where it is
+scarce (see [Prices](wiki:prices)).
+
 Each day a route moves what its capacity allows, or less when:
 
-- **the seller has none to spare:** food above 60 days of what its people eat; all its consumer goods,
-  minerals, equipment or coal; the luxuries it made that day and hasn't sold yet;
-- **the buyer needs no more:** a country buying from you takes food up to 90 days of what its people eat, and
-  luxuries up to its people's unmet want. Consumer goods, minerals, equipment and coal it takes as long as it can
-  pay;
-- **the buyer can't pay:** you pay from any gold above 0; another country keeps a month of its tax in
-  reserve.
+- **the seller has none to spare:** a country sells only what it has above its own needs. You may sell your whole
+  stock of consumer goods, minerals, equipment or coal, food above 60 days of what your people eat, and the
+  luxuries you made that day;
+- **the buyer needs no more:** a country buying from you stops once it has all it wants, so nobody buys what they
+  don't need. On a route you open to buy, you take all it brings;
+- **the buyer can't pay:** you pay from any gold above 0; another country keeps three months of its tax in
+  reserve, or one month when it buys food.
+
+[Prices](wiki:prices) lists what a country wants of each good, and what it keeps before it sells.
 
 The route's row in the panel says which one held it back.
 

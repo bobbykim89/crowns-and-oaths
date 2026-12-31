@@ -3,6 +3,7 @@ import { seedDice } from './dice'
 import { advanceConstruction } from './construction'
 import { diplomacyDay } from './diplomacy-day'
 import { dynastyDay } from './dynasty-day'
+import { tradeDay } from './trade-day'
 import { runEconomyDay } from './economy-day'
 import { rollEvents } from './event-firing'
 import { advanceDay, currentDate, newGame } from './game'
@@ -41,7 +42,10 @@ test('the state is plain data', () => {
 
 test("advanceDay runs the family, then diplomacy, after the day's economy and before the event roll", () => {
   const g = newGame(RULES, 5)
-  const worked = researchDay(advanceConstruction(runEconomyDay(g, RULES), RULES), RULES)
+  const worked = researchDay(
+    advanceConstruction(tradeDay(runEconomyDay(g, RULES), RULES), RULES),
+    RULES,
+  )
   const family = dynastyDay({ ...worked, day: g.day + 1 }, RULES)
   const expected = rollEvents(diplomacyDay(family, RULES), RULES)
   expect(advanceDay(g, RULES)).toEqual(expected)

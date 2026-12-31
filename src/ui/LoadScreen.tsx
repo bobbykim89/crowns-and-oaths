@@ -75,7 +75,7 @@ export function LoadScreen({ saves, stamp, onLoad, onBack, askFirst, escapeKey }
         const loaded =
           save === null
             ? ({ ok: false, refusal: { kind: 'damaged' } } as const)
-            : decodeSave(save.header, save.state, stamp)
+            : decodeSave(save.header, save.state, stamp, content.rules)
         if (loaded.ok) return onLoad(loaded.game)
         // It changed since the list was read: show why it can't load.
         const reason = refusalText(content, loaded.refusal)

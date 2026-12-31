@@ -89,7 +89,8 @@ export function Shell({ windowApi, content, saves, MapComponent = MapView, frame
     for (const file of files) {
       const save = await saves.read(file).catch(() => null)
       if (moves.current !== at) return
-      const loaded = save === null ? null : decodeSave(save.header, save.state, stamp)
+      const loaded =
+        save === null ? null : decodeSave(save.header, save.state, stamp, content.rules)
       if (loaded?.ok) return play(loaded.game)
     }
     setScreen({ kind: 'load' })

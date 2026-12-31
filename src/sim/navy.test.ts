@@ -24,7 +24,7 @@ import {
 } from './navy'
 import { mul, ONE, percent, ratio, roundDiv } from './fixed'
 import { treaty, withHarbour, withResearchBonuses, withSouthPort, withTreaty } from './test-rules'
-import type { Route } from './trade'
+import { monthlyCapacity, type Route } from './trade'
 import { navyDay, repairDay } from './navy-day'
 import { buildProblem, refitCost } from './navy-commands'
 import { shipOf } from './navy-rules'
@@ -236,6 +236,15 @@ test('a sea route needs a cargo ship per 5 gold a month, rounded up', () => {
   expect(routeNeed(seaRoute(20), harbour, first(seaRoute(20)))).toBe(1)
   expect(routeNeed(seaRoute(100), harbour, first(seaRoute(100)))).toBe(3)
   expect(cargoNeed(seaRoute(100), harbour, 'north')).toBe(3)
+})
+
+test('Trade Contracts carry more without needing more cargo ships', () => {
+  const s = seaRoute(100)
+  const contracted = withResearchBonuses(s, 'north', { 'trade.capacity': percent(90) })
+  expect(monthlyCapacity(contracted, harbour, first(s))).toBeGreaterThan(
+    monthlyCapacity(s, harbour, first(s)),
+  )
+  expect(routeNeed(contracted, harbour, first(s))).toBe(routeNeed(s, harbour, first(s)))
 })
 
 test('a stopped or blocked sea route needs none, and neither does an overland one', () => {

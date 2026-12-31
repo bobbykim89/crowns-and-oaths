@@ -1,15 +1,14 @@
 import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
+import { dayFlows, equipmentInSurplus, shortOfEquipment, shortOfFood, spareOf } from './market'
 import { neighboursOf, rivalThreat } from './ai-armies'
+import { bestRouteValues, partners } from './ai-route-value'
 import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
-import { foodDemand, ledgerChange, outsideEconomy } from './economy-state'
+import { ledgerChange, outsideEconomy } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
-import { mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
+import { fixed, mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import { needsMet } from './needs'
-import { unitOf } from './military'
-import { repairEquipment } from './navy-day'
-import { shipOf } from './navy-rules'
 import type { GameRules, GameState } from './game'
 import { isDormant } from './faction-rules'
 import { ownedBy } from './ownership'
@@ -17,7 +16,8 @@ import { provinceOutput, type ProvinceOutput } from './province-output'
 import { effectsIn } from './research'
 import { projectState } from './research-commands'
 import { RESEARCH_CATEGORIES, type ResearchCategory } from './research-rules'
-import { merchantsOf } from './trade'
+import { newRoute } from './forecast'
+import { merchantsOf, monthlyCapacity, routeBlock } from './trade'
 
 // The AI's economy: the settings it keeps (tax level, research) and, one a think, what it builds, hires and
 // trades.
@@ -31,7 +31,10 @@ export function wantedTaxLevel(state: GameState, rules: GameRules, country: stri
   return stability >= tax.highFrom && !inRevolt ? tax.high : tax.moderate
 }
 
-/** The categories `country` researches: its profile's, and military while a reachable rival is stronger. */
+/**
+ * The categories `country` researches: its profile's, military while a reachable rival is stronger, and commerce
+ * while its workshops and guilds use more minerals than it mines.
+ */
 function researchCategories(
   state: GameState,
   rules: GameRules,
@@ -40,6 +43,8 @@ function researchCategories(
   const wanted = new Set(profileOf(state, rules, country).research)
   if (rivalThreat(state, rules, country) > strengthOf(state, rules, [country]))
     wanted.add('military')
+  const { made, used } = dayFlows(state, rules, country).minerals
+  if (used > made) wanted.add('commerce')
   return RESEARCH_CATEGORIES.filter((c) => wanted.has(c))
 }
 
@@ -80,54 +85,6 @@ export function settingMoves(state: GameState, rules: GameRules, country: string
   return moves
 }
 
-/** Whether `country`'s food stock is below `foodShortDays` of what its people eat. */
-export function shortOfFood(state: GameState, rules: GameRules, country: string): boolean {
-  const food = state.countries[country]?.stock.food ?? 0
-  return food < foodDemand(state, rules, country) * rules.ai.economy.foodShortDays
-}
-
-/**
- * The equipment `country` wants in stock: `equipmentUpkeepMonths` of its regiments' upkeep, and what its waiting
- * repairs and refills need: each of its ships' missing hull at repair's rate, and each of its regiments below
- * strength (not mercenaries) its unit's equipment for the soldiers it lacks.
- */
-export function equipmentWanted(state: GameState, rules: GameRules, country: string): Fixed {
-  let wanted = 0
-  for (const fleet of Object.values(state.navy.fleets)) {
-    if (fleet.country !== country) continue
-    for (const ship of fleet.ships) {
-      const missing = shipOf(rules, ship.type).hull - ship.hull
-      if (missing > 0) wanted += repairEquipment(missing)
-    }
-  }
-  const size = rules.military.regimentSize
-  for (const army of Object.values(state.military.armies)) {
-    if (army.country !== country) continue
-    for (const r of army.regiments) {
-      if (r.mercenary || r.soldiers >= size) continue
-      const { equipment } = unitOf(rules, r.unit)
-      if (equipment > 0) wanted += mul(equipment, ratio(size - r.soldiers, size))
-    }
-  }
-  return wanted + rules.ai.economy.equipmentUpkeepMonths * equipmentUpkeepOf(state, rules, country)
-}
-
-/** Whether `country`'s equipment stock is below what it wants (`equipmentWanted`). */
-export function shortOfEquipment(state: GameState, rules: GameRules, country: string): boolean {
-  return (state.countries[country]?.stock.equipment ?? 0) < equipmentWanted(state, rules, country)
-}
-
-/**
- * Whether `country`'s equipment stock is in surplus: above `equipmentSurplusYears` of its regiments' upkeep plus
- * `equipmentFloor`.
- */
-export function equipmentInSurplus(state: GameState, rules: GameRules, country: string): boolean {
-  const { equipmentSurplusYears, equipmentFloor } = rules.ai.economy
-  const above =
-    equipmentSurplusYears * 12 * equipmentUpkeepOf(state, rules, country) + equipmentFloor
-  return (state.countries[country]?.stock.equipment ?? 0) > above
-}
-
 /**
  * `country`'s running bills last month (≥ 0): buildings, advisors, navy, admirals, merchant fleet, armies,
  * commanders and reparations paid; 0 before the first month ends.
@@ -155,7 +112,7 @@ export function expensesOf(state: GameState, country: string): Fixed {
 export interface EconomyOutlook {
   foodShort: boolean
   equipmentShort: boolean
-  /** Above `equipmentSurplusYears` of its regiments' upkeep plus `equipmentFloor`. */
+  /** Above what it keeps before it sells (`stocks.equipment`). */
   equipmentSurplus: boolean
   /** Above `goodsSurplusYears` of its people's goods needs today plus `goodsFloor`. */
   goodsSurplus: boolean
@@ -164,7 +121,8 @@ export interface EconomyOutlook {
   mineralsMined: Fixed
   /**
    * The minerals a day a new workshop would find (it works before the guilds): a day's mined, plus the stock
-   * spread over `mineralsYears`, less what its workshops use at a full share. Below 0 when they're short.
+   * spread over `mineralsYears`, what its routes brought a day last month and one merchant's load more when it could
+   * buy it (`oreLoad`), less what its workshops use at a full share. Below 0 when they're short.
    */
   mineralsForWorkshops: Fixed
   /** What a new guild would find: `mineralsForWorkshops` less what its guilds use at a full share. */
@@ -173,6 +131,48 @@ export interface EconomyOutlook {
   luxuriesUnmet: Fixed | null
   goodsMet: Fixed
   luxuriesMet: Fixed
+  /**
+   * What the best routes abroad it doesn't have would bring it a month, best first: as many as a building gives
+   * merchants. None while a merchant is free: it needs no more of them.
+   */
+  routeWorths: readonly Fixed[]
+}
+
+/** More than any building's merchants, so an outlook weighs its routes once. */
+const ROUTES_WEIGHED = 3
+
+/** Whether one of `country`'s provinces is building a workshop or a guild, which would use the next load of ore. */
+function buildingForOre(state: GameState, rules: GameRules, country: string): boolean {
+  return ownedBy(state, rules, country).some((p) => {
+    const building = state.provinces[p.key]!.construction
+    if (building?.kind !== 'building') return false
+    const { effects } = rules.buildings.find((b) => b.id === building.building)!
+    return effects.workshop !== null || effects.guild !== null
+  })
+}
+
+/**
+ * The minerals a day one merchant of `country` would bring at a full relationship: when one is free or on a
+ * domestic route, a partner that isn't a rival can spare some, and no workshop or guild is on its way. Else 0.
+ * Without it, a country with no ore would never build its first workshop.
+ */
+function oreLoad(state: GameState, rules: GameRules, country: string): Fixed {
+  const { total, working } = merchantsOf(state, rules, country)
+  const movable =
+    working < total || state.trade.routes.some((r) => r.owner === country && r.kind === 'domestic')
+  if (!movable || buildingForOre(state, rules, country)) return 0
+  const seller = partners(state, rules, country).find(
+    (p) =>
+      spareOf(state, rules, p, 'minerals') > 0 && routeBlock(state, rules, country, p) === null,
+  )
+  if (seller === undefined) return 0
+  const route = newRoute(state, rules, country, {
+    partner: seller,
+    good: 'minerals',
+    direction: 'buy',
+  })
+  const gold = monthlyCapacity(state, rules, { ...route, relationship: fixed(100) })
+  return roundDiv(ratio(gold, rules.trade.values.minerals), 30)
 }
 
 /**
@@ -204,8 +204,15 @@ export function economyOutlook(
   }
   const { mineralsYears, goodsSurplusYears, goodsFloor } = rules.ai.economy
   const minerals = here?.stock.minerals ?? 0
+  // Net of what it sold, but never a loss: it sells only what it can spare.
+  const brought = last && last.days > 0 ? Math.max(0, roundDiv(last.minerals.trade, last.days)) : 0
   const forWorkshops =
-    mined + (mineralsYears > 0 ? roundDiv(minerals, mineralsYears * 365) : 0) - workshops
+    mined +
+    (mineralsYears > 0 ? roundDiv(minerals, mineralsYears * 365) : 0) +
+    brought +
+    (here ? oreLoad(state, rules, country) : 0) -
+    workshops
+  const crew = merchantsOf(state, rules, country)
   let luxuriesUnmet: Fixed | null = null
   if (last && last.days > 0) {
     const got = last.luxuriesMade - last.luxuriesSold + mul(last.luxuriesBought, foreignWeight)
@@ -223,6 +230,8 @@ export function economyOutlook(
     luxuriesUnmet,
     goodsMet: met.goodsRest,
     luxuriesMet: met.luxuriesRest,
+    routeWorths:
+      crew.working < crew.total ? [] : bestRouteValues(state, rules, country, ROUTES_WEIGHED),
   }
 }
 
@@ -332,8 +341,8 @@ function onRivalBorder(state: GameState, rules: GameRules, country: string, key:
  * A month's gold equivalent of `command`'s project for `country`: 30 days of its province's output gain at
  * trade values (as `dayWorth` values it, its new workers' tax and needs included, and its new workshops and
  * guilds as `asCounted` counts them), less its upkeep; with an
- * infirmary's growth at `growthYears` of its province's tax, its merchants at a new route's gold for a
- * trade-minded profile (or, with no merchants, one short of equipment or with equipped regiments and no minerals,
+ * infirmary's growth at `growthYears` of its province's tax, its merchants at the best routes they could open
+ * (`routeWorths`), and never less than a new route's gold each for a trade-minded profile (or, with no merchants, one short of equipment or with equipped regiments and no minerals,
  * which could buy it: then also its month's equipment upkeep at `equipmentShortWeight`), and `fortressGoldPerMonth` for a fortress on a rival's border.
  */
 export function projectValue(
@@ -379,10 +388,16 @@ export function projectValue(
     merchantsOf(state, rules, country).total === 0
   if (effects.merchants > 0) {
     const buys = buysEquipment()
+    let worth = outlook.routeWorths.slice(0, effects.merchants).reduce((sum, w) => sum + w, 0)
     if (profileOf(state, rules, country).tradeMinded || buys) {
       const { merchantGoldPerMonth, relationship } = rules.trade
-      value += mulWide(merchantGoldPerMonth * effects.merchants, roundDiv(relationship.start, 100))
+      const least = mulWide(
+        merchantGoldPerMonth * effects.merchants,
+        roundDiv(relationship.start, 100),
+      )
+      worth = Math.max(worth, least)
     }
+    value += worth
     // And the month's equipment upkeep they could buy, weighted as a shortage.
     if (buys) {
       const upkeep = mul(equipmentUpkeepOf(state, rules, country), rules.trade.values.equipment)

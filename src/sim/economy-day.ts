@@ -36,6 +36,9 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     let luxuriesMade = 0
     let luxuriesWanted = 0
     let goodsWanted = 0
+    let madeGoods = 0
+    let mined = 0
+    let dug = 0
     let goodsFirstWanted = 0
     const workshop = { minerals: 0, goods: 0, equipment: 0 }
     const guild = { minerals: 0, luxuries: 0 }
@@ -48,6 +51,9 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       stock.minerals += o.minerals
       stock.coal += o.coal
       stock.goods += o.goods
+      madeGoods += o.goods
+      mined += o.minerals
+      dug += o.coal
       month.gold.tax += o.tax
       month.goldIn += goldReceived('tax', o.tax)
       month.gold.corruption += o.corruption
@@ -176,6 +182,13 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       month,
       workshopShare: share,
       guildShare,
+      flows: {
+        food: { made: farming, used: wanted },
+        goods: { made: madeGoods + goods, used: goodsWanted },
+        minerals: { made: mined, used: workshop.minerals + guild.minerals },
+        equipment: { made: equipment, used: upkeepWant },
+        coal: { made: dug, used: coalWant },
+      },
       luxuriesToday: { made: luxuriesMade, wanted: luxuriesWanted, sold: 0, bought: 0 },
     }
   }

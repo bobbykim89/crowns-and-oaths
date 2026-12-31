@@ -4,7 +4,7 @@ import { useText } from './content-context'
 import { GameButton } from './GameButton'
 import { panelTitleKey, UI_TEXT } from './text-keys'
 import type { TradeView } from './trade-view'
-import type { RouteEdit, TradeDraft } from './ui-state'
+import type { DealFilter, RouteEdit, TradeDraft } from './ui-state'
 import { WikiLink } from './wiki-link'
 
 interface TradePanelProps {
@@ -13,6 +13,8 @@ interface TradePanelProps {
   onDraft: (draft: TradeDraft) => void
   /** Opens a route's editor, changes its choice, or (null) closes it. */
   onEdit: (edit: RouteEdit | null) => void
+  /** Narrows the best deals. */
+  onFilter: (filter: DealFilter) => void
   /** Opens a route, or stops, resumes, closes or staffs one. */
   onCommand: (command: Command) => void
   onClose: () => void
@@ -85,11 +87,110 @@ function RouteEditorView({
   )
 }
 
+/** The best deals, narrowed by good and direction; choosing one fills in the new route. */
+function BestDeals({
+  view,
+  onDraft,
+  onFilter,
+}: {
+  view: TradeView
+  onDraft: (draft: TradeDraft) => void
+  onFilter: (filter: DealFilter) => void
+}) {
+  const { t } = useText()
+  const { deals, dealFilter: filter } = view
+  return (
+    <section className="province-section" data-testid="trade-deals">
+      <h3>
+        {t(UI_TEXT.tradeDeals)} <WikiLink article="prices" />
+      </h3>
+      <div className="trade-direction">
+        <select
+          data-testid="trade-deals-good"
+          aria-label={t(UI_TEXT.tradeGood)}
+          value={filter.good ?? ''}
+          onChange={(e) => {
+            e.currentTarget.blur()
+            const good = e.target.value === '' ? null : (e.target.value as TradeGood)
+            onFilter({ ...filter, good })
+          }}
+        >
+          <option value="">{t(UI_TEXT.tradeAllGoods)}</option>
+          {view.newRoute.goods.map((g) => (
+            <option key={g.value} value={g.value}>
+              {g.label}
+            </option>
+          ))}
+        </select>
+        {(['buy', 'sell'] as const).map((d) => (
+          <GameButton
+            key={d}
+            label={t(d === 'buy' ? UI_TEXT.tradeBuy : UI_TEXT.tradeSell)}
+            tooltip={t(d === 'buy' ? UI_TEXT.tradeBuy : UI_TEXT.tradeSell)}
+            pressed={filter.direction === d}
+            testId={`trade-deals-${d}`}
+            onPress={() => onFilter({ ...filter, direction: filter.direction === d ? null : d })}
+          />
+        ))}
+      </div>
+      {deals.length === 0 ? (
+        <p className="muted">{t(UI_TEXT.tradeDealsNone)}</p>
+      ) : (
+        <>
+          <p className="trade-route-note">{t(UI_TEXT.tradeDealsNote)}</p>
+          <table className="trade-deals">
+            <thead>
+              <tr>
+                <th>{t(UI_TEXT.tradePartner)}</th>
+                <th>{t(UI_TEXT.tradeDealColumn)}</th>
+                <th>{t(UI_TEXT.tradePriceColumn)}</th>
+                <th>{t(UI_TEXT.tradeFirstMonthColumn)}</th>
+                <th>{t(UI_TEXT.tradeOnceGrownColumn)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deals.map((d) => (
+                <tr
+                  key={d.testId}
+                  data-testid={d.testId}
+                  onClick={() => onDraft({ kind: 'international', ...d.offer })}
+                >
+                  <td>
+                    <button
+                      type="button"
+                      className="link-button"
+                      onMouseDown={(e) => e.preventDefault()}
+                    >
+                      {d.partner}
+                    </button>
+                  </td>
+                  <td>{d.deal}</td>
+                  <td>{d.price}</td>
+                  <td>{d.first}</td>
+                  <td>{d.grown}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </section>
+  )
+}
+
 /**
  * The Trade panel (T): merchants at work, each route with what it moved last month and why it moved less,
- * and a new route to open, each button greyed with why when it can't be used.
+ * the best deals, a new route to open with what it would bring, and the goods others may sell us, each
+ * button greyed with why when it can't be used.
  */
-export function TradePanel({ view, onDraft, onEdit, onCommand, onClose }: TradePanelProps) {
+export function TradePanel({
+  view,
+  onDraft,
+  onEdit,
+  onFilter,
+  onCommand,
+  onClose,
+}: TradePanelProps) {
   const { t } = useText()
   const { draft, open } = view.newRoute
   const partner = draft.kind === 'domestic' ? `${DOMESTIC}${draft.province}` : (draft.partner ?? '')
@@ -133,6 +234,7 @@ export function TradePanel({ view, onDraft, onEdit, onCommand, onClose }: TradeP
                 <span className="muted">{route.merchants}</span>
               </div>
               <div className="trade-route-line">{route.relationship}</div>
+              {route.price !== null && <div className="trade-route-line">{route.price}</div>}
               {route.lastMonth !== '' && <div className="trade-route-line">{route.lastMonth}</div>}
               {route.cargo !== null && <div className="trade-route-line">{route.cargo}</div>}
               {route.note !== null && <div className="trade-route-note">{route.note}</div>}
@@ -171,6 +273,7 @@ export function TradePanel({ view, onDraft, onEdit, onCommand, onClose }: TradeP
           ))}
         </ul>
       )}
+      <BestDeals view={view} onDraft={onDraft} onFilter={onFilter} />
       <section className="province-section trade-new" data-testid="trade-new">
         <h3>
           {t(UI_TEXT.tradeNewRoute)} <WikiLink article="trade-routes" />
@@ -226,6 +329,15 @@ export function TradePanel({ view, onDraft, onEdit, onCommand, onClose }: TradeP
             </div>
           </>
         )}
+        {view.newRoute.forecast.length > 0 && (
+          <div className="trade-forecast" data-testid="trade-forecast">
+            {view.newRoute.forecast.map((line) => (
+              <div key={line} className="trade-route-line">
+                {line}
+              </div>
+            ))}
+          </div>
+        )}
         <div className={open.disabled === null ? 'trade-open' : 'trade-open greyed'}>
           <GameButton
             label={open.label}
@@ -235,6 +347,22 @@ export function TradePanel({ view, onDraft, onEdit, onCommand, onClose }: TradeP
             onPress={() => onCommand(open.command)}
           />
           {open.disabled !== null && <span className="trade-route-note">{open.disabled}</span>}
+        </div>
+      </section>
+      <section className="province-section" data-testid="trade-imports">
+        <h3>{t(UI_TEXT.tradeImports)}</h3>
+        <div className="trade-direction">
+          {view.imports.map(({ good, accepted, action }) => (
+            <GameButton
+              key={good}
+              label={action.label}
+              tooltip={action.tooltip}
+              pressed={accepted}
+              disabled={action.disabled !== null}
+              testId={action.testId}
+              onPress={() => onCommand(action.command)}
+            />
+          ))}
         </div>
       </section>
     </aside>

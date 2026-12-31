@@ -14,6 +14,9 @@ Only provinces with the Minerals feature have them: every mountain province, and
 mineral a day for each level of infrastructure. A mine adds 3 a day and raises the province's mining by
 50%, or by 70% in mountains. In a province with coal, a mine digs 2 [coal](wiki:coal) a day too.
 
+Many countries have no minerals at all. They can buy them on a [trade route](wiki:trade), cheapest from a country
+that mines more than it uses (see [Prices](wiki:prices)), and sell what their workshops make of them.
+
 ## Goods
 
 Every province you own makes 0.05 goods a day for each level of infrastructure, about 18 a year. A country's

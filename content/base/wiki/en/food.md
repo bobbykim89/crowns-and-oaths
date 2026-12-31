@@ -51,6 +51,9 @@ If the store runs dry, the people who couldn't eat go hungry: nobody grows that 
 loses people (see [Population](wiki:population)), and your armies slow down and suffer attrition. The top
 bar's food tooltip says how short you were.
 
+You can buy food on a [trade route](wiki:trade) from a country with more than 60 days of its own, and sell what you
+have above that to one with less than 90.
+
 ## Shortage and stability
 
 People who went hungry last month are **unhappy**, and unhappy people lower [stability](wiki:stability)'s

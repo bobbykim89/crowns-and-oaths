@@ -8,6 +8,8 @@ export const TRADE_FILE = 'common/trade.json'
 
 /** Never 0: a value divides capacity and payments. */
 const value = z.number().min(0.000001)
+/** A price as a multiple of the good's value. */
+const price = z.number().min(0.01).max(10)
 const amount = z.number().min(0)
 const percentage = z.number().min(0).max(1000)
 const days = z.number().int().min(0)
@@ -37,13 +39,32 @@ export const tradeSchema = z.strictObject({
     customsUnionPercent: percentage,
   }),
   acceptBelow: wholePoints,
-  food: z.strictObject({ spareAboveDays: days, wantedUpToDays: days }),
+  food: z.strictObject({ spareAboveDays: days, wantedUpToDays: days, reserveMonthsOfTax: days }),
+  stocks: z.strictObject({
+    minerals: z.strictObject({ wantDays: days, spareDays: days }),
+    coal: z.strictObject({ wantDays: days, spareDays: days }),
+    goods: z.strictObject({ wantDays: days, wantPlus: amount, spareDays: days, sparePlus: amount }),
+    equipment: z.strictObject({
+      wantMonths: days,
+      wantPlus: amount,
+      spareMonths: days,
+      sparePlus: amount,
+    }),
+  }),
+  prices: z.strictObject({
+    empty: price,
+    wanted: price,
+    spare: price,
+    glut: price,
+    food: z.strictObject({ wantDays: days.min(1), spareDays: days.min(1) }),
+    luxuriesGlut: z.number().min(1.000001),
+  }),
   reserveMonthsOfTax: z.number().int().min(0),
   luxuries: z.strictObject({
     foreignWeight: amount,
     variety: z.strictObject({ stability: amount, taxPercent: percentage }),
   }),
-  domestic: z.strictObject({ taxPercent: percentage }),
+  domestic: z.strictObject({ taxPercent: percentage, merchantGoldPerMonth: amount }),
 })
 export type TradeFile = z.infer<typeof tradeSchema>
 
@@ -69,6 +90,28 @@ export function toTradeRules(file: TradeFile): TradeRules {
     },
     acceptBelow: file.acceptBelow,
     food: { ...file.food },
+    stocks: {
+      minerals: { ...file.stocks.minerals },
+      coal: { ...file.stocks.coal },
+      goods: {
+        ...file.stocks.goods,
+        wantPlus: fixed(file.stocks.goods.wantPlus),
+        sparePlus: fixed(file.stocks.goods.sparePlus),
+      },
+      equipment: {
+        ...file.stocks.equipment,
+        wantPlus: fixed(file.stocks.equipment.wantPlus),
+        sparePlus: fixed(file.stocks.equipment.sparePlus),
+      },
+    },
+    prices: {
+      empty: fixed(file.prices.empty),
+      wanted: fixed(file.prices.wanted),
+      spare: fixed(file.prices.spare),
+      glut: fixed(file.prices.glut),
+      food: { ...file.prices.food },
+      luxuriesGlut: fixed(file.prices.luxuriesGlut),
+    },
     reserveMonthsOfTax: file.reserveMonthsOfTax,
     luxuries: {
       foreignWeight: fixed(file.luxuries.foreignWeight),
@@ -77,7 +120,10 @@ export function toTradeRules(file: TradeFile): TradeRules {
         tax: percent(file.luxuries.variety.taxPercent),
       },
     },
-    domestic: { tax: percent(file.domestic.taxPercent) },
+    domestic: {
+      tax: percent(file.domestic.taxPercent),
+      merchantGoldPerMonth: fixed(file.domestic.merchantGoldPerMonth),
+    },
   }
 }
 
