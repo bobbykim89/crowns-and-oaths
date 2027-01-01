@@ -288,9 +288,10 @@ test("a deal's row shows the price there and its gold in both months, tariff inc
   expect(next.countries.leon!.prices!.food).toBe(priceOf(next, rules, 'leon', 'food'))
 })
 
-test('no deal buys what costs more than it is worth to us', () => {
-  // Two months in, Mercia lacks no luxuries.
-  for (const country of ['mercia', 'seirone', 'leon']) {
+// Two months in, Mercia lacks no luxuries. One test each: two months of the world is most of a second's work.
+test.each(['mercia', 'seirone', 'leon'])(
+  'no deal buys what costs more than it is worth to us: %s',
+  (country) => {
     let g = newGame(rules, 1, country, { ai: true })
     for (let day = 0; day < 60; day++) g = advanceDay(g, rules)
     const buys = dealRows(g, rules, country, text, { good: null, direction: 'buy' })
@@ -299,8 +300,8 @@ test('no deal buys what costs more than it is worth to us', () => {
       const f = routeForecast(g, rules, country, offer)!
       expect(f.ownWorth + f.grown.gold + f.grown.tariff).toBeGreaterThan(0)
     }
-  }
-})
+  },
+)
 
 test('the paused first day already has the deals of the next', () => {
   const g = newGame(rules, 1, 'leon')
