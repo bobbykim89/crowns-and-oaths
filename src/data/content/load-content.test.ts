@@ -36,6 +36,7 @@ import {
   testPack,
   testPackWith,
   TEST_COUNTRIES,
+  TEST_DIFFICULTY,
   TEST_FACTIONS,
   TEST_SHIPS,
   TEST_HERITAGE,
@@ -238,6 +239,15 @@ test('every playable country has stars, and no other', () => {
     `${SCENARIO}: stars.south: it can't be played`,
   )
   expect(problems(scenarioWith((s) => (s.stars = { north: 4 }))).join()).toContain('stars.north')
+})
+
+test("the limits on a start's reasons are checked", () => {
+  const found = (edit: (d: typeof TEST_DIFFICULTY) => void) =>
+    problems(loadContent(testPackWith('common/difficulty.json', TEST_DIFFICULTY, edit))).join('\n')
+  expect(found((d) => (d.start.names = -1))).toContain('common/difficulty.json: start.names')
+  expect(found((d) => delete (d.start as Partial<typeof d.start>).strongerTimes)).toContain(
+    'common/difficulty.json: start.strongerTimes',
+  )
 })
 
 test('a key the data needs must exist in English', () => {

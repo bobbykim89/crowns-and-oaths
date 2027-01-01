@@ -429,6 +429,13 @@ export function testRules(): GameRules {
         { id: 'master', production: percent(-20) },
       ],
       default: 'journeyman',
+      start: {
+        smallProvinces: 1,
+        unfriendlyBelow: 40,
+        strongerTimes: fixed(2),
+        foodSurplus: percent(110),
+        names: 3,
+      },
     },
     provinces: [
       province('a', {

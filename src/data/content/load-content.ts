@@ -1,7 +1,7 @@
 import { AI_FILE, checkAi, checkAiStages, toAiRules, toWorldRules } from './ai-content'
 import { aiSchema } from './ai-schemas'
 import type { GameRules, ProvinceRules, SeaZoneRules } from '../../sim'
-import { percent } from '../../sim/fixed'
+import { fixed, percent } from '../../sim/fixed'
 import type { ArticleSource, WikiTopic } from '../../wiki/library'
 import { createText, parseLocalization, type Text, type TextTable } from '../localization'
 import type { z } from '../zod'
@@ -758,6 +758,13 @@ export function loadContent(
             production: percent(l.productionPercent),
           })),
           default: difficultyFile.default,
+          start: {
+            smallProvinces: difficultyFile.start.smallProvinces,
+            unfriendlyBelow: difficultyFile.start.unfriendlyBelow,
+            strongerTimes: fixed(difficultyFile.start.strongerTimes),
+            foodSurplus: percent(difficultyFile.start.foodSurplusPercent),
+            names: difficultyFile.start.names,
+          },
         },
         provinces: landRules,
         seas: seaRules,

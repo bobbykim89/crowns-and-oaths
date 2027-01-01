@@ -856,13 +856,20 @@ export const TEST_DYNASTIES = {
   },
 }
 
-const TEST_DIFFICULTY = {
+export const TEST_DIFFICULTY = {
   levels: [
     { id: 'novice', productionPercent: 20 },
     { id: 'journeyman', productionPercent: 0 },
     { id: 'master', productionPercent: -20 },
   ],
   default: 'journeyman',
+  start: {
+    smallProvinces: 1,
+    unfriendlyBelow: 40,
+    strongerTimes: 2,
+    foodSurplusPercent: 110,
+    names: 3,
+  },
 }
 
 const ENGLISH = [

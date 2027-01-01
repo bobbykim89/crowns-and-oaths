@@ -70,6 +70,14 @@ export const difficultySchema = z
   .strictObject({
     levels: z.array(z.strictObject({ id: textId, productionPercent: z.number().min(-100) })).min(1),
     default: textId,
+    /** When a country's start counts as hard or easy, for the reasons faction select lists. */
+    start: z.strictObject({
+      smallProvinces: whole.min(0),
+      unfriendlyBelow: whole.min(0).max(100),
+      strongerTimes: z.number().min(1),
+      foodSurplusPercent: z.number().min(100),
+      names: whole.min(1),
+    }),
   })
   .superRefine((d, ctx) => {
     const ids = d.levels.map((l) => l.id)

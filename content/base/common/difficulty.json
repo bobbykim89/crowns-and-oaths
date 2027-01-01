@@ -6,5 +6,12 @@
     { "id": "expert", "productionPercent": -10 },
     { "id": "master", "productionPercent": -20 }
   ],
-  "default": "journeyman"
+  "default": "journeyman",
+  "start": {
+    "smallProvinces": 5,
+    "unfriendlyBelow": 40,
+    "strongerTimes": 2,
+    "foodSurplusPercent": 110,
+    "names": 3
+  }
 }
