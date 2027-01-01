@@ -5,6 +5,8 @@ import { newRoute, routeForecast, type RouteOffer } from './forecast'
 import { newGame, type GameRules, type GameState } from './game'
 import { priceOf, stockLevels } from './market'
 import { ownedBy } from './ownership'
+import { addPirateFleet } from './pirates'
+import { seaRouteZones } from './sea-paths'
 import { provinceOutput } from './province-output'
 import {
   setStock,
@@ -214,6 +216,15 @@ test("a guild's luxuries count at home only up to what its people lack, the rest
     { luxuries: 1.5 },
   )
   expect(mineralWorth(buyer, rules, 'south')).toBe((value + 4 * 1.5 * value) / 5)
+  // No more than North wants, nor than its own surplus made without ore leaves of that.
+  const wants = (units: number) =>
+    withMarket(people(one, 'north', 0, units), rules, 'north', {}, { luxuries: 1.5 })
+  expect(mineralWorth(wants(fixed(2)), rules, 'south')).toBe((value + 2 * 1.5 * value) / 5)
+  const over = people(wants(fixed(2)), 'south', own, own - fixed(1))
+  expect(mineralWorth(over, rules, 'south')).toBe((1 * 1.5 * value) / 5)
+  // Nor does a country with no merchant sell any.
+  const alone = withWorkingBuildings(buyer, rules, 'c', ['royal_palace', 'artisan_guild'])
+  expect(mineralWorth(alone, rules, 'south')).toBe(value / 5)
   // Ore already at work meets the whole want: without it they'd lack all five, so it is still worth buying.
   const met = people(s, 'south', own + fixed(5), own + fixed(5))
   expect(mineralWorth(met, rules, 'south')).toBe(value)
@@ -274,7 +285,12 @@ test('the best routes abroad come best first, with or without a merchant free', 
 })
 
 /** North, an AI with a shipyard at e and `caravels`, reaching hungry east by sea with food to spare. */
-function overseas(caravels: number, buildings = ['trading_port', 'shipyard'], gold = 1000) {
+function overseas(
+  caravels: number,
+  buildings = ['trading_port', 'shipyard'],
+  gold = 1000,
+  change: (s: GameState, r: GameRules) => GameState = (x) => x,
+) {
   const r = withHarbour((x) => {
     x.start.buildings.e = buildings
     // Hungry enough for all a merchant carries.
@@ -288,6 +304,7 @@ function overseas(caravels: number, buildings = ['trading_port', 'shipyard'], go
     ...s,
     navy: { ...s.navy, merchant: { north: { caravel: caravels, carrack: 0, galleon: 0 } } },
   }
+  s = change(s, r)
   const o = offer('sell', 'food')
   const { grown } = routeForecast(s, r, 'north', o, undefined, 1, 'needed')!
   const full = { ...newRoute(s, r, 'north', o), relationship: fixed(100) }
@@ -324,6 +341,29 @@ test('with no shipyard and no ships, or no gold to build one, a sea route is wor
   const { whole, worth } = overseas(1, ['trading_port'])
   expect(worth).toBeGreaterThan(0)
   expect(worth).toBeLessThan(whole)
+})
+
+test('while its routes wait for ships, another sea route counts only on the ships it has', () => {
+  // A full route to the player already, needing three.
+  const busy = (s: GameState, r: GameRules): GameState => {
+    const o = { partner: 'east', good: 'goods', direction: 'sell' } as const
+    const route = { ...newRoute(s, r, 'north', o), relationship: fixed(100) }
+    return { ...s, trade: { ...s.trade, routes: [route] } }
+  }
+  expect(overseas(0, undefined, undefined, busy).worth).toBe(0)
+  const some = overseas(2, undefined, undefined, busy)
+  expect(some.worth).toBeGreaterThan(0)
+  expect(some.worth).toBeLessThan(some.whole - some.ships)
+  // With the ships that route needs, it can build this one's.
+  const met = overseas(3, undefined, undefined, busy)
+  expect(met.ships).toBe(Math.floor(3 * met.ship))
+  expect(met.worth).toBe(met.whole - met.ships)
+})
+
+test('a new sea route through waters where pirates sail is worth nothing', () => {
+  const pirates = (s: GameState, r: GameRules) =>
+    addPirateFleet(s, r, seaRouteZones(s, r, 'north', 'east')!.zones[0]!, 2)
+  expect(overseas(3, undefined, undefined, pirates).worth).toBe(0)
 })
 
 /** `rules` with a luxuries budget that never binds. */

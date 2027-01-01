@@ -280,6 +280,50 @@ test('Mercia never raids a country it holds a treaty with beyond an embassy', ()
   expect(fleetMoves(both, season, 'south')).toEqual([])
 })
 
+test('in its raiding months Mercia calls a fleet off its patrol, else its convoy, to raid', () => {
+  // A sea route to guard, and every fleet guarding it as the season opens.
+  const guarding = (kinds: ('startPatrol' | 'startConvoy')[]) => {
+    let s = inSeason(40, 60)
+    s = apply(s, { type: 'openRoute', partner: 'north', good: 'food', direction: 'sell' }, season)
+    if (kinds.length > 1) s = docked(s, 'fleet-2', ['caravel'], season)
+    kinds.forEach((type, i) => {
+      const fleet = `fleet-${i + 1}`
+      const command =
+        type === 'startPatrol' ? { type, fleet, zones: ZONES } : { type, fleet, route: routeOf(s) }
+      s = apply(s, command, season)
+    })
+    return s
+  }
+  const endOf = (s: GameState, fleet: string) =>
+    ({ type: 'endOperation', operation: operationOf(s, fleet)!.id }) as const
+  const both = guarding(['startConvoy', 'startPatrol'])
+  expect(fleetMoves(both, season, 'south')).toEqual([
+    endOf(both, 'fleet-2'),
+    { type: 'startRaid', fleet: 'fleet-2', zone: 'north_sea' },
+  ])
+  const convoy = guarding(['startConvoy'])
+  const raid = { type: 'startRaid', fleet: 'fleet-1', zone: 'north_sea' }
+  expect(fleetMoves(convoy, season, 'south')).toEqual([endOf(convoy, 'fleet-1'), raid])
+  // A fleet too damaged to raid stays, and so does every fleet once the season is over.
+  const { ships } = convoy.navy.fleets['fleet-1']!
+  const hurt = edit(convoy, 'fleet-1', { ships: ships.map((x) => ({ ...x, hull: x.hull / 3 })) })
+  expect(fleetMoves(hurt, season, 'south')).toEqual([])
+  expect(fleetMoves(onNextFirst(convoy, season), season, 'south')).toEqual([])
+  // With a raid under way, or a fleet free for it, no other is called off.
+  const raiding = fleetMoves(both, season, 'south').reduce((s, c) => apply(s, c, season), both)
+  expect(fleetMoves(raiding, season, 'south')).toEqual([])
+  const free = docked(both, 'fleet-3', ['caravel'], season)
+  expect(fleetMoves(free, season, 'south')).toEqual([{ ...raid, fleet: 'fleet-3' }])
+})
+
+test('a country with no raiding season calls no fleet off its guard for a raid in war', () => {
+  const s = docked(withWar(bare(), ['south'], ['north']), 'fleet-1', ['caravel'])
+  const patrolling = apply(s, { type: 'startPatrol', fleet: 'fleet-1', zones: ZONES })
+  expect(fleetMoves(patrolling, rules, 'south')).not.toContainEqual(
+    expect.objectContaining({ type: 'startRaid' }),
+  )
+})
+
 // The final review's fixes.
 
 test('a raid ends once a hostile fleet stronger than its fleets holds its zone', () => {

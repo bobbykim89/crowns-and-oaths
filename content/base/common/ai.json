@@ -47,8 +47,8 @@
     "goodsSurplusYears": 3,
     "goodsFloor": 1000,
     "shipMonths": 24,
-    "shipsPerThink": 2,
-    "luxuryBudgetPercent": 25
+    "shipsAtOnce": 2,
+    "luxuryBudgetPercent": 50
   },
   "navy": {
     "readyPercent": 50,

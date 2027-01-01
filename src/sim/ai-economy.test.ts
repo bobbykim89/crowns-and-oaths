@@ -842,6 +842,57 @@ test('luxuries past its own want count up to what its merchants can carry', () =
   expect(outlookOf(sellingLuxuries(17, 50)).luxuriesRoom).toBe(fixed(20))
 })
 
+test('luxuries to sell count no more than what partners in reach want', () => {
+  expect(outlookOf(sellingLuxuries(20, 12)).luxuriesRoom).toBe(fixed(12))
+  // What it sells already is part of that market.
+  const s = sellingLuxuries(24, 12)
+  const south = s.countries.south!
+  const today = { ...south.luxuriesToday, sold: fixed(4) }
+  const sold = { ...s, countries: { ...s.countries, south: { ...south, luxuriesToday: today } } }
+  expect(outlookOf(sold).luxuriesRoom).toBe(fixed(12))
+})
+
+test('merchants busy with another good carry no luxuries; those on domestic or luxury routes could', () => {
+  const s = sellingLuxuries(20, 50)
+  const route = {
+    id: 'route-1',
+    owner: 'south',
+    merchants: 1,
+    relationship: 0,
+    stopped: false,
+    since: s.day,
+    month: { moved: 0, gold: 0, tariff: 0 },
+    lastMonth: null,
+    limit: null,
+  }
+  const room = (more: object) =>
+    outlookOf({
+      ...s,
+      trade: { ...s.trade, routes: [{ ...route, ...more } as (typeof s.trade.routes)[number]] },
+    }).luxuriesRoom
+  const abroad = { kind: 'international', partner: 'east' }
+  expect(room({ ...abroad, good: 'minerals', direction: 'buy' })).toBe(fixed(10))
+  expect(room({ ...abroad, good: 'luxuries', direction: 'buy' })).toBe(fixed(10))
+  expect(room({ ...abroad, good: 'luxuries', direction: 'sell' })).toBe(fixed(20))
+  expect(room({ kind: 'domestic', province: 'c' })).toBe(fixed(20))
+})
+
+test('a guild on its way takes its share of the room', () => {
+  const s = sellingLuxuries(20, 50)
+  const building = (id: string) =>
+    outlookOf({
+      ...s,
+      provinces: {
+        ...s.provinces,
+        c: { ...s.provinces.c!, construction: { kind: 'building', building: id, progress: 0 } },
+      },
+    } as GameState).luxuriesRoom!
+  expect(building('merchant_guild')).toBe(fixed(20))
+  const left = building('artisan_guild')
+  expect(left).toBeLessThan(fixed(20))
+  expect(left).toBeGreaterThanOrEqual(fixed(10))
+})
+
 test('with no merchant, or no partner that wants any, only its own lack counts', () => {
   expect(outlookOf(sellingLuxuries(17, 50, [])).luxuriesRoom).toBe(fixed(3))
   expect(outlookOf(sellingLuxuries(24, 50, [])).luxuriesRoom).toBe(0)

@@ -2,9 +2,10 @@ import type { Command } from './commands'
 import { expensesOf } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { cargoNeed, cargoOf, cargoOnOrder, hasBuilding } from './navy'
+import { cargoNeed, cargoOf, cargoOnOrder, hasBuilding, movingSeaRoutes } from './navy'
 import { lockedProblem, orderCost, portProblem } from './navy-commands'
 import { shipOf } from './navy-rules'
+import { pirateZones } from './pirates'
 
 // The AI's cargo ships: what they'd cost, whether it can build one, and those its sea routes still need. It doesn't
 // import `ai-economy.ts`, which values merchant buildings by routes, and routes by their ships.
@@ -48,8 +49,9 @@ export const canBuildCargo = (
   affordable(state, rules, country, spending) > 0 && cargoYard(state, rules, country) !== null
 
 /**
- * The cargo ships `country`'s routes need beyond those it has and is building: at most `shipsPerThink`, at the first
- * shipyard it can use, each leaving it a month of its expenses in gold.
+ * The cargo ships `country`'s routes need beyond those it has and is building, at the first shipyard it can use, each
+ * leaving it a month of its expenses in gold. No more than `shipsAtOnce` on order: a yard builds one at a time, and
+ * they are paid for at once. None while pirates sail on its routes, who would sink them.
  */
 export function cargoMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const short =
@@ -57,12 +59,17 @@ export function cargoMoves(state: GameState, rules: GameRules, country: string):
     cargoOf(state, rules, country) -
     cargoOnOrder(state, rules, country)
   if (short <= 0) return []
-  const province = cargoYard(state, rules, country)
-  if (province === null) return []
+  const ordered = state.navy.orders.filter((o) => o.country === country && !o.replacement).length
   const count = Math.min(
     Math.ceil(short / shipOf(rules, CARGO_SHIP).cargo),
-    rules.ai.economy.shipsPerThink,
+    rules.ai.economy.shipsAtOnce - ordered,
     affordable(state, rules, country),
   )
+  if (count <= 0) return []
+  const province = cargoYard(state, rules, country)
+  if (province === null) return []
+  const pirates = pirateZones(state)
+  const lanes = pirates.size === 0 ? [] : movingSeaRoutes(state, rules, country)
+  if (lanes.some(({ zones }) => zones.some((z) => pirates.has(z)))) return []
   return Array.from({ length: count }, () => ({ type: 'buildShip', province, ship: CARGO_SHIP }))
 }

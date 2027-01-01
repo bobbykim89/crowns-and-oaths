@@ -7,6 +7,7 @@ import { fixed } from './fixed'
 import { newRoute } from './forecast'
 import { newGame, type GameState } from './game'
 import { cargoNeed, cargoOf, cargoOnOrder } from './navy'
+import { addPirateFleet } from './pirates'
 import { setStock, withBuildings, withProvince, withSeaLane } from './test-rules'
 
 // South (an AI) has a trading port, a shipyard and a military port at c, and reaches north, the player, by sea.
@@ -39,7 +40,7 @@ function built(s: GameState): GameState {
   return s
 }
 
-test('an AI whose routes need more cargo orders caravels for its merchant fleet, two a think', () => {
+test('an AI whose routes need more cargo orders caravels for its merchant fleet, two at once', () => {
   // A merchant's 15 gold a month, 5 a ship: three.
   const s = shipless()
   expect(cargoNeed(s, rules, 'south')).toBe(3)
@@ -51,12 +52,16 @@ test('an AI whose routes need more cargo orders caravels for its merchant fleet,
 })
 
 test('it counts the ships it is building, and never builds more than its routes need', () => {
+  // A yard builds one at a time: with two on order it waits, whatever its routes still need.
   const once = built(shipless())
   expect(cargoOnOrder(once, rules, 'south')).toBe(2)
-  expect(cargoMoves(once, rules, 'south')).toEqual([caravel])
-  const twice = built(once)
-  expect(cargoOnOrder(twice, rules, 'south')).toBe(3)
-  expect(cargoMoves(twice, rules, 'south')).toEqual([])
+  expect(cargoMoves(once, rules, 'south')).toEqual([])
+  const one = { ...once, navy: { ...once.navy, orders: once.navy.orders.slice(0, 1) } }
+  expect(cargoOnOrder(one, rules, 'south')).toBe(1)
+  expect(cargoMoves(one, rules, 'south')).toEqual([caravel])
+  const has = { south: { caravel: 1, carrack: 0, galleon: 0 } }
+  const enough = { ...once, navy: { ...once.navy, merchant: has } }
+  expect(cargoMoves(enough, rules, 'south')).toEqual([])
   const merchant = { south: { caravel: 2, carrack: 0, galleon: 0 } }
   const two = { ...shipless(), navy: { ...shipless().navy, merchant } }
   expect(cargoOf(two, rules, 'south')).toBe(2)
@@ -85,6 +90,12 @@ test('it keeps a month of its expenses, and needs the goods', () => {
   expect(canBuildCargo(shipless(1, 50, 30), rules, 'south')).toBe(true)
   expect(canBuildCargo(shipless(1, 49, 30), rules, 'south')).toBe(false)
   expect(canBuildCargo(shipless(1, 50, 30), rules, 'south', fixed(1))).toBe(false)
+})
+
+test('it builds none while pirates prey on its routes', () => {
+  const s = shipless()
+  expect(cargoMoves(addPirateFleet(s, rules, 'north_deep', 2), rules, 'south')).toEqual([])
+  expect(cargoMoves(s, rules, 'south')).toHaveLength(2)
 })
 
 test('it builds none without a shipyard, or in one occupied or in revolt', () => {

@@ -1350,7 +1350,7 @@ export const TEST_AI = {
     goodsSurplusYears: 3,
     goodsFloor: 1000,
     shipMonths: 24,
-    shipsPerThink: 2,
+    shipsAtOnce: 2,
     luxuryBudgetPercent: 25,
   },
   navy: { readyPercent: 50, splitFrom: 6 },

@@ -1706,7 +1706,7 @@ export const TEST_AI_RULES: AiRules = {
     goodsSurplusYears: 3,
     goodsFloor: fixed(1000),
     shipMonths: 24,
-    shipsPerThink: 2,
+    shipsAtOnce: 2,
     luxuryBudget: percent(25),
   },
   navy: { ready: percent(50), splitFrom: 6 },

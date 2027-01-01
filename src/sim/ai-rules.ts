@@ -182,8 +182,8 @@ export interface AiEconomyRules {
   goodsFloor: Fixed
   /** A cargo ship's price is spread over this many months in what a sea route is worth. */
   shipMonths: number
-  /** The most cargo ships the AI orders a think. */
-  shipsPerThink: number
+  /** The most cargo ships the AI has on order at once. */
+  shipsAtOnce: number
   /** The share of a month's tax the AI may spend a month on luxuries from abroad. */
   luxuryBudget: Fixed
 }

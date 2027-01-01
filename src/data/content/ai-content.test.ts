@@ -201,8 +201,8 @@ test('ai.json gives each profile its trade-mindedness, research, advisors and em
     goodsSurplusYears: 3,
     goodsFloor: fixed(1000),
     shipMonths: 24,
-    shipsPerThink: 2,
-    luxuryBudget: percent(25),
+    shipsAtOnce: 2,
+    luxuryBudget: percent(50),
   })
 })
 

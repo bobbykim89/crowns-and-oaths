@@ -1,8 +1,8 @@
 import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
-import { dayFlows, withLuxuries } from './first-day'
-import { equipmentInSurplus, shortOfEquipment, shortOfFood, spareOf, wantOf } from './market'
+import { dayFlows } from './first-day'
+import { equipmentInSurplus, shortOfEquipment, shortOfFood, spareOf } from './market'
 import { neighboursOf, rivalThreat } from './ai-armies'
-import { bestRouteValues, partners } from './ai-route-value'
+import { bestRouteValues, luxuryMarket, partners } from './ai-route-value'
 import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
@@ -18,7 +18,7 @@ import { effectsIn } from './research'
 import { projectState } from './research-commands'
 import { RESEARCH_CATEGORIES, type ResearchCategory } from './research-rules'
 import { newRoute } from './forecast'
-import { importsRefused, merchantsOf, monthlyCapacity, routeBlock } from './trade'
+import { merchantsOf, monthlyCapacity, routeBlock } from './trade'
 
 // The AI's economy: the settings it keeps (tax level, research) and, one a think, what it builds, hires and
 // trades.
@@ -111,7 +111,8 @@ export interface EconomyOutlook {
   mineralsSpare: Fixed
   /**
    * The luxuries a day it could make more of and still use (≥ 0): the larger of what its people lacked last month and
-   * what its merchants could carry (`luxuryLoad`) beyond what it made past their want. Null before a month has closed.
+   * what it could sell (`luxuryMarket`) beyond what it made past their want, less what its guilds being built will
+   * make. Null before a month has closed.
    */
   luxuriesRoom: Fixed | null
   goodsMet: Fixed
@@ -160,21 +161,27 @@ function oreLoad(state: GameState, rules: GameRules, country: string): Fixed {
   return roundDiv(ratio(gold, rules.trade.values.minerals), 30)
 }
 
-/**
- * The luxuries a day `merchants` of `country` could carry at a full relationship; none while no partner that isn't a
- * rival, can be reached and takes them wants any.
- */
-function luxuryLoad(state: GameState, rules: GameRules, country: string, merchants: number): Fixed {
-  if (merchants === 0) return 0
-  const wanting = partners(state, rules, country).some(
-    (p) =>
-      wantOf(state, rules, p, 'luxuries', withLuxuries(state, rules, p)) > 0 &&
-      !importsRefused(state, country, p, 'luxuries', 'sell') &&
-      routeBlock(state, rules, country, p) === null,
-  )
-  if (!wanting) return 0
-  const month = merchants * rules.trade.merchantGoldPerMonth
-  return roundDiv(ratio(month, rules.trade.values.luxuries), 30)
+/** The luxuries a day that `country`'s guilds being built will make, `spare` minerals a day being left for them. */
+function luxuriesComing(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  spare: Fixed,
+  outputs?: ReadonlyMap<string, ProvinceOutput>,
+): Fixed {
+  let coming = 0
+  for (const { key } of ownedBy(state, rules, country)) {
+    const { construction } = state.provinces[key]!
+    if (construction?.kind !== 'building') continue
+    const { effects } = rules.buildings.find((b) => b.id === construction.building)!
+    if (effects.guild === null && effects.luxuriesPerDay === 0) continue
+    const was = outputs?.get(key) ?? provinceOutput(state, rules, key)
+    const project = { type: 'build', province: key, building: construction.building } as const
+    const now = provinceOutput(built(state, rules, project), rules, key)
+    const share = mineralShare(spare, now.guild.minerals - was.guild.minerals)
+    coming += now.luxuries - was.luxuries + mul(now.guild.luxuries - was.guild.luxuries, share)
+  }
+  return coming
 }
 
 /**
@@ -219,7 +226,11 @@ export function economyOutlook(
     const got = last.luxuriesMade - last.luxuriesSold + last.luxuriesWorth
     const lacked = Math.max(0, roundDiv(last.luxuriesWanted - got, last.days))
     const over = Math.max(0, roundDiv(last.luxuriesMade - last.luxuriesWanted, last.days))
-    luxuriesRoom = Math.max(lacked, luxuryLoad(state, rules, country, crew.total) - over)
+    const coming = luxuriesComing(state, rules, country, forWorkshops - guilds, outputs)
+    luxuriesRoom = Math.max(
+      0,
+      Math.max(lacked, luxuryMarket(state, rules, country) - over) - coming,
+    )
   }
   return {
     foodShort: shortOfFood(state, rules, country),

@@ -157,7 +157,7 @@ export const aiSchema = z.strictObject({
     goodsSurplusYears: z.number().int().min(0),
     goodsFloor: z.number().min(0),
     shipMonths: z.number().int().min(1),
-    shipsPerThink: z.number().int().min(0),
+    shipsAtOnce: z.number().int().min(0),
     luxuryBudgetPercent: ratio,
   }),
   navy: z.strictObject({
