@@ -15,7 +15,9 @@ import {
 } from './map-modes'
 
 const realms = mapColors({
-  countries: [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null }],
+  countries: [
+    { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, stars: 1, capital: null },
+  ],
   terrains: [
     { id: 'plains', color: '#9bbf6a' },
     { id: 'forest', color: '#3f7f3f' },
@@ -48,7 +50,7 @@ const colorOf = (p: Province, ...rest: AfterOwner) => provinceColor(p, p.owner, 
 test('country colors are parsed from #rrggbb', () => {
   expect(
     countryColorMap([
-      { id: 'B', name: 'Test Realm B', color: '#4F81BD', playable: true, capital: null },
+      { id: 'B', name: 'Test Realm B', color: '#4F81BD', playable: true, stars: 1, capital: null },
     ]).get('B'),
   ).toBe(0x4f81bd)
 })
@@ -85,7 +87,9 @@ test('brighten mixes toward white', () => {
 
 test('a country colored black is drawn black, not as unowned', () => {
   const black = mapColors({
-    countries: [{ id: 'K', name: 'Test Realm K', color: '#000000', playable: true, capital: null }],
+    countries: [
+      { id: 'K', name: 'Test Realm K', color: '#000000', playable: true, stars: 1, capital: null },
+    ],
     terrains: [],
     luxuries: [],
   })
@@ -161,8 +165,8 @@ test("a province is colored by the owner it is given, not the map data's", () =>
   const p = land({ owner: 'A' })
   const other = mapColors({
     countries: [
-      { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null },
-      { id: 'Q', name: 'Test Realm Q', color: '#000080', playable: true, capital: null },
+      { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, stars: 1, capital: null },
+      { id: 'Q', name: 'Test Realm Q', color: '#000080', playable: true, stars: 1, capital: null },
     ],
     terrains: [],
     luxuries: [],
@@ -222,8 +226,15 @@ test('legitimacy colors run on the stability scale; land with no value is grey',
 test("faction select greys countries that can't be played", () => {
   const world = mapColors({
     countries: [
-      { id: 'seirone', name: 'Seirone', color: '#3b6fc4', playable: true, capital: null },
-      { id: 'eccitia', name: 'Eccitia', color: '#c0504d', playable: false, capital: null },
+      { id: 'seirone', name: 'Seirone', color: '#3b6fc4', playable: true, stars: 1, capital: null },
+      {
+        id: 'eccitia',
+        name: 'Eccitia',
+        color: '#c0504d',
+        playable: false,
+        stars: null,
+        capital: null,
+      },
     ],
     terrains: [],
     luxuries: [],

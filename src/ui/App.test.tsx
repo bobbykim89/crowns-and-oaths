@@ -54,7 +54,9 @@ const map: GameMap = {
   width: 2,
   height: 2,
   capitalProvinceId: 16,
-  countries: [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null }],
+  countries: [
+    { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, stars: 1, capital: null },
+  ],
   provinces: [
     {
       id: 16,
@@ -666,7 +668,9 @@ test('F opens the Diplomacy panel; improving Leon moves its arrow', () => {
 test('the province panel names its owner by its style: the Kush Empire, not the map name', () => {
   const leonMap: GameMap = {
     ...map,
-    countries: [{ id: 'leon', name: 'Leon', color: '#e0b830', playable: true, capital: null }],
+    countries: [
+      { id: 'leon', name: 'Leon', color: '#e0b830', playable: true, stars: 1, capital: null },
+    ],
     provinces: map.provinces.map((p) => (p.id === 16 ? { ...p, key: 'leon', owner: 'leon' } : p)),
   }
   const g = newGame(content.rules, 2, 'seirone')
@@ -703,7 +707,9 @@ test('the game plays the country it was given', () => {
 test("the province panel's Diplomacy link opens the panel on the owner", () => {
   const leonMap: GameMap = {
     ...map,
-    countries: [{ id: 'leon', name: 'Leon', color: '#e0b830', playable: true, capital: null }],
+    countries: [
+      { id: 'leon', name: 'Leon', color: '#e0b830', playable: true, stars: 1, capital: null },
+    ],
     // Province 16 stands in for Leon's capital: the game state says who owns it.
     provinces: map.provinces.map((p) => (p.id === 16 ? { ...p, key: 'leon', owner: 'leon' } : p)),
   }
@@ -722,8 +728,8 @@ test('T opens the Trade panel; opening a route lists it and takes its cost', () 
   const tradeMap: GameMap = {
     ...map,
     countries: [
-      { id: 'seirone', name: 'Seirone', color: '#c0504d', playable: true, capital: 16 },
-      { id: 'leon', name: 'Leon', color: '#e0b830', playable: true, capital: 17 },
+      { id: 'seirone', name: 'Seirone', color: '#c0504d', playable: true, stars: 1, capital: 16 },
+      { id: 'leon', name: 'Leon', color: '#e0b830', playable: true, stars: 1, capital: 17 },
     ],
     provinces: [
       { ...map.provinces[0]!, key: 'seirone' },
@@ -773,7 +779,9 @@ test('T opens the Trade panel; opening a route lists it and takes its cost', () 
 /** Seirone's capital (its Army 1 stands there) as 16, Koskenmaa beside it as 17, the island Yarunai as 18. */
 const armyMap: GameMap = {
   ...map,
-  countries: [{ id: 'seirone', name: 'Seirone', color: '#c0504d', playable: true, capital: 16 }],
+  countries: [
+    { id: 'seirone', name: 'Seirone', color: '#c0504d', playable: true, stars: 1, capital: 16 },
+  ],
   provinces: [
     { ...map.provinces[0]!, key: 'seirone', name: 'Seirone', owner: 'seirone', neighbors: [17] },
     map.provinces[1]!,
@@ -1008,7 +1016,7 @@ const warMap: GameMap = {
   ...map,
   countries: [
     ...map.countries,
-    { id: 'seirone', name: 'Seirone', color: '#3b6fc4', playable: true, capital: null },
+    { id: 'seirone', name: 'Seirone', color: '#3b6fc4', playable: true, stars: 1, capital: null },
   ],
   provinces: [{ ...map.provinces[0]!, key: 'hengara', owner: 'aidmir' }, map.provinces[1]!],
 }

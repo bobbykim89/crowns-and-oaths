@@ -70,6 +70,14 @@ export const difficultySchema = z
   .strictObject({
     levels: z.array(z.strictObject({ id: textId, productionPercent: z.number().min(-100) })).min(1),
     default: textId,
+    /** When a country's start counts as hard or easy, for the reasons faction select lists. */
+    start: z.strictObject({
+      smallProvinces: whole.min(0),
+      unfriendlyBelow: whole.min(0).max(100),
+      strongerTimes: z.number().min(1),
+      foodSurplusPercent: z.number().min(100),
+      names: whole.min(1),
+    }),
   })
   .superRefine((d, ctx) => {
     const ids = d.levels.map((l) => l.id)
@@ -174,6 +182,8 @@ export const scenarioSchema = z.strictObject({
   defaultCountry: textId,
   /** Province ID → country ID. Land not listed has no owner. */
   owners: z.record(textId, textId),
+  /** Country ID → how hard its start is, 1-3: every playable country's, and no other's. */
+  stars: z.record(textId, z.union([z.literal(1), z.literal(2), z.literal(3)])).default({}),
   /** Country ID → province ID. */
   capitals: z.record(textId, textId),
   /** Land province ID → its starting population. Every land province needs one. */

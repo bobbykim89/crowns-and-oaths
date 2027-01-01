@@ -677,6 +677,7 @@ export const TEST_REGIONS = { regions: [{ id: 'west' }, { id: 'east' }] }
 export const TEST_SCENARIO = {
   startDate: { year: 149, month: 1, day: 1 },
   defaultCountry: 'north',
+  stars: { north: 2 } as Record<string, number>,
   owners: { a: 'north', b: 'north', c: 'south' },
   capitals: { north: 'a', south: 'c' },
   population: { a: 150000, b: 100000, c: 75000 } as Record<string, number>,
@@ -855,13 +856,20 @@ export const TEST_DYNASTIES = {
   },
 }
 
-const TEST_DIFFICULTY = {
+export const TEST_DIFFICULTY = {
   levels: [
     { id: 'novice', productionPercent: 20 },
     { id: 'journeyman', productionPercent: 0 },
     { id: 'master', productionPercent: -20 },
   ],
   default: 'journeyman',
+  start: {
+    smallProvinces: 1,
+    unfriendlyBelow: 40,
+    strongerTimes: 2,
+    foodSurplusPercent: 110,
+    names: 3,
+  },
 }
 
 const ENGLISH = [

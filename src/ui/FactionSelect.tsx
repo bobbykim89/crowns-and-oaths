@@ -41,7 +41,10 @@ export function FactionSelect({ content, MapComponent, onPlay, onBack }: Faction
   const playable = useMemo(() => playableCountries(map.countries), [map])
   const [chosen, setChosen] = useState(content.defaultCountry)
   const [difficulty, setDifficulty] = useState(rules.difficulty.default)
-  const summary = factionSelectView(preview, rules, text, chosen, playable)
+  const summary = useMemo(
+    () => factionSelectView(preview, rules, text, chosen, map.countries),
+    [preview, rules, text, chosen, map],
+  )
 
   const owners = useMemo(
     () => new Map(map.provinces.map((p) => [p.id, preview.provinces[p.key]?.owner ?? null])),
@@ -109,6 +112,18 @@ export function FactionSelect({ content, MapComponent, onPlay, onBack }: Faction
         {summary.stars !== null && (
           <p>{t(UI_TEXT.selectStars, { stars: t(starsKey(summary.stars)) })}</p>
         )}
+        <ul className="start-reasons">
+          {summary.harder.map((reason) => (
+            <li key={reason} className="harder">
+              {t(UI_TEXT.selectHarder, { reason })}
+            </li>
+          ))}
+          {summary.easier.map((reason) => (
+            <li key={reason} className="easier">
+              {t(UI_TEXT.selectEasier, { reason })}
+            </li>
+          ))}
+        </ul>
         {summary.goal !== null && <p>{t(UI_TEXT.selectGoal, { goal: summary.goal })}</p>}
         <h3>{t(UI_TEXT.selectDifficulty)}</h3>
         <div className="difficulty-row">

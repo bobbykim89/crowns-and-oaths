@@ -21,9 +21,8 @@ export type GoalCondition =
   /** It has taken `decision`. */
   | { kind: 'tookDecision'; decision: string }
 
-/** A faction's goal: how hard the faction is to play, and the conditions that all achieve it. */
+/** A faction's goal: the conditions that all achieve it. */
 export interface FactionGoal {
-  stars: 1 | 2 | 3
   conditions: readonly GoalCondition[]
 }
 

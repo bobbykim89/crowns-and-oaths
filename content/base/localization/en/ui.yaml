@@ -114,12 +114,42 @@ ui:
     noRuler: No ruler
     traits: 'Trait: {traits}'
     meter: 'Mechanic: {meter}'
-    stars: 'Difficulty to play: {stars}'
+    stars: 'How hard the start is: {stars}'
     # Stars from 1 to 3.
     star:
       '1': ★☆☆
       '2': ★★☆
       '3': ★★★
+    # What makes the start harder, then what makes it easier.
+    harder: '− {reason}'
+    easier: '+ {reason}'
+    reason:
+      small:
+        one: 'Small: {count} province'
+        other: 'Small: {count} provinces'
+      breakaway:
+        one: 'May break away: {count} province'
+        other: 'May break away: {count} provinces'
+      unfriendly: 'Unfriendly: {names}'
+      stronger:
+        one: 'Stronger neighbour: {names}'
+        other: 'Stronger neighbours: {names}'
+      worseTerms: Worse trade terms, except with friends
+      noOre: No ore of its own
+      someOre: 'Mines {percent}% of the ore it uses'
+      foodShort: Grows less food than it eats
+      large:
+        one: 'Large: {count} province'
+        other: 'Large: {count} provinces'
+      noNeighbours: No land neighbours
+      friendly:
+        one: 'Friendly neighbour: {names}'
+        other: 'Friendly neighbours: {names}'
+      allOre: Mines all the ore it uses
+      foodSurplus: Grows more food than it eats
+      luxuries: 'Luxuries of its own: {kinds}'
+      # A few names, then how many are left out.
+      andMore: '{names} and {count} more'
     goal: 'Goal: {goal}'
     difficulty: Difficulty
     production: '{level}: production {change}%'

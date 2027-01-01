@@ -13,6 +13,7 @@ import {
   type PeaceTermId,
   type Sex,
   type ShipType,
+  type StartReason,
   type TradeGood,
   SHIP_TYPES,
 } from '../sim'
@@ -55,6 +56,9 @@ export const UI_TEXT = {
   selectTraits: 'ui.factionSelect.traits',
   selectMeter: 'ui.factionSelect.meter',
   selectStars: 'ui.factionSelect.stars',
+  selectHarder: 'ui.factionSelect.harder',
+  selectEasier: 'ui.factionSelect.easier',
+  selectAndMore: 'ui.factionSelect.reason.andMore',
   selectGoal: 'ui.factionSelect.goal',
   selectDifficulty: 'ui.factionSelect.difficulty',
   selectProduction: 'ui.factionSelect.production',
@@ -1376,8 +1380,31 @@ export const RESEARCH_NUMERALS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 export const researchNumeralKey = (level: number) => `ui.research.numeral.${level}`
 /** Plural: the days a research project has left, e.g. "3,000 days". */
 export const RESEARCH_DAYS = 'ui.research.days'
-/** How hard a faction is to play, as stars: 1-3. */
+/** How hard a country's start is, as stars: 1-3. */
 export const starsKey = (stars: number) => `ui.factionSelect.star.${stars}`
+/** A reason a country's start is hard or easy: some plural, by provinces or countries. */
+export const startReasonKey = (kind: StartReason['kind']) => `ui.factionSelect.reason.${kind}`
+/** Each reason, and whether its text counts. */
+const START_REASONS: Record<StartReason['kind'], 'plain' | 'plural'> = {
+  small: 'plural',
+  breakaway: 'plural',
+  unfriendly: 'plain',
+  stronger: 'plural',
+  worseTerms: 'plain',
+  noOre: 'plain',
+  someOre: 'plain',
+  foodShort: 'plain',
+  large: 'plural',
+  noNeighbours: 'plain',
+  friendly: 'plural',
+  allOre: 'plain',
+  foodSurplus: 'plain',
+  luxuries: 'plain',
+}
+const startReasonKeys = (form: 'plain' | 'plural') =>
+  (Object.keys(START_REASONS) as StartReason['kind'][])
+    .filter((kind) => START_REASONS[kind] === form)
+    .map(startReasonKey)
 /** Every research refusal the simulation can give. */
 export const RESEARCH_REASON_KEYS = [
   'unknown',
@@ -1684,6 +1711,7 @@ export function allCodeKeys(): string[] {
       COLONY_EXPLORING,
       COLONY_SETTLING,
       ...MODIFIER_KINDS.map(modifierEffectKey),
+      ...startReasonKeys('plural'),
     ].flatMap((key) => [`${key}.one`, `${key}.other`]),
     ...actions.map(actionNameKey),
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
@@ -1707,5 +1735,6 @@ export function allCodeKeys(): string[] {
     ...PEACE_TERMS.map(peaceTermKey),
     ...RESEARCH_NUMERALS.map(researchNumeralKey),
     ...[1, 2, 3].map(starsKey),
+    ...startReasonKeys('plain'),
   ]
 }

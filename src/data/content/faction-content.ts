@@ -180,9 +180,8 @@ const coalSchema = z.strictObject({
   weakUnits: z.array(id),
 })
 
-/** A faction's goal: its stars and its conditions, all of which must hold when the campaign ends. */
+/** A faction's goal: its conditions, all of which must hold when the campaign ends. */
 const goalSchema = z.strictObject({
-  stars: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   conditions: z
     .array(
       z.discriminatedUnion('kind', [
@@ -480,7 +479,6 @@ type GoalFile = NonNullable<FactionsFile['factions'][number]['goal']>
 
 function toGoal(goal: GoalFile): FactionGoal {
   return {
-    stars: goal.stars,
     conditions: goal.conditions.map((c): GoalCondition => {
       if (c.kind === 'meterAtLeast') return { ...c, value: fixed(c.value) }
       if (c.kind === 'laneDominance') return { ...c, atLeast: fixed(c.atLeast) }

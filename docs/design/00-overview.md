@@ -69,6 +69,9 @@ luxuries. Workshops make more or less, but use the same minerals. It does not ap
 trade have their own modifiers. Difficulty changes only the player's numbers: AI countries are the same at
 every difficulty.
 
+The country the player picks is a second kind of difficulty: each has 1 to 3 stars for how hard its start is, with the
+reasons (built in Phase 20c; see [How hard each start is](02-factions.md#how-hard-each-start-is)).
+
 ## Scope
 
 - **Single player only.** No multiplayer is planned.
