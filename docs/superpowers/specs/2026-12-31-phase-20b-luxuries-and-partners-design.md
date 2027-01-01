@@ -254,7 +254,8 @@ the AI build guilds without a limit flooded the world with luxuries by year 20.
 - **The base-pack test** pins the luxury provinces: each is a land province, and the count for each country.
 - **The soak** gains these checks for year 20, over its ten seeds (my targets). By the developer's rule each must pass in
   8 of 10, except the third, an average over all ten:
-  - Mercia owns a route abroad that moved something last month.
+  - Mercia owns a route abroad that moved something last month. (Changed with the developer while building: in some month
+    of years 11 to 20.)
   - At least 5 sea routes abroad moved something last month. On `master` hardly any do.
   - Over years 11 to 20, small kingdoms' trade and tariffs together aren't a loss. Small means under 10 provinces at the
     start, and not living by ore (so not Shvetapur or White Mountain).

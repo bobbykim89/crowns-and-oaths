@@ -3915,26 +3915,29 @@ const LUXURY_DEMAND_AT_START = 418_934_565
  * Phase 17c's populations; the largest move from before Phase 17b's needs is Mercia's, −1.0. Re-measured in Phase
  * 18h: guilds turn mined minerals into luxuries from the first day, which raises the countries that start with
  * both by up to 4.4 points (Mercia 55.6 → 60; Kanthira +2.6, Shvetapur +1.7, Leon +1.0, Muberk, Ambaral +0.9,
- * Aidmir +0.7).
+ * Aidmir +0.7). Re-measured in Phase 20b (the developer's call): a first guild on a province's own luxury makes 15 a
+ * day instead of 5, which raises the small kingdoms that start with one by up to 6 points (Madhyavar +6.0, Himesh
+ * +5.9, Paschimar +5.6, Ambaral, Dakshavan +4.7, Taluvar +4.3, Gorvana +4.0, Rajavanti +3.7, Tavrakand +3.2; the
+ * rest under 2).
  */
 const STABILITY_TARGET_AT_START: Record<string, number> = {
   seirone: 55_000_000,
-  aidmir: 41_412_050,
+  aidmir: 42_824_090,
   leon: 57_027_610,
   mercia: 60_000_000,
-  muberk: 61_837_790,
-  tavrakand: 48_756_590,
-  himesh: 67_136_220,
+  muberk: 63_675_580,
+  tavrakand: 52_000_000,
+  himesh: 73_000_000,
   shvetapur: 70_853_960,
-  ambaral: 69_256_190,
-  kanthira: 57_912_810,
-  madhyavar: 65_036_990,
-  rajavanti: 56_271_670,
-  devakshi: 66_160_330,
-  paschimar: 56_365_310,
-  gorvana: 57_007_730,
-  dakshavan: 55_321_970,
-  taluvar: 54_738_050,
+  ambaral: 74_000_000,
+  kanthira: 59_000_000,
+  madhyavar: 71_000_000,
+  rajavanti: 60_000_000,
+  devakshi: 68_000_000,
+  paschimar: 62_000_000,
+  gorvana: 61_000_000,
+  dakshavan: 60_000_000,
+  taluvar: 59_000_000,
 }
 
 test("the base pack's needs are the spec's rows scaled ×0.7 and ×6.3", () => {
