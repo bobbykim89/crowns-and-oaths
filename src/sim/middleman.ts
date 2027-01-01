@@ -5,11 +5,12 @@ import { withLuxuries } from './first-day'
 import {
   carriedAt,
   FULL,
-  monthNeed,
-  monthSurplus,
+  needed,
   newForecastMemo,
   paybackOf,
+  perMonth,
   reachOf,
+  spared,
   tariffShare,
   type ForecastMemo,
   type MonthFigures,
@@ -98,22 +99,30 @@ export function middlemanForecast(
   const want = wantOf(state, rules, buyer, good, withLuxuries(state, rules, buyer), seller)
   const affordable = ratio(partnerPays(state, rules, buyer, good, state.countries[buyer]!), sells)
   /** The most the two ends and the buyer's gold allow a month, over the next `months`. */
+  const supply = spared(state, rules, seller, good, route, spare)
+  const demand = needed(state, rules, buyer, good, route, want)
   const limit = (months?: number) =>
-    Math.min(
-      monthSurplus(state, rules, seller, good, route, spare, months),
-      monthNeed(state, rules, buyer, good, route, want, months),
-      affordable,
-    )
-  const lasting = limit()
+    Math.min(perMonth(supply, months), perMonth(demand, months), affordable)
   const full = carriedAt(state, rules, route, FULL, cut)
   const first = month(Math.min(carriedAt(state, rules, route, route.relationship, cut), limit(1)))
   return {
     buys,
     sells,
     first,
-    grown: month(Math.min(full, lasting)),
+    grown: month(Math.min(full, limit())),
     opening,
     paybackMonths:
-      first.units > 0 ? paybackOf(state, rules, route, opening, first, full, lasting, month) : null,
+      first.units > 0
+        ? paybackOf(
+            state,
+            rules,
+            route,
+            opening,
+            first,
+            full,
+            { supply, demand, affordable },
+            month,
+          )
+        : null,
   }
 }

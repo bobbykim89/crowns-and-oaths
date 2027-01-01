@@ -111,6 +111,19 @@ test('the payback counts the relationship growing', () => {
   expect(f.paybackMonths).toBe(9)
 })
 
+test("the payback counts the seller's stock once", () => {
+  // North mines nothing, so its 60 minerals bring 10.5 gold and no more, all in the first month.
+  const payback = (opening: number) => {
+    const r = middlemanRules((x) => {
+      x.trade.open = { ...x.trade.open, monthsOfTax: 0, minGold: fixed(opening) }
+    })
+    const s = setStock(middlemanWorld(r), 'north', 'minerals', fixed(60))
+    return middlemanForecast(s, r, 'south', carry)!.paybackMonths
+  }
+  expect(payback(10)).toBe(1)
+  expect(payback(11)).toBeNull()
+})
+
 test('by sea it carries what its own cargo ships allow, or all with the fleet it needs', () => {
   const sea = seaMiddlemanRules()
   let s = middlemanWorld(sea, 'north')

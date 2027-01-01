@@ -74,7 +74,10 @@ test('food and luxuries sell only to a partner that wants them', () => {
 })
 
 test("a sea route's value is cut to the owner's cargo share", () => {
-  const harbour = withHarbour()
+  // A cheap opening: east's empty store wants 2 gold of food once, and must pay it back.
+  const harbour = withHarbour((r) => {
+    r.trade.open = { ...r.trade.open, monthsOfTax: 0, minGold: fixed(1) }
+  })
   let s = newGame(harbour, 1, 'south', { ai: true })
   s = setStock(setStock(s, 'north', 'food', fixed(1_000_000)), 'east', 'food', 0)
   s = { ...s, navy: { ...s.navy, merchant: {} } }

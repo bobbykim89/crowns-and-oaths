@@ -214,6 +214,44 @@ test('payback counts the relationship growing', () => {
   ).toBeNull()
 })
 
+test('payback counts a stock once: what a seller has in store, and the gap a partner fills', () => {
+  const opening = (gold: number) =>
+    plain((x) => {
+      x.trade.tariff = 0
+      x.trade.open = { ...x.trade.open, monthsOfTax: 0, minGold: fixed(gold) }
+    })
+  // North mines nothing, so its 50 minerals bring 5 gold and no more, all in the first month.
+  const store = (r: GameRules) =>
+    routeForecast(
+      setStock(wanting(1, r), 'north', 'minerals', fixed(50)),
+      r,
+      'north',
+      sell('minerals'),
+    )!
+  expect(store(opening(5)).first.gold).toBe(fixed(5))
+  expect(store(opening(5)).paybackMonths).toBe(1)
+  expect(store(opening(6)).paybackMonths).toBeNull()
+  // South has no army: it wants 500 equipment, 100 gold's worth, and wears none out.
+  const gap = (r: GameRules) => {
+    const s = setStock(setStock(world(r), 'north', 'equipment', 1e12), 'south', 'equipment', 0)
+    return routeForecast(s, r, 'north', sell('equipment'))!.paybackMonths
+  }
+  expect(gap(opening(100))).toBeGreaterThan(1)
+  expect(gap(opening(101))).toBeNull()
+  // A partner that also uses 1 mineral a day buys 3 gold a month for good, past the 9 gold its gap is worth.
+  const lasting = (r: GameRules) => {
+    const s = market(world(r), 'south', { minerals: [0, 1] }, {}, r)
+    return routeForecast(
+      setStock(setStock(s, 'north', 'minerals', 1e12), 'south', 'minerals', 0),
+      r,
+      'north',
+      sell('minerals'),
+    )!.paybackMonths
+  }
+  // 9 + 3 a month reaches 30 in the 7th month.
+  expect(lasting(opening(30))).toBe(7)
+})
+
 test('two merchants carry twice as much', () => {
   const f = routeForecast(wanting(1), rules, 'north', sell('minerals'), undefined, 2)!
   expect(f.first.units).toBe(fixed(120))
