@@ -195,8 +195,9 @@ so they can't go out of date. What makes the start harder comes first:
 
 A reason names three countries at most, the ones on the border and then the larger first, and counts the rest. The
 limits are in `common/difficulty.json` (`start`), but for the two that trade shares, in `common/trade.json` (`large`).
-The reasons compare countries on equal terms: the difficulty setting doesn't change them. Muberk's civil war isn't
-counted as breaking away, because it takes no fixed set of provinces.
+The reasons compare the countries at Journeyman: the difficulty setting doesn't change them, so a line on food or ore
+can be off at other levels. Muberk's civil war isn't counted as breaking away, because it takes no fixed set of
+provinces.
 
 ## Heritage
 

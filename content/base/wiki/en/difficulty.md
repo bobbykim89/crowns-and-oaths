@@ -49,11 +49,12 @@ The lines under the stars say why. A − makes the start harder, and a + makes i
 | Worse trade terms, except with friends | Large countries pay more and earn less in trade (see [Prices](wiki:prices))                                          |
 | No ore, or some or all of it           | How much of the minerals it uses its own mines dig (see [Minerals and goods](wiki:minerals-and-goods))               |
 | Grows less or more food than it eats   | In a normal harvest (see [Food](wiki:food))                                                                          |
-| Luxuries of its own                    | Kinds its provinces make that it can sell (see [Luxuries](wiki:luxuries))                                            |
+| Luxuries of its own                    | Kinds its provinces can make to enjoy or sell, once an artisan guild works there (see [Luxuries](wiki:luxuries))     |
 
 A country with little ore isn't lost: it can buy what it lacks and sell what it has (see [Trade](wiki:trade)).
 
-The lines compare the countries on equal terms, so the difficulty level doesn't change them. At Expert or Master, a
-country that grows a little more food than it eats may still run short.
+The lines compare the countries at Journeyman, whichever level you pick. Other levels change how much food your
+provinces grow and how much ore they mine, so at Expert or Master a country that mines all the ore it uses, or grows
+more food than it eats, may run short. At Novice or Apprentice, one that falls short may have enough.
 
 See also [The end of a campaign](wiki:end-of-campaign).
