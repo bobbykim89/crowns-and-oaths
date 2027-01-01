@@ -33,7 +33,7 @@ import type { Dynasty } from './dynasty'
 import { fixed, mul, ONE, percent, type Fixed } from './fixed'
 import { emptyFactionRules, type GreatRevoltRules, type MeterRules } from './faction-rules'
 import { emptyHeritageRules, type HeritageEffect } from './heritage-rules'
-import { advanceDay, type GameRules, type GameState } from './game'
+import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
 import type { AiProfile, AiRules, AiWeights, Temperament } from './ai-rules'
 import { armySoldiers, maxMorale, type Army, type Battle } from './military'
@@ -1343,6 +1343,61 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
   })
 }
 
+/** The same, as `base` makes them: 30 gold a merchant, and a guild with no bonus to growth or tariffs. */
+const plainTrade = (r: Mutable<GameRules>) => {
+  r.trade.merchantGoldPerMonth = fixed(30)
+  r.buildings = r.buildings.map((b) =>
+    b.id === 'merchant_guild'
+      ? { ...b, effects: { ...b.effects, tariffBonus: 0, growthBonus: 0 } }
+      : b,
+  )
+}
+
+/**
+ * Rules for a middleman: `withEast` where east holds d, its capital, so south's c touches both north's a and d;
+ * 30 gold a merchant, and a merchant guild that only gives merchants.
+ */
+export function middlemanRules(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withEast((r) => {
+    r.start.owners.d = 'east'
+    r.start.capitals.east = 'd'
+    plainTrade(r)
+    edit(r)
+  })
+}
+
+/** `withHarbour` with the same trade: east's f is reached only by sea. */
+export function seaMiddlemanRules(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withHarbour((r) => {
+    plainTrade(r)
+    edit(r)
+  })
+}
+
+/**
+ * Three rich countries with no armies, at 50 with each other, north and south with two guilds in their capitals. North
+ * has endless minerals at half their value and uses none; east has none, uses 100 a day and pays twice their value.
+ */
+export function middlemanWorld(rules: GameRules, player = 'south'): GameState {
+  let s = newGame(rules, 1, player)
+  s = { ...s, military: { ...s.military, armies: {} } }
+  const guilds = ['royal_palace', 'merchant_guild', 'merchant_guild']
+  for (const key of ['a', 'c']) s = withWorkingBuildings(s, rules, key, guilds)
+  for (const id of ['north', 'south', 'east']) {
+    s = withMarket(setStock(s, id, 'gold', fixed(100_000)), rules, id)
+  }
+  for (const [a, b] of [
+    ['north', 'south'],
+    ['north', 'east'],
+    ['south', 'east'],
+  ] as const) {
+    s = withRelation(s, a, b, 50)
+  }
+  s = withMarket(setStock(s, 'north', 'minerals', 1e12), rules, 'north', {}, { minerals: 0.5 })
+  s = setStock(s, 'east', 'minerals', 0)
+  return withMarket(s, rules, 'east', { minerals: [0, 100] }, { minerals: 2 })
+}
+
 /**
  * `withHarbour`, but north reaches south only through east: a no longer touches d, and f, east's port on north's
  * water, does (f–d–c, d unowned). South has no port.
@@ -1392,7 +1447,7 @@ export function withSeaLane(edit: (rules: Mutable<GameRules>) => void = () => {}
   })
 }
 
-function editCountry(state: GameState, id: string, edit: Partial<CountryState>): GameState {
+export function editCountry(state: GameState, id: string, edit: Partial<CountryState>): GameState {
   return { ...state, countries: { ...state.countries, [id]: { ...state.countries[id]!, ...edit } } }
 }
 

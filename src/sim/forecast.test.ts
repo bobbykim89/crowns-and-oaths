@@ -129,6 +129,38 @@ test('what other routes already bring a partner is wanted no more', () => {
   expect(grown(by('north'))).toBe(fixed(300))
 })
 
+test('a middleman route counts toward what its ends already trade', () => {
+  const s = market(wanting(), 'south', { minerals: [2, 10] })
+  const rich = market(s, 'north', { minerals: [20, 0] })
+  const g: GameState = {
+    ...rich,
+    trade: {
+      ...rich.trade,
+      routes: [
+        {
+          id: 'route-1',
+          owner: 'east',
+          merchants: 2,
+          relationship: fixed(20),
+          stopped: false,
+          since: 0,
+          month: { moved: 0, gold: 0, tariff: 0 },
+          lastMonth: { moved: fixed(100), gold: 0, tariff: 0 },
+          limit: null,
+          kind: 'middleman',
+          seller: 'north',
+          buyer: 'south',
+          good: 'minerals',
+        },
+      ],
+    },
+  }
+  expect(monthNeed(rich, rules, 'south', 'minerals', null, 0)).toBe(fixed(240))
+  expect(monthNeed(g, rules, 'south', 'minerals', null, 0)).toBe(fixed(140))
+  expect(monthSurplus(rich, rules, 'north', 'minerals', null, fixed(12))).toBe(fixed(601))
+  expect(monthSurplus(g, rules, 'north', 'minerals', null, fixed(12))).toBe(fixed(501))
+})
+
 test('a partner that wants none, or a seller with none to spare, forecasts 0', () => {
   const none = { units: 0, gold: 0, tariff: 0 }
   const full = setStock(wanting(), 'south', 'minerals', fixed(90_000))
