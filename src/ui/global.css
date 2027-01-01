@@ -1299,6 +1299,26 @@ kbd {
   margin: 0;
 }
 
+/* Why the chosen country's start is hard or easy. A wrapped line clears its sign. */
+.start-reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-reasons li {
+  padding-left: 1.1em;
+  text-indent: -1.1em;
+}
+
+.start-reasons .harder {
+  color: #e07a6a;
+}
+
+.start-reasons .easier {
+  color: #8fd17f;
+}
+
 .difficulty-row {
   display: flex;
   flex-wrap: wrap;

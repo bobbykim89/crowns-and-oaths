@@ -48,3 +48,22 @@ test('the summary of a country', () => {
   expect(eccitia.playable).toBe(false)
   expect(eccitia.stars).toBeNull()
 })
+
+test("the reasons a country's start is hard or easy, as lines", () => {
+  const mercia = view('mercia')
+  expect(mercia.harder).toEqual([
+    'Small: 4 provinces',
+    'Unfriendly: Aidmir, Muberk, Leon and 6 more',
+    'Grows less food than it eats',
+  ])
+  expect(mercia.easier).toContain('No land neighbours')
+  expect(view('gorvana').easier).toEqual([
+    'Grows more food than it eats',
+    'Luxuries of its own: Dyes, Exotic animals',
+  ])
+  const seirone = view('seirone')
+  expect(seirone.harder).toContain('Stronger neighbour: Aidmir')
+  expect(seirone.easier[0]).toBe('Friendly neighbours: Dagoria, Sarga, Order of the White Mountain')
+  expect(view('leon').harder).toContain('May break away: 16 provinces')
+  expect(view('shvetapur').harder.join()).toMatch(/Mines \d+% of the ore it uses/)
+})

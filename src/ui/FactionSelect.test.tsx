@@ -69,6 +69,26 @@ test('Play starts the chosen country at the chosen difficulty', () => {
   expect(played[0]!.ai).toBe(true)
 })
 
+test('choosing another country changes its stars and its reasons', () => {
+  open()
+  expect(summary().textContent).toContain('How hard the start is: ★☆☆')
+  act(() => mapProps.onProvinceClick(idOf('leon')))
+  expect(summary().textContent).toContain('How hard the start is: ★★★')
+  const reasons = () =>
+    [...summary().querySelectorAll('.start-reasons li')].map((li) => li.textContent)
+  const leon = reasons()
+  expect(leon).toHaveLength(7)
+  expect(leon[0]).toBe('− May break away: 16 provinces')
+  expect(leon[4]).toBe('+ Large: 32 provinces')
+  // Every harder line, then every easier one, and all above the goal.
+  expect(leon.map((line) => line!.slice(0, 2)).join('')).toBe('− − − − + + + ')
+  const text = summary().textContent!
+  expect(text.indexOf(leon.at(-1)!)).toBeLessThan(text.indexOf('Goal: '))
+  // The difficulty level is another matter.
+  fireEvent.click(screen.getByRole('button', { name: 'Master' }))
+  expect(reasons()).toEqual(leon)
+})
+
 test('Back returns to the title', () => {
   const { back } = open()
   fireEvent.click(screen.getByRole('button', { name: 'Back' }))

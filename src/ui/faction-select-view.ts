@@ -1,9 +1,16 @@
 import type { Country, Stars } from '../data/content/game-map'
 import type { Text } from '../data/localization'
-import { ageOf, goalOf, type GameRules, type GameState } from '../sim'
+import {
+  ageOf,
+  goalOf,
+  startReasons,
+  type GameRules,
+  type GameState,
+  type StartReason,
+} from '../sim'
 import { countryName } from './country-name'
 import { personName, visibleTrait } from './family-view'
-import { UI_TEXT } from './text-keys'
+import { luxuryNameKey, startReasonKey, UI_TEXT } from './text-keys'
 
 /** What faction select shows of a country on the start day. */
 export interface FactionSummary {
@@ -14,6 +21,9 @@ export interface FactionSummary {
   meter: string | null
   /** How hard its start is, 1-3; null when it can't be played. */
   stars: Stars | null
+  /** What makes its start harder, then easier, a line each. */
+  harder: readonly string[]
+  easier: readonly string[]
   /** Its goal's line; null when its faction has none. */
   goal: string | null
   playable: boolean
@@ -37,6 +47,8 @@ export function factionSelectView(
   const faction = rules.factions.of[country]
   const meters = faction === undefined ? [] : (rules.factions.meters[faction] ?? [])
   const goal = goalOf(rules, country)
+  const reasons = startReasons(preview, rules, country)
+  const line = (reason: StartReason) => reasonLine(preview, text, reason)
   const age = ruler === null ? 0 : ageOf(rules, ruler, preview.day)
   return {
     name: countryName(preview, text, country),
@@ -53,7 +65,39 @@ export function factionSelectView(
         ? null
         : meters.map((m) => text.t(`meter.${m.id}.name`)).join(text.t(UI_TEXT.listSeparator)),
     stars: here?.stars ?? null,
+    harder: reasons.harder.map(line),
+    easier: reasons.easier.map(line),
     goal: goal === null || faction === undefined ? null : text.t(`faction.${faction}.goal`),
     playable: here?.playable ?? false,
+  }
+}
+
+/** A reason a start is hard or easy, e.g. "Unfriendly: Aidmir, Muberk, Leon and 6 more". */
+function reasonLine(preview: GameState, text: Text, reason: StartReason): string {
+  const key = startReasonKey(reason.kind)
+  const list = (items: readonly string[]) => items.join(text.t(UI_TEXT.listSeparator))
+  switch (reason.kind) {
+    case 'small':
+    case 'breakaway':
+    case 'large':
+      return text.plural(key, reason.provinces)
+    case 'unfriendly':
+    case 'stronger':
+    case 'friendly': {
+      const few = list(reason.countries.map((c) => countryName(preview, text, c)))
+      const names =
+        reason.more === 0
+          ? few
+          : text.t(UI_TEXT.selectAndMore, { names: few, count: String(reason.more) })
+      return reason.kind === 'unfriendly'
+        ? text.t(key, { names })
+        : text.plural(key, reason.countries.length + reason.more, { names })
+    }
+    case 'someOre':
+      return text.t(key, { percent: String(reason.percent) })
+    case 'luxuries':
+      return text.t(key, { kinds: list(reason.kinds.map((k) => text.t(luxuryNameKey(k)))) })
+    default:
+      return text.t(key)
   }
 }
