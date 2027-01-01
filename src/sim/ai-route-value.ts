@@ -302,7 +302,9 @@ function crisisWorth(
   const route = newRoute(state, rules, country, offer, merchants)
   const carried = monthlyCapacity(state, rules, route)
   const sea = path === 'sea'
-  const builds = sea && buildsShips(state, rules, country, isNew, memo)
+  // It orders no ships for a lane where pirates sail (`cargoMoves`): a new route there has only those it owns.
+  const waits = isNew && sea && piratesOnTheWay(state, rules, country, partner, memo)
+  const builds = sea && !waits && buildsShips(state, rules, country, isNew, memo)
   const capacity = sea && !builds ? mulWide(carried, cargoCut(state, rules, route)) : carried
   const weight = good === 'food' ? foodShortWeight : equipmentShortWeight
   const cost = ratio(
@@ -320,7 +322,7 @@ function crisisWorth(
  * count for (`luxuryWorth`), less their price. Goods and coal: their worth at home less their price, while the
  * stock is below `importBelow` of the want. Food and equipment: only in a crisis. By sea, a country that can build
  * ships counts on those the route needs and pays for them (`shipsMonthly`), and a new route through waters where
- * pirates sail is worth nothing. The cheap checks come first.
+ * pirates sail is worth nothing, or in a crisis what the ships it has would carry. The cheap checks come first.
  */
 export function offerWorth(
   state: GameState,

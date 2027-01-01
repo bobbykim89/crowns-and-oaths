@@ -51,7 +51,8 @@ Two things change what a route pays, on top of its partner's price:
   25% less when it sells, from every partner whose [relationship](wiki:relationships) with it is below **60**. When
   both are large, both changes apply. It holds for you too, once you have grown that large.
 
-The Trade panel's forecast names a large country and the relationship that would end its terms.
+The Trade panel's forecast names a large country and the relationship that would end its terms. They are
+set with the prices, so they change on the 1st.
 
 ## Best deals
 

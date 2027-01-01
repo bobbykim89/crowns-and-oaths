@@ -1059,6 +1059,8 @@ export const UI_TEXT = {
   tradeLargeWeSell: 'ui.trade.forecast.largeWeSell',
   tradeLargeTheyBuy: 'ui.trade.forecast.largeTheyBuy',
   tradeLargeTheySell: 'ui.trade.forecast.largeTheySell',
+  tradeLargeUntilFriends: 'ui.trade.forecast.largeUntilFriends',
+  tradeLargeUntilFirst: 'ui.trade.forecast.largeUntilFirst',
   tradeLanding: 'ui.trade.forecast.landing',
   tradeFirstMonth: 'ui.trade.forecast.firstMonth',
   tradeOnceGrown: 'ui.trade.forecast.onceGrown',

@@ -243,7 +243,7 @@ who deals with whom. Middlemen come in the second part. Tuning values in `common
   countries' terms.
 - **Large countries** (`large`): one with **25** or more provinces pays **25%** more when it buys and gets 25% less when
   it sells, with every partner below a relationship of **60**, whichever of them owns the route. Both apply when both are
-  large. Set with the prices on the 1st, held for the month and saved; an older save works it out as it loads. At the
+  large. Set with the prices on the 1st, held for the month and saved; an older save has none until the next 1st. At the
   start Aidmir, Muberk and Leon are large.
 - **Paths,** in order: by sea with a trading port on each side; overland; then, new, **by sea to a trading port in a
   third country and overland from there.** The owner needs a relationship of 30 or more and no war with the port's

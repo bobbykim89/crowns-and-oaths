@@ -51,8 +51,8 @@ Each month, besides its other actions, a country:
 
 ## How it trades
 
-It weighs every [route](wiki:trade-routes) it could open by the same forecast the Trade panel shows you, and never
-trades with a rival.
+It weighs every [route](wiki:trade-routes) it could open by the forecast the Trade panel shows you, counting the
+cargo ships it can build, and never trades with a rival.
 
 - **It sells** any good it can spare, where that earns most once the route has grown, unless the opening would take
   more than five years to pay back.
@@ -63,12 +63,15 @@ trades with a rival.
 - **It buys luxuries** while its people go without some and they are worth more at its own price, rare ones counting
   1.5 times, than they cost. They have a budget of their own, half a month's tax.
 - **It builds cargo ships.** With a shipyard it orders the caravels its sea routes need, two at a time, while it
-  keeps a month of its expenses in gold and no pirates sail on those routes. It weighs a new sea route as if it had the ships, less what they cost.
+  keeps a month of its expenses in gold and no pirates sail on those routes. It weighs a new sea route
+  as if it had the ships, less what they cost. Through waters where pirates sail it opens none, except for food or
+  equipment it is short of, with the ships it has.
 - **It keeps to a budget.** Minerals, consumer goods and coal together cost it at most half a month's tax, plus what
   its routes earned by selling last month. Food and equipment it is short of aren't limited, but it
   stops buying food at 90 days of what its people eat.
 - **One more merchant** goes on a route that is carrying all it can, when that is worth more than a new one.
-- **With every merchant busy**, it closes a route abroad that moved nothing last month, or gives up its poorest route
+- **With every merchant busy**, it closes a route abroad that moved nothing last month (but not one
+  held back only until its ships are built), or gives up its poorest route
   at home for one abroad worth at least half as much again.
 - **Short of equipment**, it opens no route that would cost it the gold for a workshop, unless it
   buys the minerals its own workshops wait for.

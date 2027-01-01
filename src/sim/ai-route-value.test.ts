@@ -366,6 +366,27 @@ test('a new sea route through waters where pirates sail is worth nothing', () =>
   expect(overseas(3, undefined, undefined, pirates).worth).toBe(0)
 })
 
+test('food bought in a crisis through waters where pirates sail counts only on the ships it has', () => {
+  // North with no food left, east with plenty across the sea.
+  const crisis = (caravels: number, pirates: boolean) => {
+    const r = withHarbour((x) => {
+      x.start.buildings.e = ['trading_port', 'shipyard']
+    })
+    let s = newGame(r, 1, 'south', { ai: true })
+    s = setStock(setStock(s, 'north', 'food', 0), 'east', 'food', fixed(1_000_000))
+    s = setStock(setStock(s, 'north', 'gold', fixed(1000)), 'north', 'goods', fixed(1000))
+    const merchant = { north: { caravel: caravels, carrack: 0, galleon: 0 } }
+    s = { ...s, navy: { ...s.navy, merchant } }
+    if (pirates) s = addPirateFleet(s, r, seaRouteZones(s, r, 'north', 'east')!.zones[0]!, 2)
+    return routeValue(s, r, 'north', offer('buy', 'food'))
+  }
+  expect(crisis(0, false)).toBeGreaterThan(0)
+  // It orders no ships while pirates sail there, so with none of its own nothing would move.
+  expect(crisis(0, true)).toBe(0)
+  expect(crisis(3, true)).toBe(crisis(3, false))
+  expect(crisis(3, true)).toBeGreaterThan(0)
+})
+
 /** `rules` with a luxuries budget that never binds. */
 const spending = open((r) => {
   r.ai = { ...r.ai, economy: { ...r.ai.economy, luxuryBudget: fixed(100) } }

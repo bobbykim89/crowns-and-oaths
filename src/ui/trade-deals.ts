@@ -123,7 +123,7 @@ function luxuryLines(
   return [t(buys ? UI_TEXT.tradeTheyMake : UI_TEXT.tradeWeMake, { list })]
 }
 
-/** Each large side's worse terms, and the relationship that ends them. */
+/** Each large side's worse terms, and the relationship that ends them; with that reached, they end on the 1st. */
 function largeLines(
   game: GameState,
   rules: GameRules,
@@ -135,11 +135,14 @@ function largeLines(
   const [seller, buyer] = buys ? [partner, player] : [player, partner]
   const terms = largeTerms(game, rules, seller, buyer)
   const { change, friendlyFrom } = rules.trade.large
+  const now = wholePoints(relationOf(game, player, partner))
   const params = {
     country: countryName(game, text, partner),
     percent: text.number(toNumber(change) * 100, { decimals: 0 }),
-    needed: friendlyFrom,
-    now: wholePoints(relationOf(game, player, partner)),
+    until:
+      now >= friendlyFrom
+        ? text.t(UI_TEXT.tradeLargeUntilFirst, { now })
+        : text.t(UI_TEXT.tradeLargeUntilFriends, { needed: friendlyFrom, now }),
   }
   const ours = buys ? terms.buyer : terms.seller
   const theirs = buys ? terms.seller : terms.buyer

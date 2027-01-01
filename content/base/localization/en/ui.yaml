@@ -1066,11 +1066,13 @@ ui:
       rareHere: '{name} (rare here)'
       rareThere: '{name} (rare there)'
       plainOnes: plain ones
-      # A large country trades on worse terms with whoever isn't its friend.
-      largeWeBuy: "We're a large country: we pay {percent}% more until our relationship is {needed} (now {now})"
-      largeWeSell: "We're a large country: we sell for {percent}% less until our relationship is {needed} (now {now})"
-      largeTheyBuy: '{country} is a large country: it pays {percent}% more until our relationship is {needed} (now {now})'
-      largeTheySell: '{country} is a large country: it sells for {percent}% less until our relationship is {needed} (now {now})'
+      # A large country trades on worse terms with whoever isn't its friend; {until} is one of the two below.
+      largeWeBuy: "We're a large country: we pay {percent}% more until {until}"
+      largeWeSell: "We're a large country: we sell for {percent}% less until {until}"
+      largeTheyBuy: '{country} is a large country: it pays {percent}% more until {until}'
+      largeTheySell: '{country} is a large country: it sells for {percent}% less until {until}'
+      largeUntilFriends: our relationship is {needed} (now {now})
+      largeUntilFirst: the 1st (our relationship is now {now})
       landing: 'Lands at {port}, then overland'
       firstMonth: 'First month: {good} {units}, Gold {gold}, Tariff {tariff}'
       onceGrown: 'Once grown, a month: {good} {units}, Gold {gold}, Tariff {tariff}'

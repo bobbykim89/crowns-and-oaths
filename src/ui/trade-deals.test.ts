@@ -17,7 +17,7 @@ import {
   type GameState,
   type RouteOffer,
 } from '../sim'
-import { setStock, withLuxuriesToday, withWar } from '../sim/test-rules'
+import { setStock, withLuxuriesToday, withRelation, withWar } from '../sim/test-rules'
 import { dealRows, forecastLines, priceText } from './trade-deals'
 import type { DealFilter } from './ui-state'
 
@@ -256,6 +256,15 @@ test('a large side is named with its terms and the relationship that ends them',
     lines('aidmir', food('leon', 'buy')).filter((l) => l.includes('large country')),
   ).toHaveLength(2)
   expect(lines(player, food('leon', 'buy')).some((l) => l.includes('large country'))).toBe(false)
+})
+
+test('a friendship made mid-month ends a large country’s terms on the 1st', () => {
+  // The terms hold for the month, as the prices do, once the first day has set them.
+  const g = withRelation(advanceDay(newGame(rules, 1, player), rules), player, 'muberk', 63)
+  const selling = { partner: 'muberk', good: 'food', direction: 'sell' } as const
+  expect(lines(player, selling, g)).toContain(
+    'Muberk is a large country: it pays 25% more until the 1st (our relationship is now 63)',
+  )
 })
 
 test('a route that goes on overland says where it lands', () => {
