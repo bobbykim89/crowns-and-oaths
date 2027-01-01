@@ -1,7 +1,9 @@
 import { isDormant } from './faction-rules'
 import { fixed, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { dayFlows, priceOf, spareOf, stockLevels, wantOf, withLuxuries } from './market'
+import { dealPrice, luxuryWorth } from './deals'
+import { dayFlows, withLuxuries } from './first-day'
+import { priceOf, spareOf, stockLevels, wantOf } from './market'
 import { cargoOf, routeNeed } from './navy'
 import { ownedBy } from './ownership'
 import { EMPTY_MONTH, monthlyCapacity, openingCost, routePath, type Route } from './trade'
@@ -26,7 +28,7 @@ export interface MonthFigures {
 }
 
 export interface RouteForecast {
-  /** The partner's price this month, and that price as a ratio of the good's value. */
+  /** What a unit costs on the route this month (`dealPrice`), and that as a ratio of the good's value. */
   price: Fixed
   factor: Fixed
   /** The first month, at the starting trade relationship. */
@@ -38,7 +40,7 @@ export interface RouteForecast {
   paybackMonths: number | null
   /**
    * `grown`'s units at the owner's own price: of food and luxuries, which don't keep, only those it can use, and
-   * none of a good it has no use for.
+   * none of a good it has no use for. A luxury counts for what it is worth to its people (`luxuryWorth`).
    */
   ownWorth: Fixed
 }
@@ -50,7 +52,7 @@ export interface ForecastMemo {
 }
 export const newForecastMemo = (): ForecastMemo => ({ paths: new Map(), tariffs: new Map() })
 
-type Abroad = Extract<Route, { kind: 'international' }>
+export type Abroad = Extract<Route, { kind: 'international' }>
 
 const FULL = fixed(100)
 const DAYS = 30
@@ -89,12 +91,18 @@ const sameOffer = (r: Route, country: string, offer: RouteOffer) =>
   r.good === offer.good &&
   r.direction === offer.direction
 
-/** The share of `route`'s trade its owner's cargo ships would carry by sea, with its other routes. */
-export function cargoCut(state: GameState, rules: GameRules, route: Abroad): Fixed {
-  let need = routeNeed(state, rules, route)
+/** The cargo ships its owner's other routes than `route` need. */
+export function otherNeed(state: GameState, rules: GameRules, route: Abroad): number {
+  let need = 0
   for (const r of state.trade.routes)
     if (r.owner === route.owner && !sameOffer(r, route.owner, route))
       need += routeNeed(state, rules, r)
+  return need
+}
+
+/** The share of `route`'s trade its owner's cargo ships would carry by sea, with its other routes. */
+export function cargoCut(state: GameState, rules: GameRules, route: Abroad): Fixed {
+  const need = routeNeed(state, rules, route) + otherNeed(state, rules, route)
   const cargo = cargoOf(state, rules, route.owner)
   return need === 0 || cargo >= need ? ONE : ratio(cargo, need)
 }
@@ -141,6 +149,10 @@ function gap(
   return Math.min(0, level === 'want' ? 0 - over : over)
 }
 
+/** The country selling to `country` on `route`. */
+const sellerTo = (country: string, route: Abroad | null) =>
+  route === null ? undefined : route.owner === country ? route.partner : route.owner
+
 /**
  * The units of `good` a month `country` wants from abroad, over the next `months`: what it uses beyond what it
  * makes and other routes (than `except`) bring, and its share of `want`, the gap in its stock, which fills only
@@ -152,7 +164,7 @@ export function monthNeed(
   country: string,
   good: TradeGood,
   except: Abroad | null = null,
-  want: Fixed = wantOf(state, rules, country, good),
+  want: Fixed = wantOf(state, rules, country, good, undefined, sellerTo(country, except)),
   months = YEAR_MONTHS,
 ): Fixed {
   if (good === 'luxuries') return DAYS * want
@@ -217,7 +229,8 @@ export function pathOf(
 
 /**
  * What a route for `offer` with `merchants` would bring `country`, at this month's prices; null when the partner has
- * no land, is dormant or at war with it, or can't be reached. A partner that refuses trade still has one.
+ * no land, is dormant or at war with it, or can't be reached. A partner that refuses trade still has one. By sea it
+ * carries what `country`'s own cargo ships allow or, with the `fleet` it needed, its all.
  */
 export function routeForecast(
   state: GameState,
@@ -226,6 +239,7 @@ export function routeForecast(
   offer: RouteOffer,
   memo: ForecastMemo = newForecastMemo(),
   merchants = 1,
+  fleet: 'own' | 'needed' = 'own',
 ): RouteForecast | null {
   const { partner, good } = offer
   const owner = state.countries[country]
@@ -236,12 +250,13 @@ export function routeForecast(
   const path = pathOf(state, rules, country, partner, memo)
   if (path === null) return null
   const sea = path === 'sea'
+  const cut = sea && fleet === 'own'
 
   const route = newRoute(state, rules, country, offer, merchants)
   const sells = offer.direction === 'sell'
   const [sellerId, buyerId] = sells ? [country, partner] : [partner, country]
   const buyer = sells ? there : owner
-  const price = priceOf(state, rules, partner, good)
+  const price = dealPrice(state, rules, sellerId, buyerId, good, partner)
   const value = rules.trade.values[good]
 
   const share = tariffShare(state, rules, country, sea, memo)
@@ -253,7 +268,7 @@ export function routeForecast(
   const carried = (relationship: Fixed) => {
     const at = { ...route, relationship }
     const gold = monthlyCapacity(state, rules, at)
-    return ratio(sea ? mulWide(gold, cargoCut(state, rules, at)) : gold, value)
+    return ratio(cut ? mulWide(gold, cargoCut(state, rules, at)) : gold, value)
   }
 
   const spare = sellable(state, rules, route, withLuxuries(state, rules, sellerId))
@@ -274,7 +289,14 @@ export function routeForecast(
   let used = grown.units
   if (!sells) {
     if (good === 'food' || good === 'luxuries') {
-      const wanted = wantOf(state, rules, country, good, withLuxuries(state, rules, country))
+      const wanted = wantOf(
+        state,
+        rules,
+        country,
+        good,
+        withLuxuries(state, rules, country),
+        partner,
+      )
       used = Math.min(used, monthNeed(state, rules, country, good, route, wanted))
     } else if (stockLevels(state, rules, country, good).want <= 0) {
       // It has no use for it: coal it doesn't burn, or minerals with nothing to work them.
@@ -299,6 +321,9 @@ export function routeForecast(
     }
     if (earned >= opening) paybackMonths = months
   }
+  const own = priceOf(state, rules, country, good)
+  const worth =
+    good === 'luxuries' && !sells ? mulWide(own, luxuryWorth(state, rules, partner, country)) : own
   return {
     price,
     factor: ratio(price, value),
@@ -306,6 +331,6 @@ export function routeForecast(
     grown,
     opening,
     paybackMonths,
-    ownWorth: mulWide(used, priceOf(state, rules, country, good)),
+    ownWorth: mulWide(used, worth),
   }
 }

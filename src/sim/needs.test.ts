@@ -97,22 +97,21 @@ function ledger(edit: Partial<Ledger>, needs: Partial<Ledger['needs']> = {}): Le
 test("luxuries met are shared the same way, the market's claim first", () => {
   const met = needsMet(
     ledger({ luxuriesMade: fixed(3), luxuriesWanted: fixed(4) }, { luxuriesFirstWanted: fixed(2) }),
-    fixed(1.5),
   )
   expect([met.luxuriesFirst, met.luxuriesRest, met.luxuriesFirstMet]).toEqual([
     ONE,
     ONE / 2,
     fixed(2),
   ])
-  // Bought luxuries count their foreign weight; sold ones are gone.
+  // Bought luxuries count for their worth; sold ones are gone.
   const traded = needsMet(
     ledger({
       luxuriesMade: fixed(2),
       luxuriesSold: fixed(1),
       luxuriesBought: fixed(2),
+      luxuriesWorth: fixed(3),
       luxuriesWanted: fixed(8),
     }),
-    fixed(1.5),
   )
   expect(traded.luxuriesRest).toBe(fixed(0.5))
 })
@@ -128,20 +127,19 @@ test('goods met split between the first claims and the rest', () => {
         goodsFirstMet: fixed(2),
       },
     ),
-    fixed(1.5),
   )
   expect([met.goodsFirst, met.goodsRest]).toEqual([ONE, ONE / 2])
 })
 
 test('goods nobody wanted count as met, luxuries nobody wanted as none; so does no record', () => {
-  const none = needsMet(ledger({}), fixed(1.5))
+  const none = needsMet(ledger({}))
   expect([none.goodsFirst, none.goodsRest, none.luxuriesFirst, none.luxuriesRest]).toEqual([
     ONE,
     ONE,
     0,
     0,
   ])
-  const unrecorded = needsMet(null, fixed(1.5))
+  const unrecorded = needsMet(null)
   expect([
     unrecorded.goodsFirst,
     unrecorded.goodsRest,
@@ -238,10 +236,8 @@ test("a million-person province's mood weighting doesn't overflow", () => {
 test("a month's needs met are worked out once per record", () => {
   const l = { ...emptyLedger(), luxuriesWanted: fixed(10), luxuriesMade: fixed(6) }
   // Read for every province every day: the same record gives the same answer, not a new one.
-  expect(needsMet(l, fixed(1.5))).toBe(needsMet(l, fixed(1.5)))
-  expect(needsMet(l, fixed(1.5)).luxuriesRest).toBe(fixed(0.6))
-  // Another weight is another answer.
-  expect(needsMet(l, ONE)).not.toBe(needsMet(l, fixed(1.5)))
+  expect(needsMet(l)).toBe(needsMet(l))
+  expect(needsMet(l).luxuriesRest).toBe(fixed(0.6))
 })
 
 test('a province without a market reads no building effects for its market share', () => {

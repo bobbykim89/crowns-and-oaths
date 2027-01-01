@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
 import { fixed } from './fixed'
-import { newGame, type GameRules, type GameState } from './game'
+import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { navalBattleDay } from './naval-battles'
 import { beatOf, operationOf } from './operations'
 import { addPirateFleet } from './pirates'
-import { addFleet, setStock, withSeaLane, withWar } from './test-rules'
+import { addFleet, setStock, withLanding, withRelation, withSeaLane, withWar } from './test-rules'
+import { isActive } from './trade'
 
 /** The lane, plus a sea zone on a body of water of its own. */
 const rules: GameRules = withSeaLane((r) => {
@@ -222,4 +223,24 @@ test('zones divide among fleets in runs, the first taking more', () => {
   expect(beatOf(['a', 'b', 'c'], 1, 0)).toEqual(['a', 'b', 'c'])
   expect(beatOf(['a', 'b', 'c', 'd', 'e'], 3, 2)).toEqual(['e'])
   expect(beatOf(['a', 'b'], 3, 2)).toEqual(['a'])
+})
+
+test('a convoy ends when its route has no landing port left', () => {
+  const landing = withLanding()
+  let s = setStock(newGame(landing, 1, 'north'), 'north', 'gold', fixed(1000))
+  s = addFleet(s, landing, 'fleet-1', 'north', 'north_sea', ['caravel'], 'e')
+  const act = (command: Command) => {
+    const result = applyCommand(s, landing, 'north', command)
+    if (!result.ok) throw new Error(result.refusal.reason)
+    s = result.state
+  }
+  act({ type: 'openRoute', partner: 'south', good: 'food', direction: 'sell' })
+  act({ type: 'startConvoy', fleet: 'fleet-1', route: s.trade.routes[0]!.id })
+  s = advanceDay(s, landing)
+  expect(only(s)).toHaveLength(1)
+  // East, whose port it lands at, loses its patience: the route stops with no path, and the convoy goes home.
+  s = advanceDay(withRelation(s, 'north', 'east', 10), landing)
+  expect(isActive(s, landing, s.trade.routes[0]!)).toBe(false)
+  expect(only(s)).toHaveLength(0)
+  expect(s.navy.fleets['fleet-1']).toBeDefined()
 })

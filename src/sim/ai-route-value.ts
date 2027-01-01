@@ -1,28 +1,35 @@
+import { canBuildCargo, cargoShipCost } from './ai-cargo'
 import { rivalOf } from './ai-rules'
 import { outsideEconomy } from './economy-state'
-import { mul, mulWide, ratio, type Fixed } from './fixed'
+import { fixed, mul, mulWide, ratio, roundDiv, type Fixed } from './fixed'
 import {
   cargoCut,
   newForecastMemo,
   newRoute,
+  otherNeed,
   pathOf,
   routeForecast,
+  type Abroad,
   type ForecastMemo,
   type RouteOffer,
 } from './forecast'
+import { withLuxuries } from './first-day'
 import type { GameRules, GameState } from './game'
+import { dealPrice } from './deals'
 import {
   equipmentInSurplus,
-  priceOf,
   shortOfEquipment,
   shortOfFood,
   spareOf,
   stockLevels,
   wantOf,
 } from './market'
+import { cargoNeed, cargoOf, cargoOnOrder, routeNeed } from './navy'
 import { ownedBy } from './ownership'
+import { pirateZones } from './pirates'
 import { provinceOutput } from './province-output'
-import { importsRefused, monthlyCapacity, routeBlock } from './trade'
+import { seaRouteZones } from './sea-paths'
+import { importsRefused, merchantsOf, monthlyCapacity, openingCost, routeBlock } from './trade'
 import type { TradeCommand } from './trade-commands'
 import { TRADE_GOODS, type TradeGood } from './trade-rules'
 
@@ -38,6 +45,11 @@ export interface RouteMemo {
   foodShort?: boolean
   equipmentShort?: boolean
   mineralWorth?: Fixed
+  /** Whether it can build a cargo ship, and whether it still can once it has opened a route. */
+  builds?: boolean
+  buildsToo?: boolean
+  /** Where pirates sail. */
+  pirates?: ReadonlySet<string>
   /** What the country can spare of each good. */
   spare: Map<TradeGood, Fixed>
 }
@@ -67,7 +79,7 @@ function buyersPrice(
 ): Fixed {
   let best = 0
   for (const partner of partnersOf(state, rules, country, memo)) {
-    const price = priceOf(state, rules, partner, good)
+    const price = dealPrice(state, rules, country, partner, good, partner)
     if (price <= best || wantOf(state, rules, partner, good) <= 0) continue
     if (importsRefused(state, country, partner, good, 'sell')) continue
     if (routeBlock(state, rules, country, partner) === null) best = price
@@ -88,8 +100,40 @@ const outputWorth = (
     : buyersPrice(state, rules, country, good, memo)
 
 /**
+ * The luxuries a day `country` could be selling, what it sells already included: no more than its merchants would
+ * carry at a full relationship, but those busy abroad with something else, nor than the partners it can reach want.
+ */
+export function luxuryMarket(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  memo: RouteMemo = newRouteMemo(),
+): Fixed {
+  let merchants = merchantsOf(state, rules, country).total
+  for (const r of state.trade.routes)
+    if (
+      r.owner === country &&
+      r.kind === 'international' &&
+      !(r.good === 'luxuries' && r.direction === 'sell')
+    )
+      merchants -= r.merchants
+  if (merchants <= 0) return 0
+  const month = merchants * rules.trade.merchantGoldPerMonth
+  const carried = roundDiv(ratio(month, rules.trade.values.luxuries), 30)
+  let wanted = state.countries[country]!.luxuriesToday.sold
+  for (const partner of partnersOf(state, rules, country, memo)) {
+    if (wanted >= carried) return carried
+    const wants = wantOf(state, rules, partner, 'luxuries', withLuxuries(state, rules, partner))
+    if (wants <= 0 || importsRefused(state, country, partner, 'luxuries', 'sell')) continue
+    if (routeBlock(state, rules, country, partner) === null) wanted += wants
+  }
+  return Math.min(carried, wanted)
+}
+
+/**
  * What the `made` luxuries a day `country`'s guilds make of minerals are worth: at their value as far as its people
- * would lack them if the guilds had none (`own` being what its provinces make without), the rest at a buyer's price.
+ * would lack them if the guilds had none (`own` being what its provinces make without), then at a buyer's price as far
+ * as it could sell them beside its own surplus (`luxuryMarket`). The rest is worth nothing.
  */
 function guildLuxuriesWorth(
   state: GameState,
@@ -99,12 +143,15 @@ function guildLuxuriesWorth(
   own: Fixed,
   memo: RouteMemo,
 ): Fixed {
-  const { sold, bought, wanted } = state.countries[country]!.luxuriesToday
-  const got = own - sold + mul(bought, rules.trade.luxuries.foreignWeight)
+  const { sold, worth, wanted } = state.countries[country]!.luxuriesToday
+  const got = own - sold + worth
   const lacked = Math.min(made, Math.max(0, wanted - got))
   const home = mulWide(lacked, rules.trade.values.luxuries)
   if (lacked === made) return home
-  return home + mulWide(made - lacked, buyersPrice(state, rules, country, 'luxuries', memo))
+  const room = luxuryMarket(state, rules, country, memo) - Math.max(0, own + worth - wanted)
+  const sells = Math.min(made - lacked, Math.max(0, room))
+  if (sells === 0) return home
+  return home + mulWide(sells, buyersPrice(state, rules, country, 'luxuries', memo))
 }
 
 /** What `country`'s provinces mine a day, and what its workshops and guilds use and make at full work. */
@@ -181,6 +228,54 @@ function spare(
 }
 
 /**
+ * Whether `country` can build the ships a route needs. A new one: the gold it costs to open spent first, and only with
+ * no other route still waiting for ships, which would come first.
+ */
+function buildsShips(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  isNew: boolean,
+  memo: RouteMemo,
+): boolean {
+  if (!isNew) return (memo.builds ??= canBuildCargo(state, rules, country))
+  return (memo.buildsToo ??=
+    cargoNeed(state, rules, country) <=
+      cargoOf(state, rules, country) + cargoOnOrder(state, rules, country) &&
+    canBuildCargo(state, rules, country, openingCost(state, rules, country, 'international')))
+}
+
+/** Whether pirates sail now on the way from `country` to `partner` by sea. */
+function piratesOnTheWay(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  partner: string,
+  memo: RouteMemo,
+): boolean {
+  memo.pirates ??= pirateZones(state)
+  const { pirates } = memo
+  if (pirates.size === 0) return false
+  return seaRouteZones(state, rules, country, partner)?.zones.some((z) => pirates.has(z)) ?? false
+}
+
+/**
+ * What the ships `route` adds cost its owner a month: those it needs beyond what the owner has or is building and its
+ * other routes leave spare, at a cargo ship's gold and its goods' value, over `shipMonths`.
+ */
+export function shipsMonthly(state: GameState, rules: GameRules, route: Abroad): Fixed {
+  const need = routeNeed(state, rules, route)
+  if (need === 0) return 0
+  const { owner } = route
+  const cargo = cargoOf(state, rules, owner) + cargoOnOrder(state, rules, owner)
+  const left = Math.max(0, cargo - otherNeed(state, rules, route))
+  const ships = Math.max(0, need - left)
+  const cost = cargoShipCost(rules, owner)
+  const each = cost.gold + mulWide(cost.goods, rules.trade.values.goods)
+  return Math.floor((ships * each) / rules.ai.economy.shipMonths)
+}
+
+/**
  * Food or equipment bought in a crisis: the good's shortage weight × what a new route carries, less what that
  * costs at the partner's price. Nothing while `country` isn't short, or the partner has none to spare.
  */
@@ -191,6 +286,7 @@ function crisisWorth(
   offer: RouteOffer,
   memo: RouteMemo,
   merchants: number,
+  isNew: boolean,
 ): Fixed {
   const { partner, good } = offer
   const { foodShortWeight, equipmentShortWeight } = rules.ai.economy
@@ -205,17 +301,28 @@ function crisisWorth(
   if (path === null) return 0
   const route = newRoute(state, rules, country, offer, merchants)
   const carried = monthlyCapacity(state, rules, route)
-  const capacity = path === 'sea' ? mulWide(carried, cargoCut(state, rules, route)) : carried
+  const sea = path === 'sea'
+  // It orders no ships for a lane where pirates sail (`cargoMoves`): a new route there has only those it owns.
+  const waits = isNew && sea && piratesOnTheWay(state, rules, country, partner, memo)
+  const builds = sea && !waits && buildsShips(state, rules, country, isNew, memo)
+  const capacity = sea && !builds ? mulWide(carried, cargoCut(state, rules, route)) : carried
   const weight = good === 'food' ? foodShortWeight : equipmentShortWeight
-  const cost = ratio(priceOf(state, rules, partner, good), rules.trade.values[good])
-  return Math.max(0, mulWide(capacity, weight - cost))
+  const cost = ratio(
+    dealPrice(state, rules, partner, country, good, partner),
+    rules.trade.values[good],
+  )
+  const ships = builds ? shipsMonthly(state, rules, route) : 0
+  return Math.max(0, mulWide(capacity, weight - cost) - ships)
 }
 
 /**
  * Gold a month a route for `offer` with `merchants` would bring `country` once grown, its tariff included. Selling:
  * its forecast; for a new route, nothing when its opening takes over `routePaybackMonths` to pay back. Buying
- * minerals: what they'd make less their price. Goods and coal: their worth at home less their price, while the
- * stock is below `importBelow` of the want. Food and equipment: only in a crisis. The cheap checks come first.
+ * minerals: what they'd make less their price. Luxuries: what its people lack, at its own price and by what they
+ * count for (`luxuryWorth`), less their price. Goods and coal: their worth at home less their price, while the
+ * stock is below `importBelow` of the want. Food and equipment: only in a crisis. By sea, a country that can build
+ * ships counts on those the route needs and pays for them (`shipsMonthly`), and a new route through waters where
+ * pirates sail is worth nothing, or in a crisis what the ships it has would carry. The cheap checks come first.
  */
 export function offerWorth(
   state: GameState,
@@ -229,18 +336,38 @@ export function offerWorth(
   const { partner, good, direction } = offer
   const here = state.countries[country]
   if (!here || !state.countries[partner]) return 0
+  /** The route's forecast and what its ships cost a month: by sea with those it needs, if it can build them. */
+  const shipped = () => {
+    const sea = pathOf(state, rules, country, partner, memo.forecast) === 'sea'
+    if (sea && isNew && piratesOnTheWay(state, rules, country, partner, memo)) return null
+    const builds = sea && buildsShips(state, rules, country, isNew, memo)
+    const fleet = builds ? 'needed' : 'own'
+    const f = routeForecast(state, rules, country, offer, memo.forecast, merchants, fleet)
+    if (f === null) return null
+    const grown = { ...newRoute(state, rules, country, offer, merchants), relationship: fixed(100) }
+    return { f, ships: builds ? shipsMonthly(state, rules, grown) : 0 }
+  }
   if (direction === 'sell') {
     if (spare(state, rules, country, good, memo) <= 0) return 0
     if (importsRefused(state, country, partner, good, direction)) return 0
     if (wantOf(state, rules, partner, good) <= 0) return 0
-    const f = routeForecast(state, rules, country, offer, memo.forecast, merchants)
-    if (f === null) return 0
+    const found = shipped()
+    if (found === null) return 0
+    const { f, ships } = found
     const slow = f.paybackMonths === null || f.paybackMonths > rules.ai.economy.routePaybackMonths
-    return isNew && slow ? 0 : f.grown.gold + f.grown.tariff
+    return isNew && slow ? 0 : Math.max(0, f.grown.gold + f.grown.tariff - ships)
   }
   if (good === 'food' || good === 'equipment')
-    return crisisWorth(state, rules, country, offer, memo, merchants)
-  if (good === 'luxuries') return 0
+    return crisisWorth(state, rules, country, offer, memo, merchants, isNew)
+  if (good === 'luxuries') {
+    const today = withLuxuries(state, rules, country)
+    if (wantOf(state, rules, country, good, today, partner) <= 0) return 0
+    if (spareOf(state, rules, partner, good, withLuxuries(state, rules, partner)) <= 0) return 0
+    const found = shipped()
+    if (found === null) return 0
+    const { f, ships } = found
+    return Math.max(0, f.ownWorth + f.grown.gold + f.grown.tariff - ships)
+  }
   if (good === 'minerals') {
     if (wantOf(state, rules, country, good) <= 0) return 0
     if (mineralWorth(state, rules, country, memo) <= 0) return 0
@@ -249,13 +376,14 @@ export function offerWorth(
     if (here.stock[good] >= mulWide(want, rules.ai.economy.importBelow)) return 0
   }
   if (spareOf(state, rules, partner, good) <= 0) return 0
-  const f = routeForecast(state, rules, country, offer, memo.forecast, merchants)
-  if (f === null) return 0
+  const found = shipped()
+  if (found === null) return 0
+  const { f, ships } = found
   const worth =
     good === 'minerals'
       ? mulWide(f.grown.units, mineralWorth(state, rules, country, memo))
       : f.ownWorth
-  return Math.max(0, worth + f.grown.gold + f.grown.tariff)
+  return Math.max(0, worth + f.grown.gold + f.grown.tariff - ships)
 }
 
 /**

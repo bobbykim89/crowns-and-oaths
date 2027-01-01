@@ -42,6 +42,8 @@ export interface ProvinceOutput {
   /** What its guilds need and make in a day at full share: minerals for luxuries on top of their own. */
   guild: { minerals: Fixed; luxuries: Fixed }
   luxuries: Fixed
+  /** Of those, what its first working guild makes of the province's own kind; null with no such guild. */
+  ownLuxury: { kind: string; made: Fixed } | null
   /** Its people's needs a day. */
   luxuriesWanted: Fixed
   goodsWanted: Fixed
@@ -76,6 +78,11 @@ export interface ProvinceOutput {
     difficulty: Fixed
     stability: Fixed
   }
+}
+
+/** Adds a province's own luxury to a country's units by kind; a kind nobody works on stays out. */
+export function addKind(kinds: Record<string, Fixed>, own: ProvinceOutput['ownLuxury']): void {
+  if (own !== null && own.made > 0) kinds[own.kind] = (kinds[own.kind] ?? 0) + own.made
 }
 
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v))
@@ -126,6 +133,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   let mineralsPerDay = 0
   let coalPerDay = 0
   let luxuries = 0
+  let own: Fixed | null = null
   let workshops = 0
   let guilds = 0
   let upkeepPerMonth = 0
@@ -136,7 +144,12 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     upkeepPerMonth += rules.buildings.find((b) => b.id === id)?.upkeepPerMonth ?? 0
   }
   for (const { building, staffing } of workingBuildings(state, rules, key)) {
-    const e: BuildingEffects = staffedEffects(effectsIn(state, rules, building, province), staffing)
+    const makesOwn = province.luxury !== null && own === null && building.effects.luxuriesPerDay > 0
+    const effects = makesOwn
+      ? effectsIn(state, rules, building, province, { luxuriesPerDay: rules.luxuries.guildPerDay })
+      : effectsIn(state, rules, building, province)
+    const e: BuildingEffects = staffedEffects(effects, staffing)
+    if (makesOwn) own = e.luxuriesPerDay
     taxBonus += e.taxBonus
     foodBonus += e.foodBonus
     foodPerDay += e.foodPerDay
@@ -254,6 +267,10 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       luxuries: mul(worked(guild.luxuries), ONE + factionLuxuries),
     },
     luxuries: mul(worked(luxuries), ONE + factionLuxuries),
+    ownLuxury:
+      province.luxury === null || own === null
+        ? null
+        : { kind: province.luxury, made: mul(worked(own), ONE + factionLuxuries) },
     luxuriesWanted: needs.luxuries,
     goodsWanted: needs.goods,
     market: marketShare(state, rules, key),

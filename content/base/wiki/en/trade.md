@@ -24,7 +24,7 @@ minerals, equipment, luxuries and [coal](wiki:coal) can be traded. Each has a va
 | Coal           | 0.2           |
 
 What a unit costs is your **partner's price**: from half its value where the good is plentiful to twice where it is
-scarce (see [Prices](wiki:prices)).
+scarce. Rare luxuries cost more, and large countries trade on worse terms (see [Prices](wiki:prices)).
 
 Each day a route moves what its capacity allows, or less when:
 
@@ -52,11 +52,10 @@ for them) and tariffs. Each stock's tooltip shows what trade moved.
 
 ## Foreign luxuries
 
-Luxuries bought abroad count 1.5 times toward your people's want (see [Luxuries](wiki:luxuries)). Luxuries
-are never stored: you can sell only what your guilds made that day.
+A kind you don't make at home is **rare**: it counts 1.5 times toward your people's want and costs 50% more (see
+[Luxuries](wiki:luxuries)). Luxuries are never stored: you can sell only what your guilds made that day.
 
-Buying from more than one country adds **variety**: each country you bought luxuries from in the month adds
-+1 to your [stability](wiki:stability) target and +1% to tax, times the share of the want met.
+Rare kinds add **variety**: each one you bought in the month adds +1 to your [stability](wiki:stability) target and +1% to tax, times the share of the want met.
 
 ## Diplomacy and trade
 

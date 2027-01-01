@@ -1,4 +1,4 @@
-import { expensesOf } from './ai-economy'
+import { expensesOf } from './economy-state'
 import { profileOf } from './ai-rules'
 import { exploreProblem, nativeLand, settleProblem, siteCost } from './colonization'
 import { colonyCommandCost, colonyCommandRefusal, type ColonyCommand } from './colony-commands'

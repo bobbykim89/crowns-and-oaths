@@ -45,6 +45,7 @@ test('past the capital, a landing weighs a province against its voyage: a near o
       neighbors: [],
       waters: ['north_sea'],
       seaZones: ['far_sea'],
+      luxury: null,
     })
     x.seas.push({
       key: 'far_sea',

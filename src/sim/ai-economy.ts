@@ -1,11 +1,12 @@
 import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
-import { dayFlows, equipmentInSurplus, shortOfEquipment, shortOfFood, spareOf } from './market'
+import { dayFlows } from './first-day'
+import { equipmentInSurplus, shortOfEquipment, shortOfFood, spareOf } from './market'
 import { neighboursOf, rivalThreat } from './ai-armies'
-import { bestRouteValues, partners } from './ai-route-value'
+import { bestRouteValues, luxuryMarket, partners } from './ai-route-value'
 import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
-import { ledgerChange, outsideEconomy } from './economy-state'
+import { expensesOf, ledgerChange, outsideEconomy } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
 import { fixed, mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import { needsMet } from './needs'
@@ -86,28 +87,9 @@ export function settingMoves(state: GameState, rules: GameRules, country: string
 }
 
 /**
- * `country`'s running bills last month (≥ 0): buildings, advisors, navy, admirals, merchant fleet, armies,
- * commanders and reparations paid; 0 before the first month ends.
- */
-export function expensesOf(state: GameState, country: string): Fixed {
-  const gold = state.countries[country]?.lastMonth?.gold
-  if (!gold) return 0
-  const bills =
-    gold.upkeep +
-    gold.advisors +
-    gold.navy +
-    gold.admirals +
-    gold.merchantFleet +
-    gold.armies +
-    gold.commanders +
-    Math.min(0, gold.reparations)
-  return Math.max(0, -bills)
-}
-
-/**
  * What a country's AI sees as it weighs projects, worked out once a think: whether food or equipment is short,
  * whether equipment or minerals are in surplus, the minerals a new workshop or guild would get, its people's
- * luxuries unmet, and last month's needs met (the shares a province without a market gets).
+ * and its merchants' room for more luxuries, and last month's needs met (the shares a province without a market gets).
  */
 export interface EconomyOutlook {
   foodShort: boolean
@@ -127,8 +109,12 @@ export interface EconomyOutlook {
   mineralsForWorkshops: Fixed
   /** What a new guild would find: `mineralsForWorkshops` less what its guilds use at a full share. */
   mineralsSpare: Fixed
-  /** Last month's luxuries a day its people wanted and didn't get (≥ 0); null before a month has closed. */
-  luxuriesUnmet: Fixed | null
+  /**
+   * The luxuries a day it could make more of and still use (≥ 0): the larger of what its people lacked last month and
+   * what it could sell (`luxuryMarket`) beyond what it made past their want, less what its guilds being built will
+   * make. Null before a month has closed.
+   */
+  luxuriesRoom: Fixed | null
   goodsMet: Fixed
   luxuriesMet: Fixed
   /**
@@ -175,6 +161,29 @@ function oreLoad(state: GameState, rules: GameRules, country: string): Fixed {
   return roundDiv(ratio(gold, rules.trade.values.minerals), 30)
 }
 
+/** The luxuries a day that `country`'s guilds being built will make, `spare` minerals a day being left for them. */
+function luxuriesComing(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  spare: Fixed,
+  outputs?: ReadonlyMap<string, ProvinceOutput>,
+): Fixed {
+  let coming = 0
+  for (const { key } of ownedBy(state, rules, country)) {
+    const { construction } = state.provinces[key]!
+    if (construction?.kind !== 'building') continue
+    const { effects } = rules.buildings.find((b) => b.id === construction.building)!
+    if (effects.guild === null && effects.luxuriesPerDay === 0) continue
+    const was = outputs?.get(key) ?? provinceOutput(state, rules, key)
+    const project = { type: 'build', province: key, building: construction.building } as const
+    const now = provinceOutput(built(state, rules, project), rules, key)
+    const share = mineralShare(spare, now.guild.minerals - was.guild.minerals)
+    coming += now.luxuries - was.luxuries + mul(now.guild.luxuries - was.guild.luxuries, share)
+  }
+  return coming
+}
+
 /**
  * `country`'s outlook at its think. Its minerals are in surplus above `mineralsYears` of what its workshops and
  * guilds use at a full share, summed from `outputs` (its provinces' outputs today, worked out here when not
@@ -187,9 +196,8 @@ export function economyOutlook(
   outputs?: ReadonlyMap<string, ProvinceOutput>,
 ): EconomyOutlook {
   const here = state.countries[country]
-  const { foreignWeight } = rules.trade.luxuries
   const last = here?.lastMonth ?? null
-  const met = needsMet(last, foreignWeight)
+  const met = needsMet(last)
   let mined = 0
   let workshops = 0
   let guilds = 0
@@ -213,10 +221,16 @@ export function economyOutlook(
     (here ? oreLoad(state, rules, country) : 0) -
     workshops
   const crew = merchantsOf(state, rules, country)
-  let luxuriesUnmet: Fixed | null = null
+  let luxuriesRoom: Fixed | null = null
   if (last && last.days > 0) {
-    const got = last.luxuriesMade - last.luxuriesSold + mul(last.luxuriesBought, foreignWeight)
-    luxuriesUnmet = Math.max(0, roundDiv(last.luxuriesWanted - got, last.days))
+    const got = last.luxuriesMade - last.luxuriesSold + last.luxuriesWorth
+    const lacked = Math.max(0, roundDiv(last.luxuriesWanted - got, last.days))
+    const over = Math.max(0, roundDiv(last.luxuriesMade - last.luxuriesWanted, last.days))
+    const coming = luxuriesComing(state, rules, country, forWorkshops - guilds, outputs)
+    luxuriesRoom = Math.max(
+      0,
+      Math.max(lacked, luxuryMarket(state, rules, country) - over) - coming,
+    )
   }
   return {
     foodShort: shortOfFood(state, rules, country),
@@ -227,7 +241,7 @@ export function economyOutlook(
     mineralsSurplus: minerals > (workshops + guilds) * mineralsYears * 365,
     mineralsForWorkshops: forWorkshops,
     mineralsSpare: forWorkshops - guilds,
-    luxuriesUnmet,
+    luxuriesRoom,
     goodsMet: met.goodsRest,
     luxuriesMet: met.luxuriesRest,
     routeWorths:
@@ -300,7 +314,7 @@ function mineralShare(spare: Fixed, added: Fixed): Fixed {
 /**
  * `now`, a province's output after a project, as the AI counts it against `was`, before: the workshops and
  * guilds the project adds work at the share of minerals they would find, and the luxuries it adds count only up
- * to its people's unmet want.
+ * to what its people lack or its merchants could sell (`luxuriesRoom`).
  */
 function asCounted(
   was: ProvinceOutput,
@@ -324,8 +338,8 @@ function asCounted(
   }
   let luxuries = now.luxuries
   const added = luxuries + guild.luxuries - (was.luxuries + was.guild.luxuries)
-  if (outlook.luxuriesUnmet !== null && added > outlook.luxuriesUnmet)
-    luxuries -= added - outlook.luxuriesUnmet
+  if (outlook.luxuriesRoom !== null && added > outlook.luxuriesRoom)
+    luxuries -= added - outlook.luxuriesRoom
   return { ...now, workshop, guild, luxuries }
 }
 

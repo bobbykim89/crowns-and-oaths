@@ -17,7 +17,7 @@ import {
   type GameState,
   type RouteOffer,
 } from '../sim'
-import { setStock, withWar } from '../sim/test-rules'
+import { setStock, withLuxuriesToday, withRelation, withWar } from '../sim/test-rules'
 import { dealRows, forecastLines, priceText } from './trade-deals'
 import type { DealFilter } from './ui-state'
 
@@ -209,4 +209,89 @@ test('coal is a deal to buy only for a country that burns it', () => {
   expect(deals('leon')).toEqual([])
   expect(deals('muberk')).toEqual([])
   expect(deals('seirone').length).toBeGreaterThan(0)
+})
+
+const lines = (country: string, offer: RouteOffer, g = newGame(rules, 1, country)) =>
+  forecastLines(g, rules, country, text, offer)
+
+test('buying luxuries, the forecast names what the partner makes and which are rare here', () => {
+  const buying: RouteOffer = { partner: 'kanthira', good: 'luxuries', direction: 'buy' }
+  expect(lines(player, buying)).toContain('They make: Spices (rare here), plain ones')
+  // Of a kind we make too, it isn't rare; plain ones alone never are.
+  let g = withLuxuriesToday(start, 'kanthira', { made: 20, kinds: { spices: 10, silk: 10 } })
+  g = withLuxuriesToday(g, player, { made: 5, kinds: { silk: 5 } })
+  expect(lines(player, buying, g)).toContain('They make: Spices (rare here), Silk')
+  expect(lines(player, { ...buying, partner: 'leon' })).toContain('They make: plain ones')
+  // Another good says nothing of it, nor does a partner that makes none.
+  const says = (offer: RouteOffer) => lines(player, offer).some((l) => l.includes('make: '))
+  expect(says({ ...buying, good: 'food' })).toBe(false)
+  expect(says({ ...buying, partner: 'black_forest' })).toBe(false)
+})
+
+test('selling luxuries, it names which of ours are rare there', () => {
+  let g = withLuxuriesToday(start, player, { made: 20, kinds: { silk: 10, wine: 5 } })
+  g = withLuxuriesToday(g, 'leon', { made: 5, kinds: { wine: 5 } })
+  expect(lines(player, { partner: 'leon', good: 'luxuries', direction: 'sell' }, g)).toContain(
+    'We make: Silk (rare there), Wine, plain ones',
+  )
+})
+
+test('a large side is named with its terms and the relationship that ends them', () => {
+  const food = (partner: string, direction: 'buy' | 'sell') =>
+    ({ partner, good: 'food', direction }) as const
+  expect(lines(player, food('muberk', 'sell'))).toContain(
+    'Muberk is a large country: it pays 25% more until our relationship is 60 (now 50)',
+  )
+  expect(lines(player, food('muberk', 'buy'))).toContain(
+    'Muberk is a large country: it sells for 25% less until our relationship is 60 (now 50)',
+  )
+  expect(lines('aidmir', food('kanthira', 'buy'))).toContain(
+    "We're a large country: we pay 25% more until our relationship is 60 (now 50)",
+  )
+  expect(lines('aidmir', food('kanthira', 'sell'))).toContain(
+    "We're a large country: we sell for 25% less until our relationship is 60 (now 50)",
+  )
+  // Both large: both say so. A friend of a large country has none.
+  expect(
+    lines('aidmir', food('leon', 'buy')).filter((l) => l.includes('large country')),
+  ).toHaveLength(2)
+  expect(lines(player, food('leon', 'buy')).some((l) => l.includes('large country'))).toBe(false)
+})
+
+test('a friendship made mid-month ends a large country’s terms on the 1st', () => {
+  // The terms hold for the month, as the prices do, once the first day has set them.
+  const g = withRelation(advanceDay(newGame(rules, 1, player), rules), player, 'muberk', 63)
+  const selling = { partner: 'muberk', good: 'food', direction: 'sell' } as const
+  expect(lines(player, selling, g)).toContain(
+    'Muberk is a large country: it pays 25% more until the 1st (our relationship is now 63)',
+  )
+})
+
+test('a route that goes on overland says where it lands', () => {
+  const to = (partner: string) => ({ partner, good: 'food', direction: 'buy' }) as const
+  expect(lines('mercia', to('himesh'))).toContain('Lands at Paschimar, then overland')
+  const lands = (partner: string) =>
+    lines('mercia', to(partner)).some((l) => l.includes('Lands at'))
+  expect(lands('kanthira')).toBe(false)
+})
+
+test("a deal's price is the one charged; scarce and plentiful are the partner's own price", () => {
+  // Muberk, short of equipment and rich, pays 25% more than its own price.
+  const hungry = setStock(
+    setStock(rich, 'muberk', 'equipment', 0),
+    'muberk',
+    'gold',
+    fixed(100_000),
+  )
+  const offer = { partner: 'muberk', good: 'equipment', direction: 'sell' } as const
+  const own = priceOf(hungry, rules, 'muberk', 'equipment')
+  const charged = mul(own, fixed(1.25))
+  const word = /\((\w+)\)/.exec(priceText(rules, text, 'equipment', own))![1]
+  const [line] = lines(player, offer, hungry)
+  expect(line).toBe(`Price there: ${text.number(toNumber(charged), { decimals: 2 })} (${word})`)
+  // The next day charges it.
+  const next = advanceDay(act(hungry, { type: 'openRoute', ...offer }), rules)
+  const { month } = next.trade.routes[0]!
+  expect(month.moved).toBeGreaterThan(0)
+  expect(toNumber(month.gold) / toNumber(month.moved)).toBeCloseTo(toNumber(charged), 3)
 })

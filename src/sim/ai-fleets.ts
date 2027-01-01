@@ -1,7 +1,7 @@
 import { homePort, navyShort } from './ai-navy'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
-import { commandRefusal, type Command } from './commands'
+import { applyCommand, commandRefusal, type Command } from './commands'
 import { relationOf } from './diplomacy'
 import { navalPower } from './dominance'
 import { mul } from './fixed'
@@ -144,8 +144,54 @@ function hostilePower(state: GameState, rules: GameRules, country: string, zone:
 const sameZones = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((z, i) => z === b[i])
 
+/** The command that sends `fleet` to raid `zone`, if it is ready, strong enough to hold it and allowed to; else null. */
+function raidBy(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  fleet: Fleet,
+  zone: string,
+): Command | null {
+  if (navalPower(rules, [fleet], zone) < hostilePower(state, rules, country, zone)) return null
+  return { type: 'startRaid', fleet: fleet.id, zone }
+}
+
+/**
+ * The command calling a fleet off its guard for a raid, and the state after it: for a profile with a raiding season
+ * that wants a raid none of its free fleets can take, the first patrol, else convoy, whose end frees a fleet for it.
+ */
+function callOff(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+): { command: Command; state: GameState } | null {
+  if (!profileOf(state, rules, country).habits.raids) return null
+  if (!inAnyWar(state, country) && !inRaidSeason(state, rules, country)) return null
+  const ops = Object.values(state.navy.operations).filter((op) => op.country === country)
+  if (ops.some((op) => op.kind === 'raid')) return null
+  const canRaid = (s: GameState) => {
+    const zone = raidZone(s, rules, country)
+    if (zone === null) return false
+    return fleetsOf(s, country).some((f) => {
+      const raid = fleetReady(s, rules, f) ? raidBy(s, rules, country, f, zone) : null
+      return raid !== null && commandRefusal(s, rules, country, raid) === null
+    })
+  }
+  if (canRaid(state)) return null
+  for (const kind of ['patrol', 'convoy'] as const) {
+    for (const op of ops) {
+      if (op.kind !== kind) continue
+      const command: Command = { type: 'endOperation', operation: op.id }
+      const freed = applyCommand(state, rules, country, command)
+      if (freed.ok && canRaid(freed.state)) return { command, state: freed.state }
+    }
+  }
+  return null
+}
+
 /**
  * The fleets' commands at a think (nothing while its navy is in crisis):
+ * 0. for a profile with a raiding season, a raid no free fleet can take calls one off its guard (`callOff`);
  * 1. a patrol whose zones no longer match `patrolZones` ends, and so does a raid at peace out of its season;
  * 2. the jobs it wants, in order (a raid on `raidZone`; a convoy of its sea route moving the most; a patrol of
  *    `patrolZones`), each counting as done while an operation of its kind runs;
@@ -162,6 +208,9 @@ const sameZones = (a: readonly string[], b: readonly string[]) =>
  */
 export function fleetMoves(state: GameState, rules: GameRules, country: string): Command[] {
   if (navyShort(state, rules, country)) return []
+  const off = callOff(state, rules, country)
+  // Its fleet can take the raid now, so this goes one deep.
+  if (off !== null) return [off.command, ...fleetMoves(off.state, rules, country)]
   const moves: Command[] = []
   const zones = patrolZones(state, rules, country)
   const ops = Object.values(state.navy.operations).filter((op) => op.country === country)
@@ -197,13 +246,7 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
   const raid = raidZone(state, rules, country)
   if (raid !== null && !has('raid')) {
     // Only a fleet at least as strong as the hostile fleets holding the zone.
-    const zone = raid
-    const held = hostilePower(state, rules, country, zone)
-    jobs.push((fleet) =>
-      navalPower(rules, [fleet], zone) >= held
-        ? { type: 'startRaid', fleet: fleet.id, zone }
-        : null,
-    )
+    jobs.push((fleet) => raidBy(state, rules, country, fleet, raid))
   }
   if (!has('convoy')) {
     const best = movingSeaRoutes(state, rules, country).reduce<SeaRoute | null>(

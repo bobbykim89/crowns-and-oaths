@@ -15,7 +15,7 @@ import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { soldierFood } from './military'
 import { sailorFood } from './navy'
-import { provinceOutput } from './province-output'
+import { addKind, provinceOutput } from './province-output'
 import { ownedBy } from './ownership'
 import { serveNeeds } from './needs'
 
@@ -34,6 +34,7 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     let farming = 0
     let demand = 0
     let luxuriesMade = 0
+    const kinds: Record<string, Fixed> = {}
     let luxuriesWanted = 0
     let goodsWanted = 0
     let madeGoods = 0
@@ -64,6 +65,8 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       month.luxuriesMade += o.luxuries
       month.luxuriesWanted += o.luxuriesWanted
       luxuriesMade += o.luxuries
+      addKind(kinds, o.ownLuxury)
+      month.luxuriesOwn += o.ownLuxury?.made ?? 0
       luxuriesWanted += o.luxuriesWanted
       month.needs.luxuriesFirstWanted += mul(o.luxuriesWanted, o.market)
       goodsWanted += o.goodsWanted
@@ -189,7 +192,14 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
         equipment: { made: equipment, used: upkeepWant },
         coal: { made: dug, used: coalWant },
       },
-      luxuriesToday: { made: luxuriesMade, wanted: luxuriesWanted, sold: 0, bought: 0 },
+      luxuriesToday: {
+        made: luxuriesMade,
+        wanted: luxuriesWanted,
+        sold: 0,
+        bought: 0,
+        worth: 0,
+        kinds,
+      },
     }
   }
   return { ...state, provinces, countries }
@@ -211,10 +221,12 @@ function structuredLedger(l: Ledger): Ledger {
     goldIn: l.goldIn,
     foodUnmet: l.foodUnmet,
     luxuriesMade: l.luxuriesMade,
+    luxuriesOwn: l.luxuriesOwn,
     luxuriesWanted: l.luxuriesWanted,
     luxuriesBought: l.luxuriesBought,
     luxuriesSold: l.luxuriesSold,
-    luxuriesFrom: l.luxuriesFrom,
+    luxuriesWorth: l.luxuriesWorth,
+    luxuryKinds: l.luxuryKinds,
     taxStability: l.taxStability,
     days: l.days,
     stabilityEvents: l.stabilityEvents,

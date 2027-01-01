@@ -165,12 +165,16 @@ export interface Ledger {
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
   luxuriesMade: Fixed
+  /** Of those made, the units of its provinces' own kinds; the rest are plain. */
+  luxuriesOwn: Fixed
   luxuriesWanted: Fixed
   /** Luxuries bought abroad and sold abroad on trade routes (units, not yet weighted). */
   luxuriesBought: Fixed
   luxuriesSold: Fixed
-  /** The countries luxuries were bought from this month, once each, in the order first bought from. */
-  luxuriesFrom: readonly string[]
+  /** What those bought counted for toward the people's want: a rare one more than a unit. */
+  luxuriesWorth: Fixed
+  /** The rare kinds bought this month, once each, in the order first bought. */
+  luxuryKinds: readonly string[]
   /** Each day's tax-level stability change, summed, and the days counted: their average is a cause. */
   taxStability: Fixed
   days: number
@@ -294,10 +298,12 @@ export function emptyLedger(): Ledger {
     goldIn: 0,
     foodUnmet: 0,
     luxuriesMade: 0,
+    luxuriesOwn: 0,
     luxuriesWanted: 0,
     luxuriesBought: 0,
     luxuriesSold: 0,
-    luxuriesFrom: [],
+    luxuriesWorth: 0,
+    luxuryKinds: [],
     taxStability: 0,
     days: 0,
     stabilityEvents: 0,
@@ -519,6 +525,18 @@ export type DayFlows = Readonly<Record<StockGood, { made: Fixed; used: Fixed }>>
 /** A country's own price for each good, in gold a unit. */
 export type Prices = Readonly<Record<TradeGood, Fixed>>
 
+/** One day's luxuries in a country. */
+export interface LuxuriesToday {
+  made: Fixed
+  wanted: Fixed
+  sold: Fixed
+  bought: Fixed
+  /** What those bought count for toward the want: a rare one more than a unit. */
+  worth: Fixed
+  /** Of those made, the units of each of its provinces' own kinds, by the kind's ID. The rest are plain. */
+  kinds: Readonly<Record<string, Fixed>>
+}
+
 export interface CountryState {
   /** Its capital province; null when it has none. */
   capital: string | null
@@ -576,10 +594,15 @@ export interface CountryState {
   diplomaticPower: Fixed
   /** Gold a unit of each good here, set on the 1st for the month; null before a day has run. */
   prices: Prices | null
+  /**
+   * Set with the prices: null for a country that isn't large (`TradeRules.large`), else the partners it is friendly
+   * enough with to trade on normal terms.
+   */
+  largeFriends: readonly string[] | null
   /** What the last day made and would have used at full work; null before a day has run. */
   flows: DayFlows | null
   /** Today's luxuries: made and wanted (set by the day's economy), then sold and bought on routes. */
-  luxuriesToday: { made: Fixed; wanted: Fixed; sold: Fixed; bought: Fixed }
+  luxuriesToday: LuxuriesToday
 }
 
 /** One province's daily food demand. */
@@ -706,8 +729,28 @@ export function startingCountries(
         diplomaticPower: rules.diplomacy.power.start,
         flows: null,
         prices: null,
-        luxuriesToday: { made: 0, wanted: 0, sold: 0, bought: 0 },
+        largeFriends: null,
+        luxuriesToday: { made: 0, wanted: 0, sold: 0, bought: 0, worth: 0, kinds: {} },
       },
     ]),
   )
+}
+
+/**
+ * `country`'s running bills last month (≥ 0): buildings, advisors, navy, admirals, merchant fleet, armies,
+ * commanders and reparations paid; 0 before the first month ends.
+ */
+export function expensesOf(state: GameState, country: string): Fixed {
+  const gold = state.countries[country]?.lastMonth?.gold
+  if (!gold) return 0
+  const bills =
+    gold.upkeep +
+    gold.advisors +
+    gold.navy +
+    gold.admirals +
+    gold.merchantFleet +
+    gold.armies +
+    gold.commanders +
+    Math.min(0, gold.reparations)
+  return Math.max(0, -bills)
 }

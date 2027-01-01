@@ -1,4 +1,4 @@
-import { expensesOf } from './ai-economy'
+import { expensesOf } from './economy-state'
 import type { Command } from './commands'
 import { fixed } from './fixed'
 import type { GameRules, GameState } from './game'

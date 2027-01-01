@@ -38,8 +38,8 @@ countries that wake when Aidmir's slaves break away.
   cores on that region. Controlling every region unlocks the decision to form the **Kush Empire** (see
   [Faction Mechanics](15-faction-mechanics.md#kush-kingdoms)).
 
-> **Proposed:** All Kush kingdoms share one identity: the caste rigidity mechanic, unit roster, luxury goods
-> and event pool. They differ in size, position and starting values (caste rigidity, treasury, army). Each
+> **Proposed:** All Kush kingdoms share one identity: the caste rigidity mechanic, unit roster
+> and event pool. (Since Phase 20b each has luxuries of its own, by its provinces.) They differ in size, position and starting values (caste rigidity, treasury, army). Each
 > starts with a random ruler trait. They begin in a web of alliances and active rivalries, so there is
 > conflict from day one, and every Kush AI's goal is reunification.
 

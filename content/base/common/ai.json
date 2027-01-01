@@ -45,7 +45,10 @@
     "routePaybackMonths": 60,
     "swapPercent": 150,
     "goodsSurplusYears": 3,
-    "goodsFloor": 1000
+    "goodsFloor": 1000,
+    "shipMonths": 24,
+    "shipsAtOnce": 2,
+    "luxuryBudgetPercent": 50
   },
   "navy": {
     "readyPercent": 50,

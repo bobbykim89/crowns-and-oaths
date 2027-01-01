@@ -2,7 +2,7 @@ import type { Country, GameMap, Province } from '../data/content/game-map'
 import type { Point } from '../input/camera'
 
 /**
- * The seven map modes, and faction select's, which only the faction select screen uses (it has no button or
+ * The eight map modes, and faction select's, which only the faction select screen uses (it has no button or
  * hotkey).
  */
 export type MapModeId =
@@ -14,6 +14,7 @@ export type MapModeId =
   | 'relationship'
   | 'stability'
   | 'legitimacy'
+  | 'luxuries'
 
 /** Every other country's relationship with the player, in whole points, for the relationship mode. */
 export interface RelationShades {
@@ -40,10 +41,11 @@ const WASTELAND = 0x4a4a4a
 /** The trade routes mode: a province with a domestic route, in gold. */
 export const DOMESTIC_ROUTE = 0xe0b040
 
-/** Each country's and each terrain's color as a number, keyed by ID, and the countries a player can pick. */
+/** Each country's, terrain's and luxury's color as a number, keyed by ID, and the countries a player can pick. */
 export interface MapColors {
   countries: ReadonlyMap<string, number>
   terrains: ReadonlyMap<string, number>
+  luxuries: ReadonlyMap<string, number>
   playable: ReadonlySet<string>
 }
 
@@ -55,10 +57,11 @@ export function countryColorMap(countries: readonly Country[]): Map<string, numb
 }
 
 /** The colors the map modes draw with, from the map's data. */
-export function mapColors(map: Pick<GameMap, 'countries' | 'terrains'>): MapColors {
+export function mapColors(map: Pick<GameMap, 'countries' | 'terrains' | 'luxuries'>): MapColors {
   return {
     countries: countryColorMap(map.countries),
     terrains: new Map(map.terrains.map((t) => [t.id, toNumber(t.color)])),
+    luxuries: new Map(map.luxuries.map((l) => [l.id, toNumber(l.color)])),
     playable: new Set(map.countries.filter((c) => c.playable).map((c) => c.id)),
   }
 }
@@ -117,7 +120,8 @@ export function legitimacyColor(points: number): number {
  * only, so a province with no shade is drawn as unowned. The relationship mode reads `relations` by owner;
  * the player's own land keeps its country color. The trade routes mode is political, with the provinces in
  * `domestic` (by ID) in gold. The naval dominance mode shades each sea zone by `dominance` and dims land. The legitimacy mode reads
- * `legitimacy` (0-100), by province ID: the player's land in a region with a value; the rest is grey. Faction
+ * `legitimacy` (0-100), by province ID: the player's land in a region with a value; the rest is grey. The luxuries
+ * mode colors land by its own luxury, whoever owns it; the rest is grey. Faction
  * select is political, with the land of countries that can't be played dimmed.
  */
 export function provinceColor(
@@ -142,6 +146,7 @@ export function provinceColor(
     return mix(owned ?? UNOWNED, DIM_TO, LAND_DIM)
   }
   if (province.kind === 'sea') return SEA
+  if (mode === 'luxuries') return colors.luxuries.get(province.luxury ?? '') ?? UNOWNED
   if (mode === 'stability') {
     const shade = shades?.get(province.id)
     return shade ? stabilityColor(shade) : UNOWNED

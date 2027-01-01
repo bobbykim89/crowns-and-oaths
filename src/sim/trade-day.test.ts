@@ -14,6 +14,7 @@ import {
   treaty,
   withBuildings,
   withHarbour,
+  withLuxuriesToday,
   withResearchBonuses,
   withRules,
   withRulerTrait,
@@ -587,7 +588,7 @@ test("an AI's imports stop at its month's budget, all such routes together", () 
   let g = setStock(setStock(twice, 'south', 'minerals', 1e12), 'north', 'minerals', 0)
   const taxed = { ...emptyLedger(), gold: { ...emptyLedger().gold, tax: fixed(20) } }
   g = country(g, 'north', { lastMonth: taxed })
-  expect(importBudget(g, rules, 'north')).toBe(fixed(6))
+  expect(importBudget(g, rules, 'north', 'minerals')).toBe(fixed(6))
   for (let i = 0; i < 28; i++) g = tradeDay(g, rules)
   const paid = g.trade.routes.map((x) => -x.month.gold)
   expect(paid[0]! + paid[1]!).toBe(fixed(6))
@@ -607,5 +608,124 @@ test("last month's sales add to the import budget", () => {
     ...s,
     trade: { ...s.trade, routes: s.trade.routes.map((x) => ({ ...x, lastMonth: month })) },
   }
-  expect(importBudget(sold, rules, 'north')).toBe(importBudget(s, rules, 'north') + fixed(4))
+  expect(importBudget(sold, rules, 'north', 'minerals')).toBe(
+    importBudget(s, rules, 'north', 'minerals') + fixed(4),
+  )
+})
+
+/** Merchants that carry all there is, so only what is made, wanted and paid for limits a route. */
+const roomy = withRules((r) => {
+  r.trade.merchantGoldPerMonth = fixed(30_000)
+})
+
+test('an AI pays for luxuries from a budget of their own', () => {
+  const month = (tax: number) => ({
+    ...emptyLedger(),
+    gold: { ...emptyLedger().gold, tax: fixed(tax) },
+  })
+  // North, an AI with 100 gold of tax, buys minerals and luxuries of a south that has plenty of both.
+  let s = using(open(guilded(roomy), buy('south', 'minerals'), roomy), 'north', { minerals: 1e6 })
+  s = { ...s, player: 'south' }
+  const ore = { ...route(s), lastMonth: { moved: 0, gold: 0, tariff: 0 } } as Route
+  const luxuries = { ...ore, id: 'route-9', good: 'luxuries' } as Route
+  const sales = {
+    ...ore,
+    id: 'route-10',
+    good: 'food',
+    direction: 'sell',
+    stopped: true,
+    lastMonth: { moved: 0, gold: fixed(7), tariff: 0 },
+  } as Route
+  s = { ...s, trade: { ...s.trade, routes: [ore, luxuries, sales] } }
+  s = country(s, 'north', { lastMonth: month(100) })
+  s = setStock(setStock(s, 'north', 'gold', fixed(1e6)), 'south', 'minerals', 1e12)
+  s = setStock(s, 'north', 'minerals', 0)
+  s = withLuxuriesToday(withLuxuriesToday(s, 'north', { wanted: 1e5 }), 'south', { made: 1e5 })
+  const oreBudget = mul(fixed(100), roomy.ai.economy.importBudget) + fixed(7)
+  expect(importBudget(s, roomy, 'north', 'minerals')).toBe(oreBudget)
+  expect(importBudget(s, roomy, 'north', 'coal')).toBe(oreBudget)
+  // A quarter of the tax, with nothing from sales.
+  expect(importBudget(s, roomy, 'north', 'luxuries')).toBe(fixed(25))
+  // Its two merchants buy both: each stops at its own budget.
+  s = { ...s, trade: { ...s.trade, routes: [ore, luxuries] } }
+  for (let i = 0; i < 3; i++) s = tradeDay(s, roomy)
+  const paid = s.trade.routes.map((x) => -x.month.gold)
+  expect(paid[0]! / ONE).toBeCloseTo((oreBudget - fixed(7)) / ONE, 3)
+  expect(paid[1]! / ONE).toBeCloseTo(25, 3)
+  expect(s.trade.routes[1]!.limit).toBe('gold')
+})
+
+// Luxuries of a kind the buyer doesn't make (Phase 20b).
+
+type Day = Parameters<typeof withLuxuriesToday>[2]
+/** North selling its luxuries to a rich south. */
+function luxuryRoute(north: Day, south: Day): GameState {
+  const s = setStock(open(guilded(roomy), sell('south', 'luxuries'), roomy), 'south', 'gold', 1e11)
+  return withLuxuriesToday(withLuxuriesToday(s, 'north', north), 'south', south)
+}
+
+test('a rare luxury fills more of the want and costs more', () => {
+  const s = tradeDay(luxuryRoute({ made: 100, kinds: { spices: 100 } }, { wanted: 15 }), roomy)
+  // Ten of them fill a want of 15.
+  expect(route(s).month.moved).toBe(fixed(10))
+  expect(route(s).limit).toBe('wants')
+  const price = priceOf(s, roomy, 'south', 'luxuries')
+  expect(route(s).month.gold).toBe(mul(fixed(10), mul(price, fixed(1.5))))
+  const south = s.countries.south!
+  expect(south.month.luxuriesBought).toBe(fixed(10))
+  expect(south.month.luxuriesWorth).toBe(fixed(15))
+  expect(south.luxuriesToday.worth).toBe(fixed(15))
+  expect(south.month.luxuryKinds).toEqual(['spices'])
+  expect(s.countries.north!.month.luxuriesWorth).toBe(0)
+  // Its want is met: the same day's second route moves nothing.
+  expect(route(tradeDay(s, roomy)).month.moved).toBe(fixed(10))
+})
+
+test('a plain foreign luxury counts once at the normal price', () => {
+  const s = tradeDay(luxuryRoute({ made: 100 }, { wanted: 15 }), roomy)
+  expect(route(s).month.moved).toBe(fixed(15))
+  expect(route(s).month.gold).toBe(mul(fixed(15), priceOf(s, roomy, 'south', 'luxuries')))
+  expect(s.countries.south!.month.luxuriesWorth).toBe(fixed(15))
+  expect(s.countries.south!.month.luxuryKinds).toEqual([])
+})
+
+test('a mixed shipment is as rare as what its seller makes', () => {
+  const s = tradeDay(
+    luxuryRoute(
+      { made: 100, kinds: { spices: 50, furs: 25 } },
+      { made: 1, wanted: 16, kinds: { furs: 1 } },
+    ),
+    roomy,
+  )
+  // Half of it is rare: 1.25 a unit toward the 15 it lacks.
+  expect(route(s).month.moved).toBe(fixed(12))
+  expect(s.countries.south!.month.luxuriesWorth).toBe(fixed(15))
+  expect(s.countries.south!.month.luxuryKinds).toEqual(['spices'])
+})
+
+test('variety counts the rare kinds bought, once each', () => {
+  const east = withHarbour((r) => {
+    r.trade.merchantGoldPerMonth = fixed(3)
+  })
+  let s = setStock(open(guilded(east), buy('south', 'luxuries'), east), 'north', 'gold', 1e11)
+  s = withLuxuriesToday(s, 'north', { wanted: 1000 })
+  s = withLuxuriesToday(s, 'south', { made: 10, kinds: { spices: 10 } })
+  s = tradeDay(s, east)
+  expect(s.countries.north!.month.luxuryKinds).toEqual(['spices'])
+  // The same seller again, now with a second kind: spices still count once.
+  s = tradeDay(withLuxuriesToday(s, 'south', { made: 20, kinds: { spices: 10, furs: 10 } }), east)
+  expect(s.countries.north!.month.luxuryKinds).toEqual(['spices', 'furs'])
+  // And another seller of spices adds none.
+  const other = s.trade.routes.map((r) => ({ ...r, partner: 'east' }) as Route)
+  s = withLuxuriesToday({ ...s, trade: { ...s.trade, routes: other } }, 'east', {
+    made: 10,
+    kinds: { spices: 10 },
+  })
+  expect(tradeDay(s, east).countries.north!.month.luxuryKinds).toEqual(['spices', 'furs'])
+})
+
+test('a route that moves nothing adds no kind', () => {
+  const s = tradeDay(luxuryRoute({ made: 100, kinds: { spices: 100 } }, { wanted: 0 }), roomy)
+  expect(route(s).month.moved).toBe(0)
+  expect(s.countries.south!.month.luxuryKinds).toEqual([])
 })

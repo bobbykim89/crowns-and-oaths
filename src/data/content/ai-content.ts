@@ -85,6 +85,9 @@ export function toAiRules(file: AiFile): AiRules {
       swap: percent(file.economy.swapPercent),
       goodsSurplusYears: file.economy.goodsSurplusYears,
       goodsFloor: fixed(file.economy.goodsFloor),
+      shipMonths: file.economy.shipMonths,
+      shipsAtOnce: file.economy.shipsAtOnce,
+      luxuryBudget: percent(file.economy.luxuryBudgetPercent),
     },
     navy: { ready: percent(file.navy.readyPercent), splitFrom: file.navy.splitFrom },
     choices: {

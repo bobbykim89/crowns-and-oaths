@@ -52,6 +52,7 @@ import {
   toStartRelations,
 } from './diplomacy-content'
 import { diplomacySchema, relationsSchema } from './diplomacy-schemas'
+import { luxuriesSchema, LUXURY_FILE, luxuryTextKeys, toLuxuryRules } from './luxury-content'
 import { TRADE_FILE, toTradeRules, tradeSchema, tradeTextKeys } from './trade-content'
 import {
   armiesSchema,
@@ -217,6 +218,7 @@ export function loadContent(
   const provinces = read(FILES.provinces, provincesSchema)
   const terrain = read(MAP_FILES.terrain, terrainSchema)
   const regions = read(MAP_FILES.regions, regionsSchema)
+  const luxuriesFile = read(LUXURY_FILE, luxuriesSchema)
   const scenario = read(FILES.scenario, scenarioSchema)
   const topics = read(FILES.topics, wikiTopicsSchema)
   const economyFile = read(ECONOMY_FILES.economy, economySchema)
@@ -332,7 +334,7 @@ export function loadContent(
   // The map: the province list, then the image.
   const provinceById = new Map<string, NonNullable<typeof provinces>['provinces'][number]>()
   provinces?.provinces.forEach((p) => provinceById.set(p.id, p))
-  if (provinces) checkProvinceList(provinces.provinces, terrain, regions, report)
+  if (provinces) checkProvinceList(provinces.provinces, terrain, regions, luxuriesFile, report)
   let image: ProvinceImage | undefined
   const imageBytes = files[MAP_FILES.image]
   if (imageBytes === undefined) report(MAP_FILES.image, '(file)', 'missing')
@@ -573,6 +575,7 @@ export function loadContent(
                   .map((n) => list[n - 1]!.id),
                 waters: [...new Set(touched.map((n) => list[waters.get(n)! - 1]!.id))],
                 seaZones: touched.map((n) => list[n - 1]!.id),
+                luxury: p.luxury ?? null,
               },
             ]
           })
@@ -648,6 +651,7 @@ export function loadContent(
       ...dynastyTextKeys(traitsFile, dynastyFile, dynastiesFile),
       ...diplomacyTextKeys(),
       ...tradeTextKeys(),
+      ...luxuryTextKeys(luxuriesFile),
       ...militaryTextKeys(unitsFile, rostersFile),
       ...researchTextKeys(researchFile),
       ...heritageTextKeys(heritageFile),
@@ -662,7 +666,7 @@ export function loadContent(
   if (problems.length > 0 || !pack || !calendar || !speeds || !countries || !provinces) {
     return { ok: false, problems }
   }
-  if (!scenario || !topics || !terrain || !regions || !image || !shapes) {
+  if (!scenario || !topics || !terrain || !regions || !luxuriesFile || !image || !shapes) {
     return { ok: false, problems }
   }
   if (!economyFile || !buildingRules || !governmentFile || !advisorsFile || !landRules) {
@@ -712,6 +716,7 @@ export function loadContent(
       terrain: p.terrain,
       features: shore ? [...p.features, 'shore'] : p.features,
       region: p.region,
+      luxury: p.luxury ?? null,
       owner: Object.hasOwn(scenario.owners, p.id) ? scenario.owners[p.id]! : null,
       pieces: traced.pieces,
       neighbors: traced.neighbors,
@@ -757,6 +762,7 @@ export function loadContent(
         dynasty: toDynastyRules(dynastyFile, traitsFile, countries),
         diplomacy: toDiplomacyRules(diplomacyFile),
         trade: toTradeRules(tradeFile),
+        luxuries: toLuxuryRules(luxuriesFile),
         military: toMilitaryRules(
           { units: unitsFile, rosters: rostersFile, military: militaryFile },
           countries,
@@ -799,6 +805,11 @@ export function loadContent(
         terrains: terrain.terrains.map(({ id, color }) => ({ id, color })),
         regions: regions.regions.map((r) => ({ id: r.id, name: text.t(`region.${r.id}.name`) })),
         features: terrain.features.map((f) => f.id),
+        luxuries: luxuriesFile.kinds.map((k) => ({
+          id: k.id,
+          name: text.t(`luxury.${k.id}.name`),
+          color: k.color,
+        })),
         borders: shapes.traced.borders,
         grid: shapes.labels,
       },
@@ -835,6 +846,7 @@ export function contentInLanguage(content: GameContent, language: string): GameC
       provinces: map.provinces.map((p) => ({ ...p, name: t(`province.${p.key}.name`) })),
       countries: map.countries.map((c) => ({ ...c, name: t(`country.${c.id}.name`) })),
       regions: map.regions.map((r) => ({ ...r, name: t(`region.${r.id}.name`) })),
+      luxuries: map.luxuries.map((l) => ({ ...l, name: t(`luxury.${l.id}.name`) })),
     },
     wiki: {
       ...wiki,

@@ -61,11 +61,21 @@ export function testImage(
   return encode({ width, height, data, channels: 3, depth: 8 })
 }
 
-export const TEST_PROVINCES = {
+interface TestProvince {
+  id: string
+  color: string
+  kind: string
+  terrain: string
+  features: string[]
+  region: string | null
+  luxury?: string
+}
+
+export const TEST_PROVINCES: { provinces: TestProvince[] } = {
   provinces: [
     {
       id: 'a',
-      color: TEST_COLORS.a as string,
+      color: TEST_COLORS.a,
       kind: 'land',
       terrain: 'plains',
       features: ['river'],
@@ -73,36 +83,45 @@ export const TEST_PROVINCES = {
     },
     {
       id: 'b',
-      color: TEST_COLORS.b as string,
+      color: TEST_COLORS.b,
       kind: 'land',
       terrain: 'hills',
-      features: [] as string[],
+      features: [],
       region: 'west',
     },
     {
       id: 'c',
-      color: TEST_COLORS.c as string,
+      color: TEST_COLORS.c,
       kind: 'land',
       terrain: 'forest',
-      features: [] as string[],
+      features: [],
       region: 'east',
     },
     {
       id: 's',
-      color: TEST_COLORS.s as string,
+      color: TEST_COLORS.s,
       kind: 'sea',
       terrain: 'sea',
-      features: [] as string[],
-      region: null as string | null,
+      features: [],
+      region: null,
     },
     {
       id: 'l',
-      color: TEST_COLORS.l as string,
+      color: TEST_COLORS.l,
       kind: 'sea',
       terrain: 'sea',
-      features: [] as string[],
-      region: null as string | null,
+      features: [],
+      region: null,
     },
+  ],
+}
+
+/** Two kinds of luxury, and no province with one unless a test gives it. */
+export const TEST_LUXURIES = {
+  guildPerDay: 15,
+  kinds: [
+    { id: 'spices', color: '#c06020' },
+    { id: 'furs', color: '#705040' },
   ],
 }
 
@@ -486,7 +505,8 @@ export const TEST_TRADE = {
     luxuriesGlut: 2,
   },
   reserveMonthsOfTax: 1,
-  luxuries: { foreignWeight: 1.5, variety: { stability: 1, taxPercent: 1 } },
+  luxuries: { rareWeight: 1.5, rarePricePercent: 50, variety: { stability: 1, taxPercent: 1 } },
+  large: { provinces: 25, percent: 25, friendlyFrom: 60 },
   domestic: { taxPercent: 5, merchantGoldPerMonth: 15 },
 }
 
@@ -999,6 +1019,9 @@ const ENGLISH = [
   '    basics: Basics',
   'heritage:',
   '  exiles: { name: Exiles, description: They came from afar. }',
+  'luxury:',
+  '  spices: { name: Spices }',
+  '  furs: { name: Furs }',
   '',
 ].join('\n')
 
@@ -1326,6 +1349,9 @@ export const TEST_AI = {
     swapPercent: 150,
     goodsSurplusYears: 3,
     goodsFloor: 1000,
+    shipMonths: 24,
+    shipsAtOnce: 2,
+    luxuryBudgetPercent: 25,
   },
   navy: { readyPercent: 50, splitFrom: 6 },
   choices: {
@@ -1385,6 +1411,7 @@ export function testPack(
     'common/diplomacy.json': json(TEST_DIPLOMACY),
     'scenarios/149/relations.json': json(TEST_RELATIONS),
     'common/trade.json': json(TEST_TRADE),
+    'common/luxuries.json': json(TEST_LUXURIES),
     'common/units.json': json(TEST_UNITS),
     'common/rosters.json': json(TEST_ROSTERS),
     'common/military.json': json(TEST_MILITARY),

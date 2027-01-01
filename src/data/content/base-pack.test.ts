@@ -69,7 +69,14 @@ import { projectValue } from '../../sim/ai-economy'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { applyEffects } from '../../sim/event-effects'
 import { NO_TARGETS } from '../../sim/decisions'
-import { baseCapacity, monthlyCapacity, type Route } from '../../sim/trade'
+import { tradeDay } from '../../sim/trade-day'
+import {
+  baseCapacity,
+  landingPorts,
+  monthlyCapacity,
+  routeBlock,
+  type Route,
+} from '../../sim/trade'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
 import { researchPanelView } from '../../ui/research-view'
@@ -124,6 +131,59 @@ test("the base pack's goals: the six playable factions have one, and no other fa
     muberk: { stars: 1, conditions: [{ kind: 'ownsRegion', region: 'midland' }] },
     kush: { stars: 3, conditions: [{ kind: 'tookDecision', decision: 'claim_kush_throne' }] },
   })
+})
+
+/** The luxury provinces by their owner at the start (Phase 20b's spec), `none` for unowned land. */
+const LUXURY_SITES: Record<string, Record<string, string>> = {
+  mercia: { mercia: 'wool', wrenford: 'fine_woods', eye_of_duchess: 'whale_meat' },
+  tavrakand: { tavrakand: 'spices', ratnagar: 'dyes' },
+  himesh: { himeshpur: 'dyes', vanagiri: 'exotic_animals' },
+  shvetapur: { kamalvan: 'dyes' },
+  ambaral: { ambaral: 'dyes' },
+  kanthira: { kanthira: 'spices' },
+  madhyavar: { madhyavar: 'dyes', gandharvi: 'exotic_animals' },
+  rajavanti: { rajavanti: 'exotic_animals', swarnadi: 'spices' },
+  devakshi: { devakshi: 'spices', manikdhar: 'dyes' },
+  paschimar: { paschimar: 'spices', gajavan: 'exotic_animals' },
+  gorvana: { gorvana: 'dyes', simhakund: 'exotic_animals' },
+  dakshavan: { dakshavan: 'spices', bhavaghat: 'exotic_animals' },
+  taluvar: { taluvar: 'exotic_animals', nandavar: 'spices' },
+  aidmir: { aidmir: 'silk', jinvalis: 'tea', kerameia: 'ceramics' },
+  leon: { torrealta: 'silver', villa_ventura: 'coffee', santa_rosalba: 'chocolate' },
+  muberk: { bolganiye: 'glassware', altinsel: 'wine', kumhisar: 'date_palm' },
+  seirone: { koskenmaa: 'jewelry', rautala: 'clockworks', sniegowo: 'furs' },
+  dagoria: { udrak: 'furs', burgal: 'wool' },
+  ipiron: { ipiron: 'furs', lomsala: 'whale_meat' },
+  sarga: { norvala: 'whale_meat' },
+  eccitia: { brennoc: 'wool', durnovac: 'whale_meat' },
+  archipelago_natives: { kaivoro: 'exotic_animals', teverai: 'dyes' },
+  none: { zelkoa: 'chocolate', malatze: 'exotic_animals', saruki: 'coffee', wekkara: 'spices' },
+}
+
+test("the luxury provinces are the spec's 49", () => {
+  const { rules, map } = content()
+  const sites: Record<string, Record<string, string>> = {}
+  for (const p of rules.provinces) {
+    if (p.luxury === null) continue
+    const owner = rules.start.owners[p.key] ?? 'none'
+    sites[owner] = { ...sites[owner], [p.key]: p.luxury }
+  }
+  expect(sites).toEqual(LUXURY_SITES)
+  expect(Object.values(sites).flatMap((s) => Object.keys(s))).toHaveLength(49)
+  // The map has them too, for its map mode.
+  expect(map.provinces.filter((p) => p.luxury !== null)).toHaveLength(49)
+})
+
+test("there are 18 kinds of luxury, each with a name and a color, and a guild makes 15 of its province's", () => {
+  const { rules, map } = content()
+  expect(rules.luxuries.guildPerDay).toBe(fixed(15))
+  expect(rules.luxuries.kinds).toHaveLength(18)
+  expect(map.luxuries.map((l) => l.id)).toEqual(rules.luxuries.kinds)
+  expect(map.luxuries.find((l) => l.id === 'fine_woods')!.name).toBe('Fine woods')
+  expect(new Set(map.luxuries.map((l) => l.color)).size).toBe(18)
+  // Every kind has a home.
+  const homes = new Set(rules.provinces.map((p) => p.luxury))
+  expect(rules.luxuries.kinds.filter((k) => !homes.has(k))).toEqual([])
 })
 
 test('the record counts plague and pirate landings, and no other event', () => {
@@ -1324,7 +1384,9 @@ test('trade has the spec values', () => {
   expect(trade.acceptBelow).toBe(30)
   expect(trade.reserveMonthsOfTax).toBe(3)
   expect(trade.food).toEqual({ spareAboveDays: 60, wantedUpToDays: 90, reserveMonthsOfTax: 1 })
-  expect(trade.luxuries.foreignWeight).toBe(fixed(1.5))
+  expect(trade.luxuries.rareWeight).toBe(fixed(1.5))
+  expect(trade.luxuries.rarePrice).toBe(percent(50))
+  expect(trade.large).toEqual({ provinces: 25, change: percent(25), friendlyFrom: 60 })
   expect(trade.domestic).toEqual({ tax: percent(5), merchantGoldPerMonth: fixed(15) })
   const guild = buildings.find((b) => b.id === 'merchant_guild')!
   expect(guild.where.capital).toBe(true)
@@ -1336,6 +1398,31 @@ test('trade has the spec values', () => {
   expect(port.effects.merchants).toBe(1)
   expect(port.effects.port).toBe(true)
   expect(port.cost).toEqual({ gold: fixed(80), goods: fixed(40), days: 150 })
+})
+
+test('at the start Mercia can trade with 15 countries', () => {
+  const { rules } = content()
+  const s = newGame(rules, 1, 'mercia')
+  const open = rules.countries.filter(
+    (c) => c !== 'mercia' && routeBlock(s, rules, 'mercia', c) === null,
+  )
+  const byLanding = open.filter((c) => landingPorts(s, rules, 'mercia', c).length > 0)
+  expect(open).toHaveLength(15)
+  expect(byLanding.sort()).toEqual([
+    'black_forest',
+    'himesh',
+    'madhyavar',
+    'shvetapur',
+    'steppe',
+    'tavrakand',
+  ])
+})
+
+test('Aidmir, Muberk and Leon start large, and nobody else', () => {
+  const { rules } = content()
+  const s = tradeDay(newGame(rules, 1, 'mercia'), rules)
+  const large = rules.countries.filter((id) => s.countries[id]!.largeFriends !== null)
+  expect(large.sort()).toEqual(['aidmir', 'leon', 'muberk'])
 })
 
 test('the chief of commerce is the fifth advisor type', () => {
@@ -3828,26 +3915,29 @@ const LUXURY_DEMAND_AT_START = 418_934_565
  * Phase 17c's populations; the largest move from before Phase 17b's needs is Mercia's, −1.0. Re-measured in Phase
  * 18h: guilds turn mined minerals into luxuries from the first day, which raises the countries that start with
  * both by up to 4.4 points (Mercia 55.6 → 60; Kanthira +2.6, Shvetapur +1.7, Leon +1.0, Muberk, Ambaral +0.9,
- * Aidmir +0.7).
+ * Aidmir +0.7). Re-measured in Phase 20b (the developer's call): a first guild on a province's own luxury makes 15 a
+ * day instead of 5, which raises the small kingdoms that start with one by up to 6 points (Madhyavar +6.0, Himesh
+ * +5.9, Paschimar +5.6, Ambaral, Dakshavan +4.7, Taluvar +4.3, Gorvana +4.0, Rajavanti +3.7, Tavrakand +3.2; the
+ * rest under 2).
  */
 const STABILITY_TARGET_AT_START: Record<string, number> = {
   seirone: 55_000_000,
-  aidmir: 41_412_050,
+  aidmir: 42_824_090,
   leon: 57_027_610,
   mercia: 60_000_000,
-  muberk: 61_837_790,
-  tavrakand: 48_756_590,
-  himesh: 67_136_220,
+  muberk: 63_675_580,
+  tavrakand: 52_000_000,
+  himesh: 73_000_000,
   shvetapur: 70_853_960,
-  ambaral: 69_256_190,
-  kanthira: 57_912_810,
-  madhyavar: 65_036_990,
-  rajavanti: 56_271_670,
-  devakshi: 66_160_330,
-  paschimar: 56_365_310,
-  gorvana: 57_007_730,
-  dakshavan: 55_321_970,
-  taluvar: 54_738_050,
+  ambaral: 74_000_000,
+  kanthira: 59_000_000,
+  madhyavar: 71_000_000,
+  rajavanti: 60_000_000,
+  devakshi: 68_000_000,
+  paschimar: 62_000_000,
+  gorvana: 61_000_000,
+  dakshavan: 60_000_000,
+  taluvar: 59_000_000,
 }
 
 test("the base pack's needs are the spec's rows scaled ×0.7 and ×6.3", () => {

@@ -3,7 +3,6 @@ import {
   advisorMove,
   buildMove,
   economyOutlook,
-  expensesOf,
   projectValue,
   settingMoves,
   wantedTaxLevel,
@@ -17,7 +16,7 @@ import {
   type BuildCommand,
   type Command,
 } from './commands'
-import { emptyLedger, fullyStaffed } from './economy-state'
+import { emptyLedger, expensesOf, fullyStaffed } from './economy-state'
 import { aiDay } from './ai'
 import { fromDayNumber } from './calendar'
 import { fixed, mul, ONE, percent, ratio } from './fixed'
@@ -40,6 +39,7 @@ import {
   withEast,
   withProvince,
   withInfirmary,
+  withLuxuriesToday,
   withMarket,
   withNeeds,
   withRules,
@@ -803,4 +803,100 @@ test('a country short of ore researches commerce', () => {
   }
   expect(picked(5, 5)).not.toContain('contracts')
   expect(picked(5, 6)).toContain('contracts')
+})
+
+test('a guild on a luxury province is worth three plain ones', () => {
+  // Guilds that make nothing more of minerals: 5 a day, or 15 of the province's own.
+  const of = (luxury: string | null) =>
+    withRules((r) => {
+      r.provinces.find((p) => p.key === 'a')!.luxury = luxury
+      r.buildings = r.buildings.map((b) =>
+        b.id === 'artisan_guild' ? { ...b, effects: { ...b.effects, guild: null } } : b,
+      )
+    })
+  const guild: BuildCommand = { type: 'build', province: 'a', building: 'artisan_guild' }
+  /** What its luxuries are worth: with its people wanting all of them, over none. */
+  const luxuries = (r: typeof rules) => {
+    const s = newGame(r, 1, 'north', { ai: true })
+    const at = (got: number) =>
+      projectValue(luxuriesLastMonth(s, 'north', 40, got), r, 'north', guild)
+    return at(0) - at(40)
+  }
+  expect(luxuries(of('spices'))).toBe(3 * luxuries(of(null)))
+  expect(luxuries(of('spices'))).toBe(30 * mul(fixed(15), rules.trade.values.luxuries))
+})
+
+/** South, with a merchant guild's two merchants, its people wanting and getting these luxuries a day last month. */
+const sellingLuxuries = (got: number, eastWants: number, buildings = ['merchant_guild']) => {
+  const s = luxuriesLastMonth(oreless(0, buildings), 'south', 20, got)
+  return withLuxuriesToday(withLuxuriesToday(s, 'north', {}), 'east', { wanted: eastWants })
+}
+
+test('luxuries past its own want count up to what its merchants can carry', () => {
+  // 10 a day each, two merchants.
+  expect(outlookOf(sellingLuxuries(20, 50)).luxuriesRoom).toBe(fixed(20))
+  // 4 a day over already: 16 more.
+  expect(outlookOf(sellingLuxuries(24, 50)).luxuriesRoom).toBe(fixed(16))
+  expect(outlookOf(sellingLuxuries(50, 50)).luxuriesRoom).toBe(0)
+  // Short of them itself, the larger of the two.
+  expect(outlookOf(sellingLuxuries(17, 50)).luxuriesRoom).toBe(fixed(20))
+})
+
+test('luxuries to sell count no more than what partners in reach want', () => {
+  expect(outlookOf(sellingLuxuries(20, 12)).luxuriesRoom).toBe(fixed(12))
+  // What it sells already is part of that market.
+  const s = sellingLuxuries(24, 12)
+  const south = s.countries.south!
+  const today = { ...south.luxuriesToday, sold: fixed(4) }
+  const sold = { ...s, countries: { ...s.countries, south: { ...south, luxuriesToday: today } } }
+  expect(outlookOf(sold).luxuriesRoom).toBe(fixed(12))
+})
+
+test('merchants busy with another good carry no luxuries; those on domestic or luxury routes could', () => {
+  const s = sellingLuxuries(20, 50)
+  const route = {
+    id: 'route-1',
+    owner: 'south',
+    merchants: 1,
+    relationship: 0,
+    stopped: false,
+    since: s.day,
+    month: { moved: 0, gold: 0, tariff: 0 },
+    lastMonth: null,
+    limit: null,
+  }
+  const room = (more: object) =>
+    outlookOf({
+      ...s,
+      trade: { ...s.trade, routes: [{ ...route, ...more } as (typeof s.trade.routes)[number]] },
+    }).luxuriesRoom
+  const abroad = { kind: 'international', partner: 'east' }
+  expect(room({ ...abroad, good: 'minerals', direction: 'buy' })).toBe(fixed(10))
+  expect(room({ ...abroad, good: 'luxuries', direction: 'buy' })).toBe(fixed(10))
+  expect(room({ ...abroad, good: 'luxuries', direction: 'sell' })).toBe(fixed(20))
+  expect(room({ kind: 'domestic', province: 'c' })).toBe(fixed(20))
+})
+
+test('a guild on its way takes its share of the room', () => {
+  const s = sellingLuxuries(20, 50)
+  const building = (id: string) =>
+    outlookOf({
+      ...s,
+      provinces: {
+        ...s.provinces,
+        c: { ...s.provinces.c!, construction: { kind: 'building', building: id, progress: 0 } },
+      },
+    } as GameState).luxuriesRoom!
+  expect(building('merchant_guild')).toBe(fixed(20))
+  const left = building('artisan_guild')
+  expect(left).toBeLessThan(fixed(20))
+  expect(left).toBeGreaterThanOrEqual(fixed(10))
+})
+
+test('with no merchant, or no partner that wants any, only its own lack counts', () => {
+  expect(outlookOf(sellingLuxuries(17, 50, [])).luxuriesRoom).toBe(fixed(3))
+  expect(outlookOf(sellingLuxuries(24, 50, [])).luxuriesRoom).toBe(0)
+  expect(outlookOf(sellingLuxuries(17, 0)).luxuriesRoom).toBe(fixed(3))
+  // Before a month has closed there is nothing to go by.
+  expect(outlookOf(oreless(0, ['merchant_guild'])).luxuriesRoom).toBeNull()
 })

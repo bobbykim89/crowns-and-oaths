@@ -18,6 +18,8 @@ export interface Province {
   features: readonly string[]
   /** A region ID for land provinces; null for sea zones and wasteland. */
   region: string | null
+  /** The luxury it has of its own, a kind's ID; null for most, and for sea zones and wasteland. */
+  luxury: string | null
   /** The owning country's ID; null for sea zones, wasteland and unowned land. */
   owner: string | null
   /** Its outline, in world units (image pixels): one piece per connected part, each with its holes. */
@@ -48,6 +50,14 @@ export interface Region {
   name: string
 }
 
+/** A kind of luxury a province may have of its own. */
+export interface LuxuryKind {
+  id: string
+  name: string
+  /** `#rrggbb`, its color in the luxuries map mode. */
+  color: string
+}
+
 export interface GameMap {
   width: number
   height: number
@@ -57,6 +67,7 @@ export interface GameMap {
   provinces: readonly Province[]
   terrains: readonly TerrainType[]
   regions: readonly Region[]
+  luxuries: readonly LuxuryKind[]
   /** Every feature ID, in file order. */
   features: readonly string[]
   /** Every border between provinces, and along the map's edge, each once. */

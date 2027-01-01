@@ -1,4 +1,5 @@
-import { equipmentInSurplus, priceOf, shortOfEquipment, shortOfFood } from './market'
+import { dealPrice } from './deals'
+import { equipmentInSurplus, shortOfEquipment, shortOfFood } from './market'
 import {
   mineralWorth,
   newRouteMemo,
@@ -15,6 +16,7 @@ import { equipmentUpkeepOf } from './equipment'
 import { fixed, mulWide, ONE, ratio, type Fixed } from './fixed'
 import { tariffShare } from './forecast'
 import type { GameRules, GameState } from './game'
+import { cargoOf, cargoOnOrder } from './navy'
 import { ownedBy } from './ownership'
 import { isActive, merchantsOf, monthlyCapacity, openingCost, routePath, type Route } from './trade'
 import { isTradeCommand, tradeRefusal } from './trade-commands'
@@ -123,7 +125,7 @@ function workshopGold(state: GameState, rules: GameRules, country: string): Kept
  * Where a merchant of `country` goes at its think: of every route abroad with a partner that isn't a rival, one
  * more merchant on a route it has, and a domestic route in each of its provinces, what is worth most. Ties go
  * abroad first, then by partner, then by good. With no merchant free, it closes the first route abroad that moved
- * nothing all last month. Else its domestic route worth least gives way to the best abroad, when that is
+ * nothing all last month, unless its ships are being built. Else its domestic route worth least gives way to the best abroad, when that is
  * worth at least `swap` times as much. While its equipment is short, it opens none with the gold for a workshop, but
  * to buy the ore its workshops wait for.
  */
@@ -145,9 +147,15 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
     return best === null ? [] : [best]
   }
   const mine = state.trade.routes.filter((r) => r.owner === country)
-  // A route abroad that moved nothing all last month frees its merchant for a better one.
+  // A route abroad that moved nothing all last month, or since, frees its merchant for a better one. One that waits
+  // for ships being built, or that came since it last ran, stays.
+  const ships = () => cargoOf(state, rules, country) + cargoOnOrder(state, rules, country) > 0
   const idle = mine.find(
-    (r) => r.kind === 'international' && r.lastMonth !== null && r.lastMonth.moved === 0,
+    (r) =>
+      r.kind === 'international' &&
+      r.lastMonth?.moved === 0 &&
+      r.month.moved === 0 &&
+      !(r.limit === 'cargo' && ships()),
   )
   if (idle) return [closeRoute(idle)]
   let least: { route: Route; worth: Fixed } | null = null
@@ -181,7 +189,7 @@ export function importStops(state: GameState, rules: GameRules, country: string)
       const partner = r.kind === 'international' ? r.partner : country
       const sea = routePath(state, rules, country, partner) === 'sea'
       const cost = mulWide(
-        priceOf(state, rules, partner, 'minerals'),
+        dealPrice(state, rules, partner, country, 'minerals', partner),
         ONE - tariffShare(state, rules, country, sea),
       )
       return worth < cost

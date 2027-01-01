@@ -994,6 +994,40 @@ kbd {
   pointer-events: none;
 }
 
+/* The Luxuries map mode's legend, at the lower left; a panel on that side pushes it right. */
+.luxury-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px 14px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: rgba(27, 29, 34, 0.92);
+  font-size: 13px;
+  list-style: none;
+  pointer-events: none;
+}
+
+.province-panel ~ .luxury-legend,
+.army-panel ~ .luxury-legend {
+  left: 325px;
+}
+
+.battle-panel ~ .luxury-legend {
+  left: 425px;
+}
+
+.luxury-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+}
+
 /* News from abroad: a stack of cards at the lower right, newest on top, dragged as one. */
 .news-cards {
   position: absolute;

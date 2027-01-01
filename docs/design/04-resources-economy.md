@@ -109,7 +109,7 @@ Built in Phase 5a (tuning values):
 ## Luxury goods
 
 - Limited domestic production. Seirone can make extra on its own. Most luxury goods come from foreign trade
-  routes, and **foreign luxuries count for more** because they are scarce.
+  routes, and **a kind the buyer doesn't make counts for more** because it is scarce there.
 - Meeting luxury demand gives a **stability bonus** and a **tax bonus**.
 - Each faction produces its own luxuries:
 
@@ -129,12 +129,28 @@ shows.
 Built in Phase 6a: last month's share of demand met adds up to +10 to stability's target and up to +10% to
 every province's tax (added to the buildings' tax bonus), scaled linearly below 100%.
 
-Built in Phase 8b: domestic luxuries count 1x toward demand, foreign luxuries 1.5x, and luxuries sold leave
-the seller's supply. Variety counts each **different foreign country** luxuries were bought from in the
-month (each faction's three kinds are one kind for now): +1 to the stability target and +1% to the tax
-bonus each, times the share met, outside the caps above. Every stock's tooltip has a trade line, gold has
+Built in Phase 8b: luxuries sold leave the seller's supply. Since Phase 20b only **rare** luxuries (a kind the buyer
+doesn't make) count 1.5x toward demand, not every foreign one, and variety counts each **rare kind** bought in the
+month, not each country bought from: +1 to the stability target and +1% to the tax bonus each, times the share met,
+outside the caps above (see [below](#luxuries-as-built-in-phase-20b)). Every stock's tooltip has a trade line, gold has
 routes opened, trade and tariffs, and luxuries bought and sold (see
 [Trade](09-trade.md#as-built-in-phase-8b)).
+
+### Luxuries as built in Phase 20b
+
+Built 2026-12-31 ([spec](../superpowers/specs/2026-12-31-phase-20b-luxuries-and-partners-design.md)). Luxuries come from
+the land (the developer's call), so conquest takes them.
+
+- **A province may have a luxury** (`luxury` in `map/provinces.json`): 49 provinces, 18 kinds. The first artisan guild
+  there makes **15** a day of the kind instead of its plain 5, before research, stability, staffing and its faction's
+  bonus. Any other guild, and the 5 more from minerals, make **plain** luxuries. With no working guild, none.
+- **Kingdoms without much ore have two or three;** those rich in ore one or none. White Mountain, the Black Forest and
+  the Steppe have none. Four are in unowned land, for a colony to find.
+- **Rare:** a kind the buyer makes none of. It counts **1.5** times toward its people's want (`luxuries.rareWeight`) and
+  costs **50%** more (`rarePricePercent`), both in `common/trade.json`. A seller's luxuries leave in the mix it makes, so
+  the share of a shipment that is rare is the share of what the seller makes that is rare to the buyer.
+- **Where it shows:** the province panel, the Luxuries map mode (F8) with its legend, the luxuries tooltip (own and plain
+  made, rare and others bought, the kinds counted for variety) and the Trade panel's forecast.
 
 ## Uneven resources
 
@@ -215,7 +231,7 @@ Built 2026-12-20, from [Update 1](20-update-1.md#needs-and-contentment).
   start the world's goods needs are 49% of the goods made (target 40-60%, every playable country making more
   than its people need) and its luxury demand is within 0.4% of before. Food is unchanged.
 - **Goods** needs are taken from the national goods stock each day after production and workshops, never below
-  0, on the goods line People's needs. **Luxuries** stay a daily flow (made − sold + 1.5 × bought) against the
+  0, on the goods line People's needs. **Luxuries** stay a daily flow (made − sold + bought, rare ones × 1.5 since 20b) against the
   classes' demand. When either falls short every class gets the same share, except that a market's province is
   served first, in proportion to its market's staffing.
 - **Moods** come from last month's record: in each province, unhappy = 1 − min(food met, goods met) for every
@@ -223,7 +239,7 @@ Built 2026-12-20, from [Update 1](20-update-1.md#needs-and-contentment).
   met is the country's. Before a month has closed, food and goods count as met and luxuries as none.
 - **Tax:** a province's happy classes add `contentment.happyTaxPercent` (10%) × the happy share × the luxury
   classes' share of its class tax. This replaces the luxury tax (+10% × share met); the variety bonus stays
-  (+1% a foreign country, × the share met).
+  (+1% a rare kind since 20b, × the share met).
 - **Market gold**, paid on the 1st from the month just closed as the gold line Markets: 20% × (goods its
   province's first claim consumed × 2.7 + luxuries × 0.025) (`market` in `common/economy.json`). A market in
   each playable capital at the start earns 16-24% of that province's tax. A luxury's market value × 20% stays

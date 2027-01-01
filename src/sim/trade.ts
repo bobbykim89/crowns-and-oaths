@@ -1,3 +1,4 @@
+import type { ProvinceRules } from './economy-rules'
 import { hasTreaty, relationOf, wholePoints } from './diplomacy'
 import { monthOfTax } from './event-effects'
 import { mul, mulWide, ONE, roundDiv, type Fixed } from './fixed'
@@ -165,18 +166,38 @@ function trustKey(state: GameState, rules: GameRules, from: string): string {
   return key
 }
 
-/**
- * Paths already found, by what a search reads: the map's owners and ports, and whom `from` trusts. Only the
- * latest map is kept, so a day's relations creeping by fractions search nothing again.
- */
-const PATHS = new WeakMap<GameRules, { map: string; paths: Map<string, Path> }>()
+/** The countries `from` is at war with, as text: worked out once a list of wars and country. */
+const WARS = new WeakMap<GameState['war']['wars'], Map<string, string>>()
 
-/** How `from` reaches `to`: by sea when both have a trading port on one body of water, else by land, else null. */
-export function routePath(state: GameState, rules: GameRules, from: string, to: string): Path {
+function warKey(state: GameState, rules: GameRules, from: string): string {
+  const { wars } = state.war
+  let byFrom = WARS.get(wars)
+  if (!byFrom) WARS.set(wars, (byFrom = new Map()))
+  let key = byFrom.get(from)
+  if (key === undefined) {
+    key = wars.length === 0 ? '' : rules.countries.filter((c) => atWar(state, from, c)).join(',')
+    byFrom.set(from, key)
+  }
+  return key
+}
+
+interface FoundPath {
+  path: Path
+  /** The ports it may land at to go on overland; none for a path straight there. */
+  landings: readonly string[]
+}
+
+/**
+ * Paths already found, by what a search reads: the map's owners and ports, whom `from` trusts and whom it fights.
+ * Only the latest map is kept, so a day's relations creeping by fractions search nothing again.
+ */
+const PATHS = new WeakMap<GameRules, { map: string; paths: Map<string, FoundPath> }>()
+
+function findPath(state: GameState, rules: GameRules, from: string, to: string): FoundPath {
   const map = mapKey(state, rules)
   let found = PATHS.get(rules)
   if (found?.map !== map) PATHS.set(rules, (found = { map, paths: new Map() }))
-  const key = `${from}>${to}|${trustKey(state, rules, from)}`
+  const key = `${from}>${to}|${trustKey(state, rules, from)}|${warKey(state, rules, from)}`
   let path = found.paths.get(key)
   if (path === undefined) {
     path = searchPath(state, rules, from, to)
@@ -185,35 +206,80 @@ export function routePath(state: GameState, rules: GameRules, from: string, to: 
   return path
 }
 
-function searchPath(state: GameState, rules: GameRules, from: string, to: string): Path {
+/**
+ * How `from` reaches `to`: by sea when both have a trading port on one body of water, else by land, else by sea to
+ * a friendly port and on overland (`landingPorts`), else null.
+ */
+export function routePath(state: GameState, rules: GameRules, from: string, to: string): Path {
+  return findPath(state, rules, from, to).path
+}
+
+/**
+ * The trading ports where `from`'s goods may land on their way to `to`, in map order: third countries', on `from`'s
+ * waters, from which land it may cross (trusted, and not at war with it) reaches `to`. None when it reaches `to`
+ * without them.
+ */
+export function landingPorts(
+  state: GameState,
+  rules: GameRules,
+  from: string,
+  to: string,
+): readonly string[] {
+  return findPath(state, rules, from, to).landings
+}
+
+function searchPath(state: GameState, rules: GameRules, from: string, to: string): FoundPath {
   // Port to port goes by sea, even when a land path exists.
   const ports = (country: string) =>
     ownedBy(state, rules, country).filter((p) => worksAs(state, rules, p.key, 'port'))
   const waters = new Set(ports(from).flatMap((p) => p.waters))
-  if (ports(to).some((p) => p.waters.some((w) => waters.has(w)))) return 'sea'
+  const onWaters = (p: ProvinceRules) => p.waters.some((w) => waters.has(w))
+  if (ports(to).some(onWaters)) return { path: 'sea', landings: [] }
   const byKey = new Map(rules.provinces.map((p) => [p.key, p]))
   const ownerAt = (key: string) => state.provinces[key]?.owner ?? null
-  const passable = (key: string) => {
-    if (!byKey.has(key)) return false
-    const owner = ownerAt(key)
-    return owner === null || owner === from || owner === to || trusted(state, rules, from, owner)
-  }
-  const seen = new Set<string>()
-  const queue: string[] = []
-  for (const p of ownedBy(state, rules, from)) {
-    seen.add(p.key)
-    queue.push(p.key)
-  }
-  while (queue.length > 0) {
-    const here = byKey.get(queue.shift()!)!
-    if (ownerAt(here.key) === to) return 'land'
-    for (const n of here.neighbors) {
-      if (seen.has(n) || !passable(n)) continue
-      seen.add(n)
-      queue.push(n)
+  /** Every province reached from `country`'s over land `crosses` lets it cross; `stop` ends it early. */
+  const spread = (
+    country: string,
+    crosses: (owner: string) => boolean,
+    stop: (owner: string | null) => boolean = () => false,
+  ): Set<string> | 'stopped' => {
+    const seen = new Set<string>()
+    const queue: string[] = []
+    for (const p of ownedBy(state, rules, country)) {
+      seen.add(p.key)
+      queue.push(p.key)
     }
+    // Read by index: `shift` would move the whole queue at every step.
+    for (let i = 0; i < queue.length; i++) {
+      const here = byKey.get(queue[i]!)!
+      if (stop(ownerAt(here.key))) return 'stopped'
+      for (const n of here.neighbors) {
+        if (seen.has(n) || !byKey.has(n)) continue
+        const owner = ownerAt(n)
+        if (owner !== null && owner !== from && owner !== to && !crosses(owner)) continue
+        seen.add(n)
+        queue.push(n)
+      }
+    }
+    return seen
   }
-  return null
+  const overland = spread(
+    from,
+    (owner) => trusted(state, rules, from, owner),
+    (owner) => owner === to,
+  )
+  if (overland === 'stopped') return { path: 'land', landings: [] }
+  // Outward from the partner's land, to every port that could send goods on to it.
+  if (waters.size === 0) return { path: null, landings: [] }
+  const reached = spread(
+    to,
+    (owner) => trusted(state, rules, from, owner) && !atWar(state, from, owner),
+  ) as Set<string>
+  const landings = rules.provinces
+    .filter((p) => reached.has(p.key) && onWaters(p) && worksAs(state, rules, p.key, 'port'))
+    .filter((p) => ![null, from, to].includes(ownerAt(p.key)))
+    .map((p) => p.key)
+  return { path: landings.length > 0 ? 'sea' : null, landings }
 }
 
 /** Why an international route between them can't run now, or null. Checked: embargo, refuses, noPath. */

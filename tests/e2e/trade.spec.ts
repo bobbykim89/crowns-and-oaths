@@ -50,6 +50,22 @@ test('the best deals fill in a new route, which opens at the price shown', async
   await expect(page.getByTestId(id)).toHaveCount(0)
 })
 
+test('a sea route to an inland kingdom says where its goods land', async () => {
+  // A kingdom of its own: the other tests play Seirone.
+  await app.close()
+  app = await launchApp()
+  page = await app.firstWindow()
+  await startNewGame(page, { province: 'mercia' })
+  await page.keyboard.press('t')
+  await page.getByTestId('trade-partner').selectOption('himesh')
+  await page.getByTestId('trade-good').selectOption('food')
+  await page.getByTestId('trade-direction-buy').click()
+  const landing = 'Lands at Paschimar, then overland'
+  await expect(page.getByTestId('trade-forecast')).toContainText(landing)
+  await page.getByTestId('trade-open').click()
+  await expect(page.getByTestId('trade-route-route-1')).toContainText(landing)
+})
+
 test('F3 shows the trade routes', async () => {
   const button = page.getByRole('button', { name: 'Trade routes' })
   await page.keyboard.press('F3')

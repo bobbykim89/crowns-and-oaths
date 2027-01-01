@@ -46,6 +46,7 @@ function twoRivalsRules(edit: (r: Mutable<GameRules>) => void = () => {}): GameR
       neighbors: ['c'],
       waters: [],
       seaZones: [],
+      luxury: null,
     })
     r.provinces.find((p) => p.key === 'c')!.neighbors.push('f')
     r.start.owners.f = 'east'

@@ -91,6 +91,10 @@ export function piratesLeaveDay(state: GameState): GameState {
   return { ...s, navy: { ...s.navy, pirates } }
 }
 
+/** The sea zones where a pirate fleet sails now. */
+export const pirateZones = (state: GameState): ReadonlySet<string> =>
+  new Set(Object.values(state.navy.fleets).flatMap((f) => (f.country === PIRATES ? [f.place] : [])))
+
 /**
  * The zones of every country's sea routes that move something, in map order, each once with the owners whose
  * routes cross it (in route order, each once).

@@ -12,6 +12,7 @@ import {
   treaty,
   withBuildings,
   withHarbour,
+  withLuxuriesToday,
   withMarket,
   withRules,
   withTreaty,
@@ -268,7 +269,7 @@ test('what a month makes and uses counts, not only the stock today', () => {
 test('before the first day, luxuries are worked out from the provinces', () => {
   const r = plain()
   const s = withBuildings(world(r), 'c', ['artisan_guild'])
-  const today = { made: 0, wanted: 0, sold: 0, bought: 0 }
+  const today = { made: 0, wanted: 0, sold: 0, bought: 0, worth: 0, kinds: {} }
   const fresh: GameState = {
     ...s,
     countries: Object.fromEntries(
@@ -327,4 +328,58 @@ test('a good that keeps is worth nothing to a country with no use for it', () =>
   const using = setStock(market(s, 'north', { minerals: [0, 1] }), 'north', 'minerals', fixed(500))
   const f = routeForecast(using, rules, 'north', buy('minerals'))!
   expect(f.ownWorth).toBe(mul(f.grown.units, using.countries.north!.prices!.minerals))
+})
+
+test("a luxuries route's forecast is what it then pays and moves", () => {
+  const roomy = plain((r) => {
+    r.trade.merchantGoldPerMonth = fixed(30_000)
+  })
+  const days = (s: GameState) =>
+    withLuxuriesToday(
+      withLuxuriesToday(s, 'north', { made: 100, kinds: { spices: 100 } }),
+      'south',
+      { wanted: 15 },
+    )
+  let s = days(world(roomy))
+  const f = routeForecast(s, roomy, 'north', sell('luxuries'))!
+  // Rare to south: ten a day fill its want of 15, at 1.5 times its price.
+  expect(f.price).toBe(mul(fixed(1.5), rules.trade.values.luxuries))
+  expect(f.first.units).toBe(fixed(300))
+  const opened = applyCommand(s, roomy, 'north', {
+    type: 'openRoute',
+    ...sell('luxuries'),
+  } as Command)
+  if (!opened.ok) throw new Error(opened.refusal.reason)
+  s = opened.state
+  for (let day = 0; day < 30; day++) s = tradeDay(days(s), roomy)
+  const { moved, gold, tariff } = s.trade.routes[0]!.month
+  expect(Math.abs(moved - f.first.units)).toBeLessThan(fixed(1))
+  expect(Math.abs(gold - f.first.gold)).toBeLessThan(fixed(0.1))
+  expect(Math.abs(tariff - f.first.tariff)).toBeLessThan(fixed(0.1))
+})
+
+test('rare luxuries bought are worth 1.5 times our own price, as far as we want them', () => {
+  const roomy = plain((r) => {
+    r.trade.merchantGoldPerMonth = fixed(30_000)
+  })
+  let s = withLuxuriesToday(world(roomy), 'north', { wanted: 15 })
+  s = withLuxuriesToday(s, 'south', { made: 100, kinds: { spices: 100 } })
+  const f = routeForecast(s, roomy, 'north', buy('luxuries'))!
+  // The 300 a month that meet our want do the work of 450.
+  expect(f.ownWorth).toBe(mul(fixed(450), rules.trade.values.luxuries))
+})
+
+test("the player's forecast still counts the player's own ships", () => {
+  const harbour = withHarbour()
+  let s = newGame(harbour, 1, 'north')
+  s = setStock(setStock(s, 'north', 'food', fixed(1_000_000)), 'east', 'food', 0)
+  s = { ...setStock(s, 'east', 'gold', fixed(100_000)), navy: { ...s.navy, merchant: {} } }
+  const offer = sell('food', 'east')
+  expect(routeForecast(s, harbour, 'north', offer)!.grown.units).toBe(0)
+  // With the ships it would need, the same route moves its all.
+  const needed = routeForecast(s, harbour, 'north', offer, undefined, 1, 'needed')!
+  const merchant = { north: { caravel: 3, carrack: 0, galleon: 0 } }
+  const shipped = { ...s, navy: { ...s.navy, merchant } }
+  expect(needed.grown.units).toBeGreaterThan(0)
+  expect(needed.grown).toEqual(routeForecast(shipped, harbour, 'north', offer)!.grown)
 })

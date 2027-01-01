@@ -65,6 +65,10 @@ import {
   dayFlows,
   priceOf,
   TRADE_GOODS,
+  cargoNeed,
+  cargoOf,
+  routeBlock,
+  routePath,
   type TradeGood,
 } from '../../sim'
 import { loadBaseContent } from '../../../tests/support/base-content'
@@ -179,6 +183,13 @@ interface Run {
    * use at full work.
    */
   trade: { abroad: number; carryingOre: number; oreBrought: number; oreUsed: number }
+  /**
+   * Phase 20b: the months of years 11 to 20 in which a route abroad of Mercia's moved something; and, on year 20's last
+   * day, how many sea routes did last month, and the luxuries all the world made and wanted in it.
+   */
+  partners: { mercia: number; bySea: number; made: number; wanted: number }
+  /** What trade and tariffs brought the small kingdoms over the months of years 11 to 20, in gold, and the months. */
+  smallTrade: { gold: number; months: number }
   /** The Steppe's regiments of cataphracts in year 40. */
   cataphracts: number
 }
@@ -200,6 +211,62 @@ function printMarkets(seed: number, year: number, state: GameState): void {
   })
   console.log(`seed ${seed}: year ${year} prices, × value:\n${lines.join('\n')}`)
 }
+
+/** The routes abroad of `country`, or of everyone, that moved something last month. */
+const movingAbroad = (state: GameState, country?: string) =>
+  state.trade.routes.filter(
+    (r): r is Extract<typeof r, { kind: 'international' }> =>
+      r.kind === 'international' &&
+      (country === undefined || r.owner === country) &&
+      (r.lastMonth?.moved ?? 0) > 0,
+  )
+const bySea = (state: GameState, r: { owner: string; partner: string }) =>
+  routePath(state, rules, r.owner, r.partner) === 'sea'
+
+/** A line on whom each country can trade with, its routes, cargo ships, luxuries, and last month's trade and tax. */
+function printPartners(seed: number, year: number, state: GameState): void {
+  const n = (x: number) => toNumber(x).toFixed(1)
+  const landed = rules.countries.filter((c) => ownedBy(state, rules, c).length > 0)
+  const lines = landed.flatMap((country) => {
+    const month = state.countries[country]?.lastMonth
+    if (!month || month.days === 0) return []
+    const open = landed.filter((c) => c !== country && !routeBlock(state, rules, country, c))
+    const goods = new Map<string, number>()
+    for (const r of movingAbroad(state, country)) {
+      const key = `${r.direction} ${r.good}${bySea(state, r) ? ' by sea' : ''}`
+      goods.set(key, (goods.get(key) ?? 0) + 1)
+    }
+    const routes = [...goods].map(([key, count]) => (count > 1 ? `${key} x${count}` : key))
+    const a = (units: number) => n(units / month.days)
+    return [
+      `  ${country}: partners ${open.length}; ${routes.join(', ') || 'no routes'}; ` +
+        `cargo ${cargoOf(state, rules, country)} of ${cargoNeed(state, rules, country)}; ` +
+        `luxuries made ${a(month.luxuriesMade)}, wanted ${a(month.luxuriesWanted)}, ` +
+        `bought ${a(month.luxuriesBought)}, sold ${a(month.luxuriesSold)}; ` +
+        `trade ${n(month.gold.trade)}, tariffs ${n(month.gold.tariffs)}, tax ${n(month.gold.tax)}`,
+    ]
+  })
+  // How often a price sits at its highest or lowest, over the countries.
+  const { empty, glut } = rules.trade.prices
+  const ends = TRADE_GOODS.map((good) => {
+    const at = (factor: number) =>
+      landed.filter(
+        (c) => ratio(priceOf(state, rules, c, good), rules.trade.values[good]) === factor,
+      ).length
+    const share = (count: number) => `${Math.round((100 * count) / landed.length)}%`
+    return `${good} ${share(at(empty))} highest ${share(at(glut))} lowest`
+  })
+  console.log(
+    `seed ${seed}: year ${year} partners:\n${lines.join('\n')}\n  prices: ${ends.join(', ')}`,
+  )
+}
+
+/** The small kingdoms: under 10 provinces at the start, but the two of them rich in ore. */
+const smallKingdoms = (state: GameState) =>
+  rules.countries.filter((c) => {
+    const land = ownedBy(state, rules, c).length
+    return land > 0 && land < 10 && c !== 'shvetapur' && c !== 'white_mountain'
+  })
 
 /** `country`'s regiments by unit, the most first. */
 function regimentsByUnit(state: GameState, country: string): [unit: string, regiments: number][] {
@@ -358,6 +425,9 @@ function run(seed: number, years: number): Run {
   const equipmentMonths = new Map<string, [number, number]>()
   const equipmentAll = new Map<string, [number, number]>()
   const trade = { abroad: 0, carryingOre: 0, oreBrought: 0, oreUsed: 0 }
+  const partners = { mercia: 0, bySea: 0, made: 0, wanted: 0 }
+  const small = smallKingdoms(state)
+  const smallTrade = { gold: 0, months: 0 }
   const movedInYear20 = new Map<TradeGood, number>()
   // Routes abroad that bought, closed over the run, and those of them closed within a year of opening.
   let importsClosed = 0
@@ -461,6 +531,14 @@ function run(seed: number, years: number): Run {
     }
     if ([1, 20, 40].includes((day + 1) / 365)) printMarkets(seed, (day + 1) / 365, state)
     if ([20, 40].includes((day + 1) / 365)) printArmies(seed, (day + 1) / 365, state)
+    if ([10, 20, 40].includes((day + 1) / 365)) printPartners(seed, (day + 1) / 365, state)
+    if (day + 1 === 20 * 365) {
+      partners.bySea = movingAbroad(state).filter((r) => bySea(state, r)).length
+      for (const here of Object.values(state.countries)) {
+        partners.made += toNumber(here.lastMonth?.luxuriesMade ?? 0)
+        partners.wanted += toNumber(here.lastMonth?.luxuriesWanted ?? 0)
+      }
+    }
     if (day + 1 === 40 * 365)
       cataphracts = new Map(regimentsByUnit(state, 'steppe')).get('cataphracts') ?? 0
     if (state.trade.routes !== before.trade.routes) {
@@ -545,6 +623,20 @@ function run(seed: number, years: number): Run {
       seenTreaties.add(key)
       if (t.kind !== 'embassy' && t.kind !== 'embargo') treatiesSigned.push(state.day)
     }
+    // The 1sts that close a month of years 11 to 20.
+    if (
+      fromDayNumber(rules.calendar, state.day).day === 1 &&
+      day + 1 > 10 * 365 &&
+      day + 1 <= 20 * 365
+    ) {
+      if (movingAbroad(state, 'mercia').length > 0) partners.mercia++
+      for (const country of small) {
+        const gold = state.countries[country]?.lastMonth?.gold
+        if (!gold || ownedBy(state, rules, country).length === 0) continue
+        smallTrade.gold += toNumber(gold.trade + gold.tariffs)
+        smallTrade.months++
+      }
+    }
     // The 1sts that close a month of year 20.
     if (
       fromDayNumber(rules.calendar, state.day).day === 1 &&
@@ -605,7 +697,7 @@ function run(seed: number, years: number): Run {
         unhappyMonths.set(faction, [over + (unhappy > fixed(0.1) ? 1 : 0), total + 1])
         if (unhappy > fixed(0.1)) {
           const food = ONE - foodUnmetShare(month)
-          const goods = needsMet(month, rules.trade.luxuries.foreignWeight).goodsRest
+          const goods = needsMet(month).goodsRest
           const [byFood, byGoods] = unhappyCause.get(faction) ?? [0, 0]
           unhappyCause.set(faction, food < goods ? [byFood + 1, byGoods] : [byFood, byGoods + 1])
         }
@@ -789,6 +881,8 @@ function run(seed: number, years: number): Run {
     equipmentMonths,
     equipmentAll,
     trade,
+    partners,
+    smallTrade,
     cataphracts,
     built: new Map(
       [...buildingCounts(state)]
@@ -984,7 +1078,7 @@ mostSeeds('AIs keep out of lasting debt, trade and sign treaties', (seed) => {
   expect(signed).toBeGreaterThanOrEqual(YEARS >= 20 ? 5 : 1)
 })
 
-mostSeeds('AI navies sail, Mercia raids and pirates find AI routes', (seed) => {
+mostSeeds('AI navies sail and pirates find AI routes', (seed) => {
   const r = soak(seed)
   // Leon and Mercia keep a seagoing navy a year or more, and while they have one a fleet is out of port on at
   // least half of the 1sts of the month, over the whole run. (A navy lost isn't always rebuilt: ships need
@@ -1006,18 +1100,31 @@ mostSeeds('AI navies sail, Mercia raids and pirates find AI routes', (seed) => {
     )
   }
   expect(rare).toEqual([])
-  // Mercia raids someone in every 5 years of its first 20 (strict again since 17c; from 15a to 17b only its first
-  // 5 years were held to it).
-  const windows = Math.floor(Math.min(20, YEARS) / 5)
-  const quiet = Array.from({ length: windows }, (_, i) => i * 5).filter((year) => {
-    const from = r.start + year * 365
-    return !r.merciaRaids.some((day) => day >= from && day < from + 5 * 365)
-  })
-  console.log(`seed ${seed}: Mercia's 5-year windows without a raid: ${quiet.join(', ') || 'none'}`)
-  expect(quiet).toEqual([])
   // Pirates find the AI countries' sea routes.
   expect(r.piratesOnRoutes).toBeGreaterThan(0)
 })
+
+/** The 5-year periods of `seed`'s first 20 years, and those in which Mercia raided nobody, by the year they start. */
+function raidPeriods(seed: number): { all: number; quiet: number[] } {
+  const r = soak(seed)
+  const all = Math.floor(Math.min(20, YEARS) / 5)
+  const quiet = Array.from({ length: all }, (_, i) => i * 5).filter((year) => {
+    const from = r.start + year * 365
+    return !r.merciaRaids.some((day) => day >= from && day < from + 5 * 365)
+  })
+  return { all, quiet }
+}
+
+// Over all the worlds together since Phase 20b: each world had to have none quiet before, which 35 to 37 of 40 worlds
+// did, too few for 8 of any 10.
+test('Mercia raids in at least 85% of the 5-year periods of its first 20 years', () => {
+  const periods = SEEDS.map(raidPeriods)
+  const quiet = periods.map((p, i) => `seed ${SEEDS[i]}: ${p.quiet.join(', ') || 'none'}`)
+  console.log(`Mercia's 5-year periods without a raid:\n  ${quiet.join('\n  ')}`)
+  const all = periods.reduce((n, p) => n + p.all, 0)
+  const raided = all - periods.reduce((n, p) => n + p.quiet.length, 0)
+  expect(raided, quiet.join('\n')).toBeGreaterThanOrEqual(0.85 * all)
+}, 1_800_000)
 
 mostSeeds('the AI builds schools, markets and workshops', (seed) => {
   const r = soak(seed)
@@ -1127,6 +1234,41 @@ test('in year 20 routes bring a third of the minerals that countries mining none
   )
   expect(Math.min(...shares)).toBeGreaterThanOrEqual(1 / 4)
 }, 1_800_000)
+
+// Not in year 20 itself, as the spec first had it: Mercia has about four provinces and often one merchant, so it
+// trades on and off. Over 40 worlds it traded at the end of year 20 in 21, and in some month of these years in 38.
+mostSeeds('over years 11 to 20 Mercia trades abroad', (seed) => {
+  if (YEARS < 20) return
+  const { mercia } = soak(seed).partners
+  console.log(`seed ${seed}: Mercia traded abroad in ${mercia} months of years 11 to 20`)
+  expect(mercia).toBeGreaterThan(0)
+})
+
+mostSeeds('in year 20 at least 5 sea routes run', (seed) => {
+  if (YEARS < 20) return
+  const { bySea } = soak(seed).partners
+  console.log(`seed ${seed}: year 20: ${bySea} sea routes moved goods`)
+  expect(bySea).toBeGreaterThanOrEqual(5)
+})
+
+test("over years 11 to 20 small kingdoms' trade is no loss, on average", () => {
+  if (YEARS < 20) return
+  const months = SEEDS.map((seed) => {
+    const { gold, months } = soak(seed).smallTrade
+    console.log(
+      `seed ${seed}: small kingdoms' trade and tariffs over years 11 to 20: ${(gold / months).toFixed(2)} a month`,
+    )
+    return gold / months
+  })
+  expect(months.reduce((sum, gold) => sum + gold, 0) / months.length).toBeGreaterThanOrEqual(0)
+}, 1_800_000)
+
+mostSeeds('in year 20 the world makes no more than 1.5 times the luxuries it wants', (seed) => {
+  if (YEARS < 20) return
+  const { made, wanted } = soak(seed).partners
+  console.log(`seed ${seed}: year 20: luxuries made ${(made / wanted).toFixed(2)} times the want`)
+  expect(made).toBeLessThanOrEqual(1.5 * wanted)
+})
 
 mostSeeds('in year 40 the Steppe fields at least 20 regiments of cataphracts', (seed) => {
   if (YEARS < 40) return

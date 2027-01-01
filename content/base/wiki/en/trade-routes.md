@@ -2,7 +2,7 @@
 title: Trade routes
 topic: trade
 order: 2
-keywords: route, routes, cargo, cargo ships, trade route, path, land, sea, port, open, opening cost, capacity, trade relationship, growth, stop, resume, close, blocked, domestic, map mode, edit, change good, forecast, best deals, accept imports
+keywords: route, routes, landing port, overland, cargo, cargo ships, trade route, path, land, sea, port, open, opening cost, capacity, trade relationship, growth, stop, resume, close, blocked, domestic, map mode, edit, change good, forecast, best deals, accept imports
 ---
 
 ## Opening a route
@@ -18,20 +18,24 @@ Other countries open routes to you too. **Accept imports** in the panel says whi
 
 ## The path
 
-A route abroad needs a way to its partner:
+A route abroad needs a way to its partner, looked for in this order:
 
 - **By sea:** a trading port in one of your provinces and one in theirs, on the same body of water. A route
   goes by sea whenever it can.
 - **By land:** through provinces you own, your partner owns, nobody owns, or a country whose relationship
   with you is 30 or more.
+- **By sea, then overland:** to a trading port in another country, then by land to your partner. That country and
+  every one the goods cross must have a relationship with you of 30 or more and not be at war with you. The route
+  lands at the port the fewest sea zones away, and its row names it: "Lands at Paschimar, then overland". The country
+  in the middle earns nothing. It is a sea route in every other way.
 
-With neither, **Open** is greyed with "No land or sea path". A route is **blocked** while it has no path,
+With none of these, **Open** is greyed with "No land or sea path". A route is **blocked** while it has no path,
 while its partner's relationship with you is below 30, or while an embargo stands between you: it moves
 nothing, as if stopped, until that changes. Its row says why.
 
 A sea route needs cargo ships from your [merchant fleet](wiki:merchant-fleet): its row says how many. With
 too few, every sea route moves less. It sails from your trading port through the sea zones between, by the
-fewest zones, to theirs, and the trade routes map mode draws it that way. [Pirates](wiki:pirates) prey on
+fewest zones, to theirs or to its landing port, and the trade routes map mode draws it that way. [Pirates](wiki:pirates) prey on
 those zones where your [naval dominance](wiki:naval-dominance) is weak; a [convoy](wiki:operations) guards a
 route.
 

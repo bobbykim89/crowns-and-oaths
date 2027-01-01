@@ -17,6 +17,7 @@ import {
   foodUnmetShare,
   ledgerChange,
   luxuriesShare,
+  ratio,
   mul,
   placementParams,
   isCapital,
@@ -70,6 +71,7 @@ import {
   CORE_MONTHS,
   CORE_YEARS,
   featureNameKey,
+  luxuryNameKey,
   RESOURCE_IDS,
   resourceNameKey,
   terrainNameKey,
@@ -344,29 +346,30 @@ export function topBarView(
 
   const luxuries = (): StatView => {
     const { luxuriesMade: made, luxuriesWanted: wanted, luxuriesBought: bought } = ledger
-    const { foreignWeight } = rules.trade.luxuries
     // Nothing wanted yet (no day has run): only luxuries actually made count as met. Otherwise the share
-    // stability and tax use, foreign luxuries counting `foreignWeight` times.
+    // stability and tax use, bought ones counting for what they are worth here.
     const share =
-      wanted === 0
-        ? made + bought > 0
-          ? 100
-          : 0
-        : toNumber(luxuriesShare(ledger, foreignWeight)) * 100
+      wanted === 0 ? (made + bought > 0 ? 100 : 0) : toNumber(luxuriesShare(ledger)) * 100
     const value = text.number(share, { decimals: 0 })
     const plain = (f: Fixed) => text.number(toNumber(f), { decimals: 1 })
-    const traded: TooltipRow[] = []
-    if (bought !== 0) {
-      traded.push({
-        label: t(UI_TEXT.econLuxuriesBought, {
-          weight: text.number(toNumber(foreignWeight), { decimals: 1 }),
-        }),
-        value: plain(bought),
-      })
-    }
-    if (ledger.luxuriesSold !== 0) {
-      traded.push({ label: t(UI_TEXT.econLuxuriesSold), value: plain(-ledger.luxuriesSold) })
-    }
+    // What those bought counted beyond a unit each tells how many of them were rare.
+    const { rareWeight } = rules.trade.luxuries
+    const rare =
+      rareWeight > ONE
+        ? Math.min(bought, ratio(ledger.luxuriesWorth - bought, rareWeight - ONE))
+        : 0
+    const own = ledger.luxuriesOwn
+    const weight = text.number(toNumber(rareWeight), { decimals: 1 })
+    const lines: [label: string, units: Fixed][] = [
+      [t(UI_TEXT.econLuxuriesOwn), own],
+      [t(UI_TEXT.econLuxuriesPlain), made - own],
+      [t(UI_TEXT.econLuxuriesRare, { weight }), rare],
+      [t(UI_TEXT.econLuxuriesOther), bought - rare],
+      [t(UI_TEXT.econLuxuriesSold), -ledger.luxuriesSold],
+    ]
+    // With none at all it still says we make none.
+    const shown = lines.filter(([, units], i) => units !== 0 || (made === 0 && i === 1))
+    const kinds = ledger.luxuryKinds.map((kind) => t(luxuryNameKey(kind)))
     return {
       id: 'luxuries',
       text: t(UI_TEXT.luxuries, { name: name('luxuries'), value }),
@@ -376,11 +379,13 @@ export function topBarView(
       breakdown: {
         title: t(period, { name: name('luxuries'), change: `${value}%` }),
         rows: [
-          { label: t(UI_TEXT.econLuxuriesMade), value: plain(made) },
-          ...traded,
+          ...shown.map(([label, units]) => ({ label, value: plain(units) })),
           { label: t(UI_TEXT.econNeeds), value: plain(wanted) },
         ],
-        notes: [],
+        notes:
+          kinds.length === 0
+            ? []
+            : [t(UI_TEXT.econLuxuriesVariety, { kinds: kinds.join(t(UI_TEXT.listSeparator)) })],
         article: ARTICLES.luxuries,
       },
     }
@@ -526,6 +531,11 @@ export interface ProvinceEconomyView {
   /** Its people's goods and luxuries met last month, whole percents (its market's first claim counted). */
   needs: { goods: number; luxuries: number }
   /**
+   * Its own luxury, "Luxury: Spices", and "Its guild makes 15.0 a day" or "A guild here would make 15 a day"; null
+   * for a province with none.
+   */
+  luxury: { text: string; guild: string } | null
+  /**
    * e.g. "Buildings · 3 of 5 slots", then each building's name and its staff: "7,500 / 10,000 jobs", or null
    * for a building with no jobs.
    */
@@ -621,6 +631,31 @@ export interface BuildOption {
 
 /** Days in a displayed month: the panel shows a day's output times this. */
 const MONTH_DAYS = 30
+
+/** `key`'s own luxury and what a guild makes of it a day; null for a province with none. */
+function luxuryView(
+  game: GameState,
+  rules: GameRules,
+  key: string,
+  { t, number }: Text,
+): ProvinceEconomyView['luxury'] {
+  const here = game.provinces[key]!
+  const kind = rules.provinces.find((p) => p.key === key)!.luxury
+  if (kind === null) return null
+  const guilds = rules.buildings.filter((b) => b.effects.luxuriesPerDay > 0).map((b) => b.id)
+  const works = here.buildings.some((id) => guilds.includes(id))
+  // Occupied or in revolt, it makes nothing for its owner.
+  const made = outsideEconomy(here) ? 0 : (provinceOutput(game, rules, key).ownLuxury?.made ?? 0)
+  const { guildPerDay } = rules.luxuries
+  return {
+    text: t(UI_TEXT.provinceLuxury, { name: t(luxuryNameKey(kind)) }),
+    guild: works
+      ? t(UI_TEXT.provinceLuxuryGuild, { amount: number(toNumber(made), { decimals: 1 }) })
+      : t(UI_TEXT.provinceLuxuryNoGuild, {
+          amount: number(toNumber(guildPerDay), { decimals: 0 }),
+        }),
+  }
+}
 
 /** Null for sea zones and wasteland. `player` is the country whose provinces show Build and Raise. */
 export function provinceEconomyView(
@@ -976,6 +1011,7 @@ export function provinceEconomyView(
     stability: provinceStabilityView(game, rules, key, text),
     revolt: revoltText(game, rules, key, text),
     meters: provinceMeters(game, rules, key, player, text),
+    luxury: luxuryView(game, rules, key, text),
     core,
     occupied:
       here.occupier === null

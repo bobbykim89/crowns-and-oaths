@@ -164,6 +164,16 @@ export interface ProvinceRules {
   waters: readonly string[]
   /** The sea zones it touches, in map order. */
   seaZones: readonly string[]
+  /** The luxury it has of its own: a kind's ID, or null. Its first guild makes that kind. */
+  luxury: string | null
+}
+
+/** The luxuries a province may have of its own. */
+export interface LuxuryRules {
+  /** What the first guild in such a province makes a day of its kind, instead of a guild's plain luxuries. */
+  guildPerDay: Fixed
+  /** Every kind's ID, in file order. */
+  kinds: readonly string[]
 }
 
 /** The building slots a province has at an infrastructure level. */

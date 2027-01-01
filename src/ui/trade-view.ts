@@ -14,7 +14,7 @@ import {
   monthlyCapacity,
   mulWide,
   openingCost,
-  priceOf,
+  routePrice,
   ratio,
   routeNeed,
   seaRouteZones,
@@ -33,7 +33,7 @@ import { refusalText } from './event-view'
 import { researchNotes } from './research-view'
 import { factionNotes } from './faction-text'
 import { MERCHANT_COUNT, ROUTE_CARGO, routeFullKey, routeWhatKey, UI_TEXT } from './text-keys'
-import { dealRows, forecastLines, priceText, type DealRow } from './trade-deals'
+import { dealPriceText, dealRows, forecastLines, landingText, type DealRow } from './trade-deals'
 import type { DealFilter, RouteEdit, TradeDraft } from './ui-state'
 import { countryName as styledName } from './country-name'
 
@@ -59,7 +59,7 @@ export interface RouteRow {
   merchants: string
   /** "Trade relationship 34 → 41 gold a month" (the capacity at today's relationship and price). */
   relationship: string
-  /** The partner's price, which it trades at: "Price 0.36 (scarce)"; null for a domestic route. */
+  /** What a unit costs on it: "Price 0.36 (scarce)"; null for a domestic route. */
   price: string | null
   /** Last month's lines: "Luxuries +62, Gold -6, Tariff +1"; domestic: "Tax +5%"; '' before a month ends. */
   lastMonth: string
@@ -67,6 +67,8 @@ export interface RouteRow {
   note: string | null
   /** "Needs 3 cargo ships"; null for a route that isn't by sea or needs none. */
   cargo: string | null
+  /** "Lands at Paschimar, then overland"; null for a route that ends at a port or goes by land. */
+  landing: string | null
   /** Stop or resume, close, add and remove a merchant. */
   actions: readonly TradeAction[]
   /** What Edit starts the editor from: its good and direction; null for a domestic route. */
@@ -220,7 +222,7 @@ export function tradeView(
   const goldCapacity = (r: Route): Fixed => {
     const capacity = monthlyCapacity(game, rules, r)
     if (r.kind === 'domestic') return capacity
-    const price = priceOf(game, rules, r.partner, r.good)
+    const price = routePrice(game, rules, r)
     return mulWide(capacity, ratio(price, rules.trade.values[r.good]))
   }
 
@@ -239,11 +241,19 @@ export function tradeView(
         r.kind === 'domestic'
           ? null
           : t(UI_TEXT.tradeRoutePrice, {
-              price: priceText(rules, text, r.good, priceOf(game, rules, r.partner, r.good)),
+              price: dealPriceText(
+                game,
+                rules,
+                text,
+                r.partner,
+                r.good,
+                routePrice(game, rules, r),
+              ),
             }),
       lastMonth: lastMonth(r),
       note: note(r),
       cargo: routeCargo(r),
+      landing: r.kind === 'domestic' ? null : landingText(game, rules, player, text, r.partner),
       edit: r.kind === 'domestic' ? null : { good: r.good, direction: r.direction },
       editor: editor(r),
       actions: [
@@ -386,11 +396,15 @@ export function cargoText(
   })
 }
 
-/** A route's path at sea: the owner's port, the sea zones it sails in order, and the partner's port. */
+/**
+ * A route's path at sea: the owner's port, the sea zones it sails in order, and the port it lands at: the partner's, or
+ * another's from which it goes on `overland`.
+ */
 export interface SeaPath {
   from: string
   zones: readonly string[]
   to: string
+  overland: boolean
 }
 
 /** One of the map's trade lines: its partner, whether it runs, and its path at sea (null overland). */
@@ -427,7 +441,8 @@ export function tradeLines(
 }
 
 /**
- * The points a trade line runs through, from each place's centre: port, sea zones, port for a sea route;
+ * The points a trade line runs through, from each place's centre: port, sea zones, port for a sea route, and on to the
+ * partner's capital from a landing port;
  * capital to capital overland. Empty when a place has no centre.
  */
 export function tradeLinePoints(
@@ -436,9 +451,15 @@ export function tradeLinePoints(
   route: TradeLineRoute,
   centre: (key: string) => Point | null,
 ): Point[] {
+  const capital = (country: string) => game.countries[country]?.capital ?? null
   const keys = route.sea
-    ? [route.sea.from, ...route.sea.zones, route.sea.to]
-    : [game.countries[player]?.capital ?? null, game.countries[route.partner]?.capital ?? null]
+    ? [
+        route.sea.from,
+        ...route.sea.zones,
+        route.sea.to,
+        ...(route.sea.overland ? [capital(route.partner)] : []),
+      ]
+    : [capital(player), capital(route.partner)]
   const points: Point[] = []
   for (const key of keys) {
     const at = key === null ? null : centre(key)

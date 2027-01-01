@@ -17,8 +17,9 @@ import {
   sinkCargoDay,
   spawnPiratesDay,
 } from './pirates'
+import { operationZones } from './operations'
 import type { Route } from './trade'
-import { addFleet, setStock, withSeaLane, withWar } from './test-rules'
+import { addFleet, setStock, withLanding, withSeaLane, withWar } from './test-rules'
 
 const rules = withSeaLane()
 
@@ -192,6 +193,21 @@ test("pirate waters are the zones of every country's sea routes that move someth
     trade: { ...s.trade, routes: s.trade.routes.map((r) => ({ ...r, stopped: true })) },
   }
   expect(pirateWaters(stopped, rules)).toEqual([])
+})
+
+test('pirates and a convoy find a route that lands at a friendly port', () => {
+  const landing = withLanding()
+  let s = routed(landing)
+  expect(pirateWaters(s, landing)).toEqual([{ zone: 'north_sea', owners: ['north'] }])
+  s = addFleet(s, landing, 'fleet-9', 'north', 'north_sea', ['caravel'], 'e')
+  const guarded = applyCommand(s, landing, 'north', {
+    type: 'startConvoy',
+    fleet: 'fleet-9',
+    route: s.trade.routes[0]!.id,
+  })
+  if (!guarded.ok) throw new Error(guarded.refusal.reason)
+  const [convoy] = Object.values(guarded.state.navy.operations)
+  expect(operationZones(guarded.state, landing, convoy!)).toEqual(['north_sea'])
 })
 
 test('pirates roll only on the 1st', () => {

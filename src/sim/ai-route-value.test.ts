@@ -1,15 +1,19 @@
 import { expect, test } from 'vitest'
-import { bestRouteValues, mineralWorth, routeValue } from './ai-route-value'
+import { bestRouteValues, mineralWorth, routeValue, shipsMonthly } from './ai-route-value'
 import { fixed, mul, mulWide, percent, ratio } from './fixed'
-import { routeForecast, type RouteOffer } from './forecast'
+import { newRoute, routeForecast, type RouteOffer } from './forecast'
 import { newGame, type GameRules, type GameState } from './game'
 import { priceOf, stockLevels } from './market'
 import { ownedBy } from './ownership'
+import { addPirateFleet } from './pirates'
+import { seaRouteZones } from './sea-paths'
 import { provinceOutput } from './province-output'
 import {
   setStock,
   withBuildings,
   withEast,
+  withHarbour,
+  withLuxuriesToday,
   withMarket,
   withProvince,
   withWorkingBuildings,
@@ -165,7 +169,7 @@ test('a guild on bought ore is worth it at the base price, by its tariff', () =>
   s = withMarket(s, rules, 'south', { minerals: [0, 5] })
   const buy = offer('buy', 'minerals')
   // Its people lack luxuries: 5 minerals make 5, each worth what a mineral costs.
-  const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0 }
+  const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0, worth: 0, kinds: {} }
   s = {
     ...s,
     countries: { ...s.countries, south: { ...s.countries.south!, luxuriesToday: today } },
@@ -193,7 +197,10 @@ test("a guild's luxuries count at home only up to what its people lack, the rest
     ...g,
     countries: {
       ...g.countries,
-      [id]: { ...g.countries[id]!, luxuriesToday: { made, wanted, sold: 0, bought: 0 } },
+      [id]: {
+        ...g.countries[id]!,
+        luxuriesToday: { made, wanted, sold: 0, bought: 0, worth: 0, kinds: {} },
+      },
     },
   })
   for (const id of ['north', 'east']) s = people(s, id, 0, 0)
@@ -209,6 +216,15 @@ test("a guild's luxuries count at home only up to what its people lack, the rest
     { luxuries: 1.5 },
   )
   expect(mineralWorth(buyer, rules, 'south')).toBe((value + 4 * 1.5 * value) / 5)
+  // No more than North wants, nor than its own surplus made without ore leaves of that.
+  const wants = (units: number) =>
+    withMarket(people(one, 'north', 0, units), rules, 'north', {}, { luxuries: 1.5 })
+  expect(mineralWorth(wants(fixed(2)), rules, 'south')).toBe((value + 2 * 1.5 * value) / 5)
+  const over = people(wants(fixed(2)), 'south', own, own - fixed(1))
+  expect(mineralWorth(over, rules, 'south')).toBe((1 * 1.5 * value) / 5)
+  // Nor does a country with no merchant sell any.
+  const alone = withWorkingBuildings(buyer, rules, 'c', ['royal_palace', 'artisan_guild'])
+  expect(mineralWorth(alone, rules, 'south')).toBe(value / 5)
   // Ore already at work meets the whole want: without it they'd lack all five, so it is still worth buying.
   const met = people(s, 'south', own + fixed(5), own + fixed(5))
   expect(mineralWorth(met, rules, 'south')).toBe(value)
@@ -222,7 +238,7 @@ test("minerals beyond what the mines give the workshops are the guilds' to use",
   })
   let s = world(mining, ['workshop', 'artisan_guild', 'mine', 'mine'])
   s = withMarket(s, mining, 'south', { minerals: [10, 10] })
-  const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0 }
+  const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0, worth: 0, kinds: {} }
   s = {
     ...s,
     countries: { ...s.countries, south: { ...s.countries.south!, luxuriesToday: today } },
@@ -266,4 +282,148 @@ test('the best routes abroad come best first, with or without a merchant free', 
   expect(bestRouteValues(s, rules, 'south', 1)).toEqual(values.slice(0, 1))
   const without = withBuildings(s, 'c', ['royal_palace'])
   expect(bestRouteValues(without, rules, 'south', 3)).toEqual(values)
+})
+
+/** North, an AI with a shipyard at e and `caravels`, reaching hungry east by sea with food to spare. */
+function overseas(
+  caravels: number,
+  buildings = ['trading_port', 'shipyard'],
+  gold = 1000,
+  change: (s: GameState, r: GameRules) => GameState = (x) => x,
+) {
+  const r = withHarbour((x) => {
+    x.start.buildings.e = buildings
+    // Hungry enough for all a merchant carries.
+    x.start.population.f = 1_000_000
+  })
+  let s = newGame(r, 1, 'south', { ai: true })
+  s = setStock(setStock(s, 'north', 'food', fixed(1_000_000)), 'east', 'food', 0)
+  s = setStock(setStock(s, 'north', 'gold', fixed(gold)), 'north', 'goods', fixed(1000))
+  s = setStock(s, 'east', 'gold', fixed(1_000_000))
+  s = {
+    ...s,
+    navy: { ...s.navy, merchant: { north: { caravel: caravels, carrack: 0, galleon: 0 } } },
+  }
+  s = change(s, r)
+  const o = offer('sell', 'food')
+  const { grown } = routeForecast(s, r, 'north', o, undefined, 1, 'needed')!
+  const full = { ...newRoute(s, r, 'north', o), relationship: fixed(100) }
+  return {
+    whole: grown.gold + grown.tariff,
+    worth: routeValue(s, r, 'north', o),
+    ships: shipsMonthly(s, r, full),
+    // A caravel: 20 gold and 10 goods, over 24 months.
+    ship: (fixed(20) + 10 * r.trade.values.goods) / 24,
+  }
+}
+
+test('with a shipyard and no ships, a sea route is worth its trade less the ships', () => {
+  // 15 gold a merchant, 5 a ship: three.
+  const { whole, worth, ships, ship } = overseas(0)
+  expect(whole).toBeGreaterThan(0)
+  expect(ships).toBe(Math.floor(3 * ship))
+  expect(worth).toBe(whole - ships)
+})
+
+test('ships it already has to spare cost nothing', () => {
+  const some = overseas(2)
+  expect(some.ships).toBe(Math.floor(some.ship))
+  expect(some.worth).toBe(some.whole - some.ships)
+  const all = overseas(3)
+  expect(all.ships).toBe(0)
+  expect(all.worth).toBe(all.whole)
+})
+
+test('with no shipyard and no ships, or no gold to build one, a sea route is worth nothing', () => {
+  expect(overseas(0, ['trading_port']).worth).toBe(0)
+  expect(overseas(0, undefined, 25).worth).toBe(0)
+  // With no shipyard it judges by the ships it has.
+  const { whole, worth } = overseas(1, ['trading_port'])
+  expect(worth).toBeGreaterThan(0)
+  expect(worth).toBeLessThan(whole)
+})
+
+test('while its routes wait for ships, another sea route counts only on the ships it has', () => {
+  // A full route to the player already, needing three.
+  const busy = (s: GameState, r: GameRules): GameState => {
+    const o = { partner: 'east', good: 'goods', direction: 'sell' } as const
+    const route = { ...newRoute(s, r, 'north', o), relationship: fixed(100) }
+    return { ...s, trade: { ...s.trade, routes: [route] } }
+  }
+  expect(overseas(0, undefined, undefined, busy).worth).toBe(0)
+  const some = overseas(2, undefined, undefined, busy)
+  expect(some.worth).toBeGreaterThan(0)
+  expect(some.worth).toBeLessThan(some.whole - some.ships)
+  // With the ships that route needs, it can build this one's.
+  const met = overseas(3, undefined, undefined, busy)
+  expect(met.ships).toBe(Math.floor(3 * met.ship))
+  expect(met.worth).toBe(met.whole - met.ships)
+})
+
+test('a new sea route through waters where pirates sail is worth nothing', () => {
+  const pirates = (s: GameState, r: GameRules) =>
+    addPirateFleet(s, r, seaRouteZones(s, r, 'north', 'east')!.zones[0]!, 2)
+  expect(overseas(3, undefined, undefined, pirates).worth).toBe(0)
+})
+
+test('food bought in a crisis through waters where pirates sail counts only on the ships it has', () => {
+  // North with no food left, east with plenty across the sea.
+  const crisis = (caravels: number, pirates: boolean) => {
+    const r = withHarbour((x) => {
+      x.start.buildings.e = ['trading_port', 'shipyard']
+    })
+    let s = newGame(r, 1, 'south', { ai: true })
+    s = setStock(setStock(s, 'north', 'food', 0), 'east', 'food', fixed(1_000_000))
+    s = setStock(setStock(s, 'north', 'gold', fixed(1000)), 'north', 'goods', fixed(1000))
+    const merchant = { north: { caravel: caravels, carrack: 0, galleon: 0 } }
+    s = { ...s, navy: { ...s.navy, merchant } }
+    if (pirates) s = addPirateFleet(s, r, seaRouteZones(s, r, 'north', 'east')!.zones[0]!, 2)
+    return routeValue(s, r, 'north', offer('buy', 'food'))
+  }
+  expect(crisis(0, false)).toBeGreaterThan(0)
+  // It orders no ships while pirates sail there, so with none of its own nothing would move.
+  expect(crisis(0, true)).toBe(0)
+  expect(crisis(3, true)).toBe(crisis(3, false))
+  expect(crisis(3, true)).toBeGreaterThan(0)
+})
+
+/** `rules` with a luxuries budget that never binds. */
+const spending = open((r) => {
+  r.ai = { ...r.ai, economy: { ...r.ai.economy, luxuryBudget: fixed(100) } }
+})
+const buying = offer('buy', 'luxuries')
+const buyingWorth = (s: GameState) => value(s, buying, spending)
+
+/** South lacking `lacks` luxuries a day beside an east that makes `made`, some of its own `kinds`. */
+function luxuryMarket(lacks: number, made: number, kinds = {}, east = 0.8, south = 1.2) {
+  let s = withLuxuriesToday(world(spending), 'south', { made: 5, wanted: 5 + lacks })
+  s = withLuxuriesToday(s, 'east', { made, kinds })
+  s = withMarket(s, spending, 'east', {}, { luxuries: east })
+  return withMarket(s, spending, 'south', {}, { luxuries: south })
+}
+
+test('buying luxuries is worth what its people lack, at its own price, less what they cost', () => {
+  const s = luxuryMarket(4, 100)
+  const { grown } = forecast(s, buying, spending)
+  // 4 a day, 30 days: 120 a month, at 1.2 of their value for 0.8 of it, and a tariff on that.
+  expect(grown.units).toBe(fixed(120))
+  const own = mulWide(fixed(120), priceOf(s, spending, 'south', 'luxuries'))
+  expect(buyingWorth(s)).toBe(own + grown.gold + grown.tariff)
+  expect(buyingWorth(s)).toBeGreaterThan(0)
+})
+
+test('a rare kind is worth half as much again', () => {
+  // Spices from east, which south doesn't make: at one price and half again dearer, 1.5 to its people.
+  const s = luxuryMarket(6, 100, { spices: 100 })
+  const { grown } = forecast(s, buying, spending)
+  // 4 of them fill a lack of 6.
+  expect(grown.units).toBe(fixed(120))
+  const own = mulWide(mulWide(fixed(120), priceOf(s, spending, 'south', 'luxuries')), fixed(1.5))
+  expect(buyingWorth(s)).toBe(own + grown.gold + grown.tariff)
+})
+
+test('it buys none when its people have all they want, or when they are dearer there than here', () => {
+  expect(buyingWorth(luxuryMarket(0, 100))).toBe(0)
+  expect(buyingWorth(luxuryMarket(4, 0))).toBe(0)
+  expect(buyingWorth(luxuryMarket(4, 100, {}, 1.6, 1.2))).toBe(0)
 })

@@ -106,7 +106,7 @@ export const countriesSchema = z.strictObject({
   ),
 })
 
-const color = z.string().regex(/^#[0-9a-f]{6}$/i, 'must be a color like #c0504d')
+export const color = z.string().regex(/^#[0-9a-f]{6}$/i, 'must be a color like #c0504d')
 
 /** Adds a "duplicate" issue for every entry whose id was already used. */
 export function uniqueIds(
@@ -142,6 +142,8 @@ export const provincesSchema = z.strictObject({
       features: z.array(textId),
       /** A region ID for land provinces; null for sea zones and wasteland. */
       region: textId.nullable(),
+      /** The luxury a land province has of its own: a kind from common/luxuries.json. */
+      luxury: textId.optional(),
     }),
   ),
 })

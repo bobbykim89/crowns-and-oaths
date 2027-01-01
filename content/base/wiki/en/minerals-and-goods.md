@@ -31,7 +31,8 @@ minerals: if there aren't enough for all of them, every workshop works at the sa
 
 ## Artisan guilds
 
-An artisan guild makes 5 [luxuries](wiki:luxuries) a day, and 5 more from 5 minerals a day. Guilds take their
+An artisan guild makes 5 [luxuries](wiki:luxuries) a day, and 5 more from 5 minerals a day. In a province with a
+luxury of its own, the first guild makes 15 instead of its own 5. Guilds take their
 minerals after the workshops: from what the workshops leave, every guild works at the same share, and with no
 minerals left a guild still makes its own 5. More than one guild may stand in a province. The minerals tooltip
 shows what the guilds used.

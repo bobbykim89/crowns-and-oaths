@@ -13,6 +13,8 @@ import {
   withBuildings,
   withEast,
   withHarbour,
+  withLanding,
+  withRelation,
   withResearchBonuses,
   withRules,
   withTreaty,
@@ -22,6 +24,7 @@ import {
 import {
   fitMerchants,
   isActive,
+  landingPorts,
   merchantsOf,
   editCost,
   baseCapacity,
@@ -92,6 +95,69 @@ test('two ports on one body of water go by sea even with a land path', () => {
   })
   expect(routePath(game(r), r, 'north', 'east')).toBe('sea')
   expect(routePath(withBuildings(game(r), 'f', []), r, 'north', 'east')).toBe('land')
+})
+
+// Overland from a friendly port (Phase 20b).
+
+test('goods land at a friendly port and go on overland', () => {
+  const r = withLanding()
+  const g = game(r)
+  expect(routePath(g, r, 'north', 'south')).toBe('sea')
+  expect(landingPorts(g, r, 'north', 'south')).toEqual(['f'])
+  expect(routeBlock(g, r, 'north', 'south')).toBeNull()
+  // The other way nothing sails: south has no port of its own.
+  expect(routePath(g, r, 'south', 'north')).toBeNull()
+  // Nor does north, without one.
+  expect(routePath(withBuildings(g, 'e', []), r, 'north', 'south')).toBeNull()
+  expect(routePath(withBuildings(g, 'f', []), r, 'north', 'south')).toBeNull()
+})
+
+test('a direct sea path comes first, then land, then a landing port', () => {
+  const direct = withLanding((r) => {
+    const c = r.provinces.find((p) => p.key === 'c')!
+    c.features = ['desert', 'shore']
+    c.waters = ['north_sea']
+    r.start.buildings.c = ['royal_palace', 'trading_port']
+  })
+  expect(routePath(game(direct), direct, 'north', 'south')).toBe('sea')
+  expect(landingPorts(game(direct), direct, 'north', 'south')).toEqual([])
+  const land = withLanding((r) => {
+    r.provinces.find((p) => p.key === 'a')!.neighbors = ['b', 'd']
+    r.provinces.find((p) => p.key === 'd')!.neighbors = ['a', 'c', 'f']
+  })
+  expect(routePath(game(land), land, 'north', 'south')).toBe('land')
+  expect(landingPorts(game(land), land, 'north', 'south')).toEqual([])
+})
+
+test('a landing port needs a relationship of 30 and no war', () => {
+  const r = withLanding()
+  const g = game(r)
+  const at = (points: number) => withRelation(g, 'north', 'east', points)
+  expect(routePath(at(30), r, 'north', 'south')).toBe('sea')
+  expect(routePath(at(29), r, 'north', 'south')).toBeNull()
+  expect(routeBlock(at(29), r, 'north', 'south')).toBe('noPath')
+  // A war shuts it the same day, whatever they think of each other, and peace opens it again.
+  const war = withWar(g, ['north'], ['east'])
+  expect(routePath(war, r, 'north', 'south')).toBeNull()
+  expect(landingPorts(war, r, 'north', 'south')).toEqual([])
+  expect(routePath(g, r, 'north', 'south')).toBe('sea')
+  // Another's war is none of ours.
+  expect(routePath(withWar(g, ['south'], ['east']), r, 'north', 'south')).toBe('sea')
+})
+
+test('the land beyond must be ours to cross', () => {
+  // West, whom north doesn't trust, holds d, between the port and south.
+  const shut = withLanding((r) => {
+    r.countries.push('west')
+    r.dynasty.realms.west = { government: 'empire', culture: 'test' }
+    r.start.dynasties.west = r.start.dynasties.east!
+    r.start.owners.d = 'west'
+  })
+  const g = game(shut)
+  expect(routePath(g, shut, 'north', 'south')).toBeNull()
+  const friends = withRelation(g, 'north', 'west', 40)
+  expect(routePath(friends, shut, 'north', 'south')).toBe('sea')
+  expect(routePath(withWar(friends, ['north'], ['west']), shut, 'north', 'south')).toBeNull()
 })
 
 test('opening a route pays a month of tax, never under 10 gold, and uses a merchant', () => {

@@ -70,17 +70,17 @@ const shareOf = (met: Fixed, wanted: Fixed, none: Fixed = ONE): Fixed =>
 
 /**
  * A month's needs met, from its ledger: goods and luxuries, each for the markets' first claims and for the
- * rest. Luxuries met are made − sold + `foreignWeight` × bought, the first claims served first. Goods nobody
+ * rest. Luxuries met are made − sold + what those bought count for, the first claims served first. Goods nobody
  * wanted count as met; luxuries nobody wanted as none, like no ledger at all (no month closed yet, or a
  * projection from a month with no day run): only people who want luxuries can be happy.
  */
-export function needsMet(ledger: Ledger | null, foreignWeight: Fixed): NeedsMet {
+export function needsMet(ledger: Ledger | null): NeedsMet {
   if (!ledger) return NO_RECORD
   // Read for every province every day from a record that changes once a month: worked out once per record.
   const known = MET.get(ledger)
-  if (known?.weight === foreignWeight) return known.met
-  const met = needsMetOf(ledger, foreignWeight)
-  MET.set(ledger, { weight: foreignWeight, met })
+  if (known) return known
+  const met = needsMetOf(ledger)
+  MET.set(ledger, met)
   return met
 }
 
@@ -101,12 +101,11 @@ const NO_RECORD: NeedsMet = {
   luxuriesFirstMet: 0,
 }
 
-const MET = new WeakMap<Ledger, { weight: Fixed; met: NeedsMet }>()
+const MET = new WeakMap<Ledger, NeedsMet>()
 
-function needsMetOf(ledger: Ledger, foreignWeight: Fixed): NeedsMet {
+function needsMetOf(ledger: Ledger): NeedsMet {
   const { needs } = ledger
-  const luxuries =
-    ledger.luxuriesMade - ledger.luxuriesSold + mul(ledger.luxuriesBought, foreignWeight)
+  const luxuries = ledger.luxuriesMade - ledger.luxuriesSold + ledger.luxuriesWorth
   const restWanted = ledger.luxuriesWanted - needs.luxuriesFirstWanted
   const served = serveNeeds(luxuries, needs.luxuriesFirstWanted, restWanted)
   // A first claim nobody made (no market had staff last month) reads the share the whole country had, so a
@@ -153,7 +152,7 @@ export function provinceMood(
   const owner = state.provinces[key]?.owner
   if (!owner) return UNOWNED
   const month = ledger === undefined ? state.countries[owner]!.lastMonth : ledger
-  const met = needsMet(month, rules.trade.luxuries.foreignWeight)
+  const met = needsMet(month)
   const food = month ? ONE - foodUnmetShare(month) : ONE
   const market = marketShare(state, rules, key)
   const mix = (first: Fixed, rest: Fixed) => mul(market, first) + mul(ONE - market, rest)
@@ -234,7 +233,7 @@ export function happyTaxBonus(
   const here = state.provinces[key]!
   if (!here.owner) return 0
   // Nobody happy (no luxuries last month, or a first month): no tax to weigh.
-  const met = needsMet(state.countries[here.owner]!.lastMonth, rules.trade.luxuries.foreignWeight)
+  const met = needsMet(state.countries[here.owner]!.lastMonth)
   if (met.luxuriesFirst === 0 && met.luxuriesRest === 0) return 0
   const share = provinceMood(state, rules, key).happy
   if (share === 0) return 0

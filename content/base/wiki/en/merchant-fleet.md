@@ -31,7 +31,8 @@ transports"; transports sunk at sea are gone for good.
 ## Getting more
 
 Build caravels and carracks, and galleons after the Galleons research, at a shipyard (see
-[Ships](wiki:ships)). Refitting one as a warship takes it out of the merchant fleet.
+[Ships](wiki:ships)). Other countries do the same: one with a shipyard builds the caravels its sea routes need.
+Refitting one as a warship takes it out of the merchant fleet.
 
 Each cargo ship costs a little gold a month (0.1 for a caravel, 0.3 for a carrack, 0.2 for a galleon), the
 gold line Merchant fleet.

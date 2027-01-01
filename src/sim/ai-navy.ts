@@ -1,6 +1,6 @@
 import { admiralSalary } from './admirals'
 import { incomeOf } from './ai-armies'
-import { expensesOf } from './ai-economy'
+import { expensesOf } from './economy-state'
 import { profileOf } from './ai-rules'
 import { commandRefusal, type Command } from './commands'
 import { mul, type Fixed } from './fixed'

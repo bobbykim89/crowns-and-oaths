@@ -13,6 +13,7 @@ const LEGENDS: Partial<Record<ActionId, string>> = {
   'mapMode.navalDominance': UI_TEXT.mapModeNavalDominanceLegend,
   'mapMode.relationship': UI_TEXT.mapModeRelationshipLegend,
   'mapMode.legitimacy': UI_TEXT.mapModeLegitimacyLegend,
+  'mapMode.luxuries': UI_TEXT.mapModeLuxuriesLegend,
 }
 
 const MAP_MODE_BUTTONS: readonly { action: ActionId; mode?: MapModeId }[] = [
@@ -23,6 +24,7 @@ const MAP_MODE_BUTTONS: readonly { action: ActionId; mode?: MapModeId }[] = [
   { action: 'mapMode.relationship', mode: 'relationship' },
   { action: 'mapMode.stability', mode: 'stability' },
   { action: 'mapMode.legitimacy', mode: 'legitimacy' },
+  { action: 'mapMode.luxuries', mode: 'luxuries' },
 ]
 
 interface BottomBarProps {

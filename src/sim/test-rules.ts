@@ -406,9 +406,9 @@ export const TEST_NAVY_RULES: NavyRules = {
 
 const province = (
   key: string,
-  p: Omit<ProvinceRules, 'key' | 'neighbors' | 'waters' | 'seaZones'> &
-    Partial<Pick<ProvinceRules, 'neighbors' | 'waters' | 'seaZones'>>,
-): ProvinceRules => ({ key, neighbors: [], waters: [], seaZones: [], ...p })
+  p: Omit<ProvinceRules, 'key' | 'neighbors' | 'waters' | 'seaZones' | 'luxury'> &
+    Partial<Pick<ProvinceRules, 'neighbors' | 'waters' | 'seaZones' | 'luxury'>>,
+): ProvinceRules => ({ key, neighbors: [], waters: [], seaZones: [], luxury: null, ...p })
 
 /**
  * Two countries and five land provinces: north holds a (plains capital), b (hills with minerals) and
@@ -752,6 +752,7 @@ export function testRules(): GameRules {
     dynasty: TEST_DYNASTY_RULES,
     diplomacy: TEST_DIPLOMACY_RULES,
     trade: TEST_TRADE_RULES,
+    luxuries: { guildPerDay: fixed(15), kinds: ['spices', 'furs'] },
     military: TEST_MILITARY_RULES,
     navy: TEST_NAVY_RULES,
     research: TEST_RESEARCH_RULES,
@@ -1079,7 +1080,12 @@ export const TEST_TRADE_RULES: TradeRules = {
     luxuriesGlut: fixed(2),
   },
   reserveMonthsOfTax: 1,
-  luxuries: { foreignWeight: fixed(1.5), variety: { stability: fixed(1), tax: percent(1) } },
+  luxuries: {
+    rareWeight: fixed(1.5),
+    rarePrice: percent(50),
+    variety: { stability: fixed(1), tax: percent(1) },
+  },
+  large: { provinces: 25, change: percent(25), friendlyFrom: 60 },
   domestic: { tax: percent(5), merchantGoldPerMonth: fixed(15) },
 }
 
@@ -1323,6 +1329,7 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
       neighbors: [],
       waters: ['north_sea'],
       seaZones: ['north_sea'],
+      luxury: null,
     })
     r.seas.find((s) => s.key === 'north_sea')!.touches.push('f')
     r.start.owners.f = 'east'
@@ -1332,6 +1339,20 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
     r.start.buildings.f = ['trading_port']
     r.start.relations.value[pairKey('north', 'east')] = fixed(50)
     r.start.relations.attitude[pairKey('north', 'east')] = 'neutral'
+    edit(r)
+  })
+}
+
+/**
+ * `withHarbour`, but north reaches south only through east: a no longer touches d, and f, east's port on north's
+ * water, does (f–d–c, d unowned). South has no port.
+ */
+export function withLanding(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withHarbour((r) => {
+    const at = (key: string) => r.provinces.find((p) => p.key === key)!
+    at('a').neighbors = ['b']
+    at('d').neighbors = ['c', 'f']
+    at('f').neighbors = ['d']
     edit(r)
   })
 }
@@ -1478,6 +1499,27 @@ export function withMarket(
   for (const [g, f] of Object.entries(factors) as [TradeGood, number][])
     prices[g] = mul(prices[g], fixed(f))
   return editCountry(state, country, { flows: day, prices })
+}
+
+/** `country`'s luxuries today: what it made (units of its own kinds among them) and wanted, nothing traded yet. */
+export function withLuxuriesToday(
+  state: GameState,
+  country: string,
+  day: { made?: number; wanted?: number; kinds?: Readonly<Record<string, number>> },
+): GameState {
+  const kinds = Object.fromEntries(
+    Object.entries(day.kinds ?? {}).map(([kind, units]) => [kind, fixed(units)]),
+  )
+  return editCountry(state, country, {
+    luxuriesToday: {
+      made: fixed(day.made ?? 0),
+      wanted: fixed(day.wanted ?? 0),
+      sold: 0,
+      bought: 0,
+      worth: 0,
+      kinds,
+    },
+  })
 }
 
 /** `days` days later, with the given rules. */
@@ -1663,6 +1705,9 @@ export const TEST_AI_RULES: AiRules = {
     swap: percent(150),
     goodsSurplusYears: 3,
     goodsFloor: fixed(1000),
+    shipMonths: 24,
+    shipsAtOnce: 2,
+    luxuryBudget: percent(25),
   },
   navy: { ready: percent(50), splitFrom: 6 },
   choices: {
@@ -2313,6 +2358,7 @@ export function kushRules(): GameRules {
       neighbors: ['c'],
       waters: [],
       seaZones: [],
+      luxury: null,
     })
     x.provinces.find((p) => p.key === 'c')!.neighbors.push('f')
     x.start.owners.f = 'east'
@@ -2382,6 +2428,7 @@ export function withColonies(edit: (rules: Mutable<GameRules>) => void = () => {
       neighbors: ['d'],
       waters: [],
       seaZones: [],
+      luxury: null,
     })
     r.provinces.find((p) => p.key === 'd')!.neighbors.push('g')
     r.start.owners.d = 'north'
