@@ -1,6 +1,7 @@
 {
   "startDate": {"year":149,"month":1,"day":1},
   "defaultCountry": "seirone",
+  "stars": {"seirone": 1, "aidmir": 3, "leon": 3, "mercia": 2, "muberk": 2, "tavrakand": 2, "himesh": 2, "shvetapur": 1, "ambaral": 2, "kanthira": 1, "madhyavar": 2, "rajavanti": 3, "devakshi": 3, "paschimar": 2, "gorvana": 3, "dakshavan": 3, "taluvar": 3},
   "owners": {
     "shvetapur": "shvetapur",
     "ambaral": "ambaral",

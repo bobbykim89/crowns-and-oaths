@@ -29,12 +29,17 @@ export interface Province {
   center: Point
 }
 
+/** How hard a country's start is to play, 3 the hardest. */
+export type Stars = 1 | 2 | 3
+
 export interface Country {
   id: string
   name: string
   /** `#rrggbb`. */
   color: string
   playable: boolean
+  /** How hard its start is, by the scenario; null for a country that can't be played. */
+  stars: Stars | null
   /** The capital's province ID, or null when the scenario names none. */
   capital: number | null
 }

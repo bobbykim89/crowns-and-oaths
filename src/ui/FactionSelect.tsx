@@ -41,7 +41,7 @@ export function FactionSelect({ content, MapComponent, onPlay, onBack }: Faction
   const playable = useMemo(() => playableCountries(map.countries), [map])
   const [chosen, setChosen] = useState(content.defaultCountry)
   const [difficulty, setDifficulty] = useState(rules.difficulty.default)
-  const summary = factionSelectView(preview, rules, text, chosen, playable)
+  const summary = factionSelectView(preview, rules, text, chosen, map.countries)
 
   const owners = useMemo(
     () => new Map(map.provinces.map((p) => [p.id, preview.provinces[p.key]?.owner ?? null])),

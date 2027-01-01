@@ -174,6 +174,8 @@ export const scenarioSchema = z.strictObject({
   defaultCountry: textId,
   /** Province ID → country ID. Land not listed has no owner. */
   owners: z.record(textId, textId),
+  /** Country ID → how hard its start is, 1-3: every playable country's, and no other's. */
+  stars: z.record(textId, z.union([z.literal(1), z.literal(2), z.literal(3)])).default({}),
   /** Country ID → province ID. */
   capitals: z.record(textId, textId),
   /** Land province ID → its starting population. Every land province needs one. */

@@ -392,6 +392,17 @@ export function loadContent(
         )
       }
     }
+    for (const countryId of Object.keys(scenario.stars)) {
+      const field = `stars.${countryId}`
+      const country = countries.find((c) => c.id === countryId)
+      if (!country) report(FILES.scenario, field, 'unknown country')
+      else if (!country.playable) report(FILES.scenario, field, "it can't be played")
+    }
+    for (const c of countries) {
+      if (c.playable && !Object.hasOwn(scenario.stars, c.id)) {
+        report(FILES.scenario, `stars.${c.id}`, 'missing: it can be played')
+      }
+    }
     const fallback = scenario.defaultCountry
     if (!countryIds.has(fallback)) {
       report(FILES.scenario, 'defaultCountry', `unknown country "${fallback}"`)
@@ -728,6 +739,7 @@ export function loadContent(
     name: text.t(`country.${c.id}.name`),
     color: c.color,
     playable: c.playable,
+    stars: Object.hasOwn(scenario.stars, c.id) ? scenario.stars[c.id]! : null,
     capital: Object.hasOwn(scenario.capitals, c.id)
       ? (number.get(scenario.capitals[c.id]!) ?? null)
       : null,

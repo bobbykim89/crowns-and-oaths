@@ -115,21 +115,42 @@ test('the base pack has five difficulty levels, Journeyman by default', () => {
 test("the base pack's goals: the six playable factions have one, and no other faction", () => {
   const { goals } = content().rules.factions
   expect(goals).toEqual({
-    seirone: { stars: 2, conditions: [{ kind: 'ownsRegion', region: 'aravell' }] },
+    seirone: { conditions: [{ kind: 'ownsRegion', region: 'aravell' }] },
     aidmir: {
-      stars: 3,
       conditions: [
         { kind: 'holdsStart' },
         { kind: 'meterAtLeast', meter: 'legitimacy', value: fixed(20) },
       ],
     },
     leon: {
-      stars: 2,
       conditions: [{ kind: 'noColonyBrokeAway' }, { kind: 'laneDominance', atLeast: fixed(50) }],
     },
-    mercia: { stars: 2, conditions: [{ kind: 'ownsStartOf', country: 'leon' }] },
-    muberk: { stars: 1, conditions: [{ kind: 'ownsRegion', region: 'midland' }] },
-    kush: { stars: 3, conditions: [{ kind: 'tookDecision', decision: 'claim_kush_throne' }] },
+    mercia: { conditions: [{ kind: 'ownsStartOf', country: 'leon' }] },
+    muberk: { conditions: [{ kind: 'ownsRegion', region: 'midland' }] },
+    kush: { conditions: [{ kind: 'tookDecision', decision: 'claim_kush_throne' }] },
+  })
+})
+
+test("how hard each playable country's start is, by the 20c spec", () => {
+  const playable = content().map.countries.filter((c) => c.playable)
+  expect(Object.fromEntries(playable.map((c) => [c.id, c.stars]))).toEqual({
+    seirone: 1,
+    shvetapur: 1,
+    kanthira: 1,
+    muberk: 2,
+    mercia: 2,
+    himesh: 2,
+    madhyavar: 2,
+    ambaral: 2,
+    tavrakand: 2,
+    paschimar: 2,
+    aidmir: 3,
+    leon: 3,
+    rajavanti: 3,
+    gorvana: 3,
+    devakshi: 3,
+    dakshavan: 3,
+    taluvar: 3,
   })
 })
 

@@ -98,9 +98,16 @@ test('a minimal pack loads', () => {
   expect(map.features).toEqual(['river', 'shore', 'cold', 'tropical', 'minerals'])
   expect(map.borders.length).toBeGreaterThan(0)
   expect(map.countries).toEqual([
-    { id: 'north', name: 'Northmark', color: '#112233', playable: true, capital: 1 },
-    { id: 'south', name: 'Southvale', color: '#445566', playable: false, capital: 3 },
-    { id: 'rebelland', name: 'Rebelland', color: '#778899', playable: false, capital: null },
+    { id: 'north', name: 'Northmark', color: '#112233', playable: true, stars: 2, capital: 1 },
+    { id: 'south', name: 'Southvale', color: '#445566', playable: false, stars: null, capital: 3 },
+    {
+      id: 'rebelland',
+      name: 'Rebelland',
+      color: '#778899',
+      playable: false,
+      stars: null,
+      capital: null,
+    },
   ])
   expect(content.defaultCountry).toBe('north')
   expect(content.rules.startDate).toEqual({ year: 149, month: 1, day: 1 })
@@ -218,6 +225,19 @@ test('the default country must have a capital', () => {
     scenarioWith((s) => delete (s.capitals as Partial<typeof s.capitals>).north),
   )
   expect(found).toContain(`${SCENARIO}: defaultCountry: north has no capital`)
+})
+
+test('every playable country has stars, and no other', () => {
+  expect(problems(scenarioWith((s) => (s.stars = {})))).toContain(
+    `${SCENARIO}: stars.north: missing: it can be played`,
+  )
+  expect(problems(scenarioWith((s) => (s.stars = { north: 2, nobody: 1 })))).toContain(
+    `${SCENARIO}: stars.nobody: unknown country`,
+  )
+  expect(problems(scenarioWith((s) => (s.stars = { north: 2, south: 1 })))).toContain(
+    `${SCENARIO}: stars.south: it can't be played`,
+  )
+  expect(problems(scenarioWith((s) => (s.stars = { north: 4 }))).join()).toContain('stars.north')
 })
 
 test('a key the data needs must exist in English', () => {

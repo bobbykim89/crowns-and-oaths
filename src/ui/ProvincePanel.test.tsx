@@ -57,7 +57,7 @@ const economyOf = (key: string) =>
   provinceEconomyView(normal(newGame(testRules(), 1)), testRules(), key, content.text, 'north')
 
 const countries: Country[] = [
-  { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null },
+  { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, stars: 1, capital: null },
 ]
 const land: Province = {
   id: 16,

@@ -1,4 +1,4 @@
-import type { Country } from '../data/content/game-map'
+import type { Country, Stars } from '../data/content/game-map'
 import type { Text } from '../data/localization'
 import { ageOf, goalOf, type GameRules, type GameState } from '../sim'
 import { countryName } from './country-name'
@@ -12,8 +12,8 @@ export interface FactionSummary {
   ruler: { name: string; age: number; traits: string[] } | null
   /** Its faction's meters by name; null when it has none. */
   meter: string | null
-  /** How hard it is to play, 1-3; null when its faction has no goal. */
-  stars: number | null
+  /** How hard its start is, 1-3; null when it can't be played. */
+  stars: Stars | null
   /** Its goal's line; null when its faction has none. */
   goal: string | null
   playable: boolean
@@ -24,14 +24,15 @@ export function playableCountries(countries: readonly Country[]): ReadonlySet<st
   return new Set(countries.filter((c) => c.playable).map((c) => c.id))
 }
 
-/** `country` as the preview (the world Play will start) has it; `playable` are the countries a player may pick. */
+/** `country` as the preview (the world Play will start) has it; `countries` are the map data's. */
 export function factionSelectView(
   preview: GameState,
   rules: GameRules,
   text: Text,
   country: string,
-  playable: ReadonlySet<string>,
+  countries: readonly Country[],
 ): FactionSummary {
+  const here = countries.find((c) => c.id === country)
   const ruler = preview.countries[country]?.dynasty?.ruler ?? null
   const faction = rules.factions.of[country]
   const meters = faction === undefined ? [] : (rules.factions.meters[faction] ?? [])
@@ -51,8 +52,8 @@ export function factionSelectView(
       meters.length === 0
         ? null
         : meters.map((m) => text.t(`meter.${m.id}.name`)).join(text.t(UI_TEXT.listSeparator)),
-    stars: goal?.stars ?? null,
+    stars: here?.stars ?? null,
     goal: goal === null || faction === undefined ? null : text.t(`faction.${faction}.goal`),
-    playable: playable.has(country),
+    playable: here?.playable ?? false,
   }
 }
