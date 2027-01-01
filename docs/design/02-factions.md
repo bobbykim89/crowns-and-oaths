@@ -141,20 +141,62 @@ toward.
 
 ### Each goal's test
 
-Built in Phase 14a. Each faction's goal is data in `common/factions.json`: how hard the faction is to play (1-3
-stars) and a test made of conditions, all of which must hold. The test is checked when the campaign ends, and
-the summary says whether the goal was achieved. The stars are proposed values for the developer to tune.
+Built in Phase 14a. Each faction's goal is data in `common/factions.json`: a test made of
+conditions, all of which must hold. The test is checked when the campaign ends, and the summary says whether the
+goal was achieved. How hard a country is to play is rated apart from its goal: see
+[How hard each start is](#how-hard-each-start-is).
 
-| Faction | Stars | Achieved when | Conditions |
-|---|---|---|---|
-| Seirone | 2 | It owns all 12 provinces of Aravell | `ownsRegion` aravell |
-| Aidmir | 3 | It still holds every province it held on 1 January 149, and legitimacy is at least 20 in every region (out of its danger band) | `holdsStart`, `meterAtLeast` legitimacy 20 |
-| Leon | 2 | None of its colonies broke away, and it holds 50 or more naval dominance on its colonial lanes | `noColonyBrokeAway`, `laneDominance` 50 |
-| Mercia | 2 | It owns at least one province Leon held on 1 January 149 | `ownsStartOf` leon |
-| Muberk | 1 | It owns the Midland | `ownsRegion` midland |
-| Kush kingdoms | 3 | It has claimed the Kush throne | `tookDecision` claim_kush_throne |
+| Faction | Achieved when | Conditions |
+|---|---|---|
+| Seirone | It owns all 12 provinces of Aravell | `ownsRegion` aravell |
+| Aidmir | It still holds every province it held on 1 January 149, and legitimacy is at least 20 in every region (out of its danger band) | `holdsStart`, `meterAtLeast` legitimacy 20 |
+| Leon | None of its colonies broke away, and it holds 50 or more naval dominance on its colonial lanes | `noColonyBrokeAway`, `laneDominance` 50 |
+| Mercia | It owns at least one province Leon held on 1 January 149 | `ownsStartOf` leon |
+| Muberk | It owns the Midland | `ownsRegion` midland |
+| Kush kingdoms | It has claimed the Kush throne | `tookDecision` claim_kush_throne |
 
 The Northern Federation members, the Black Forest Tribes and Eccitia can't be played, and have no goal.
+
+## How hard each start is
+
+Built in Phase 20c. The kingdom a player picks is a difficulty of its own, beside the
+[difficulty setting](00-overview.md#difficulty). Each playable country has 1 to 3 stars for how hard its **start** is:
+land, resources, neighbours and friends. The goal isn't part of it. The stars are set by hand, in
+`scenarios/149/scenario.json` (`stars`), because another scenario would start the same country differently.
+
+| Stars | Countries | Rule |
+|---|---|---|
+| 1 | Seirone, Shvetapur, Kanthira | It mines a good share of its own ore and rarely loses much land |
+| 2 | Muberk, Mercia, Himesh, Madhyavar, Ambaral, Tavrakand, Paschimar | Everyone else |
+| 3 | Aidmir, Leon, Rajavanti, Gorvana, Devakshi, Dakshavan, Taluvar | It lost half its land or more in over 15% of worlds |
+
+They come from 42 worlds of 20 years with the AI playing every country; the
+[Phase 20c spec](../superpowers/specs/2027-01-01-phase-20c-difficulty-stars-design.md) has every country's figures. Measure them
+again after a large balance change.
+
+**The reasons** under the stars are worked out from the world the player is about to start (`src/sim/start-reasons.ts`),
+so they can't go out of date. What makes the start harder comes first:
+
+| | Reason | Shown when |
+|---|---|---|
+| − | Small: *n* provinces | It has 5 provinces or fewer |
+| − | May break away: *n* provinces | Aidmir's conquered regions and Leon's colonies: the provinces its mechanic can make rise and leave |
+| − | Unfriendly: *names* | Countries whose relationship with it is below 40 |
+| − | Stronger neighbour: *names* | Countries on its land border with at least twice its soldiers, unless friendly |
+| − | Worse trade terms, except with friends | It is [large](09-trade.md): 25 provinces or more |
+| − | No ore of its own, or Mines *n*% of the ore it uses | It mines none, or less than its workshops and guilds use at full work |
+| − | Grows less food than it eats | In a normal harvest |
+| + | Large: *n* provinces | 25 provinces or more |
+| + | No land neighbours | No other country's land touches its own |
+| + | Friendly neighbours: *names* | Countries on its land border at a relationship of 60 or more |
+| + | Mines all the ore it uses | |
+| + | Grows more food than it eats | At least 110% of it, in a normal harvest |
+| + | Luxuries of its own: *kinds* | Its provinces have luxuries of their own |
+
+A reason names three countries at most, the ones on the border and then the larger first, and counts the rest. The
+limits are in `common/difficulty.json` (`start`), but for the two that trade shares, in `common/trade.json` (`large`).
+The reasons compare countries on equal terms: the difficulty setting doesn't change them. Muberk's civil war isn't
+counted as breaking away, because it takes no fixed set of provinces.
 
 ## Heritage
 

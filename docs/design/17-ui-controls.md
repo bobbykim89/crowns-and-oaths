@@ -57,8 +57,10 @@ the right.
   can't be played are dimmed and can't be chosen. Clicking a playable country's province chooses it and
   outlines its land. Seirone is chosen at first.
 - **The summary:** the country's name; its ruler's name, age and trait on 1 January 149; its faction's meter
-  by name; how hard it is to play, 1 to 3 stars; and its goal. The Kush kingdoms share the Kush faction's
-  stars and goal.
+  by name; how hard its start is, 1 to 3 stars; why, a line for each reason, what makes it harder (−, red) and then
+  what makes it easier (+, green), since Phase 20c; and its goal. See
+  [How hard each start is](02-factions.md#how-hard-each-start-is). The Kush kingdoms share the Kush faction's goal, but
+  each has its own stars. In a small window the summary scrolls.
 - **Difficulty:** the five levels, Journeyman chosen at first; each button's tooltip gives its production
   change.
 - **Play** starts the game paused on 1 January 149, with the AI on. **Back** returns to the title screen.

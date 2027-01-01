@@ -39,15 +39,16 @@ with none (see [Peace](wiki:peace)). Leaving a war by a separate peace counts as
 
 ## Each faction's goal
 
-The goal is checked when the campaign ends. Its stars say how hard the faction is to play.
+The goal is checked when the campaign ends. It isn't part of how hard a country's start is rated (see
+[Difficulty](wiki:difficulty)).
 
-| Faction       | Stars | Goal                                                                                                     |
-| ------------- | ----- | -------------------------------------------------------------------------------------------------------- |
-| Seirone       | 2     | Own all twelve provinces of Aravell                                                                      |
-| Aidmir        | 3     | Hold every province you held in 149, with [legitimacy](wiki:legitimacy) at 20 or more in every region    |
-| Leon          | 2     | Lose no colony to a breakaway, and hold 50 [naval dominance](wiki:naval-dominance) on the colonial lanes |
-| Mercia        | 2     | Own at least one province Leon held in 149                                                               |
-| Muberk        | 1     | Own the Midland                                                                                          |
-| Kush kingdoms | 3     | Claim the Kush throne (see [Kush unification](wiki:kush-unification))                                    |
+| Faction       | Goal                                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Seirone       | Own all twelve provinces of Aravell                                                                      |
+| Aidmir        | Hold every province you held in 149, with [legitimacy](wiki:legitimacy) at 20 or more in every region    |
+| Leon          | Lose no colony to a breakaway, and hold 50 [naval dominance](wiki:naval-dominance) on the colonial lanes |
+| Mercia        | Own at least one province Leon held in 149                                                               |
+| Muberk        | Own the Midland                                                                                          |
+| Kush kingdoms | Claim the Kush throne (see [Kush unification](wiki:kush-unification))                                    |
 
 The Northern Federation's members, the Black Forest Tribes and Eccitia can't be played and have no goal.

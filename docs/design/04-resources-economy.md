@@ -156,7 +156,8 @@ the land (the developer's call), so conquest takes them.
 
 The developer's direction (2026-12-30): countries are **unequal on purpose**. Large empires hold every resource but have
 few friends; small kingdoms such as Mercia lack some, buy them by trade and sell their surplus for profit. The kingdom
-a player picks is a second kind of difficulty, beside the setting. A kingdom without ore gets it only by trade or by
+a player picks is a second kind of difficulty, beside the setting, and its stars say how hard its start is (see
+[Factions](02-factions.md#how-hard-each-start-is)). A kingdom without ore gets it only by trade or by
 taking land that has some. At the start 14 of the 25 countries mine no minerals and 3 dig coal.
 
 Built in Phase 20a: every good has, in each country, a **want** (the stock it buys up to), a **spare** (what it holds
