@@ -285,7 +285,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'heritage',
     ],
     ['diplomacy', 'relationships', 'treaties', 'federation', 'the-ai', 'ai-aims'],
-    ['trade', 'trade-routes', 'merchants', 'prices'],
+    ['trade', 'trade-routes', 'merchants', 'prices', 'middlemen'],
     [
       'armies',
       'battles',

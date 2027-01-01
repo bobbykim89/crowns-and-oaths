@@ -11,7 +11,8 @@ panel ({key:panel.trade}) to see your routes and open new ones. Every route need
 
 ## Buying and selling
 
-A route carries one good one way: you buy it from your partner, or sell it to them. Food, consumer goods,
+A route carries one good one way: you buy it from your partner, or sell it to them. You can also carry a good between two
+other countries for the difference in price (see [Middlemen](wiki:middlemen)). Food, consumer goods,
 minerals, equipment, luxuries and [coal](wiki:coal) can be traded. Each has a value:
 
 | Good           | Value in gold |
