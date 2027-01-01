@@ -42,8 +42,6 @@ export function fleetReady(state: GameState, rules: GameRules, fleet: Fleet): bo
   return hull >= mul(full, ready) && fleet.morale >= mul(maxFleetMorale(rules, fleet), ready)
 }
 
-type SeaRoute = Extract<Route, { kind: 'international' }>
-
 /**
  * The zones `country` patrols, in map order: those of its sea routes that move something, and the scenario's
  * colonial lanes for a profile that guards them.
@@ -249,7 +247,7 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
     jobs.push((fleet) => raidBy(state, rules, country, fleet, raid))
   }
   if (!has('convoy')) {
-    const best = movingSeaRoutes(state, rules, country).reduce<SeaRoute | null>(
+    const best = movingSeaRoutes(state, rules, country).reduce<Route | null>(
       (top, { route }) =>
         top === null || monthlyCapacity(state, rules, route) > monthlyCapacity(state, rules, top)
           ? route

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render as renderBare, screen } from '@testing-libra
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import { applyCommand, fixed, newGame, type Command, type GameState } from '../sim'
-import { withFinishedResearch, withMeter } from '../sim/test-rules'
+import { withFinishedResearch, withMeter, withMiddleman } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { TradePanel } from './TradePanel'
@@ -256,4 +256,61 @@ test('an import switch sends its command', () => {
   expect(screen.getByTestId('trade-import-food').getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(goods)
   expect(commands).toEqual([{ type: 'acceptImports', good: 'goods', accept: true }])
+})
+
+const carry: TradeDraft = { kind: 'middleman', seller: 'leon', buyer: 'dagoria', good: 'luxuries' }
+
+test('the third choice swaps the partner for a seller and a buyer, and back, keeping the good', () => {
+  const luxuries: TradeDraft = { ...buyFood, good: 'luxuries' } as TradeDraft
+  const buying = renderPanel(start, luxuries)
+  expect(screen.queryByTestId('trade-seller')).toBeNull()
+  fireEvent.click(screen.getByTestId('trade-direction-middleman'))
+  expect(buying.drafts).toEqual([
+    { kind: 'middleman', seller: 'leon', buyer: null, good: 'luxuries' },
+  ])
+  cleanup()
+  // A route that sells to a country starts with it as the buyer.
+  const selling = renderPanel(start, { ...luxuries, direction: 'sell' } as TradeDraft)
+  fireEvent.click(screen.getByTestId('trade-direction-middleman'))
+  expect(selling.drafts).toEqual([
+    { kind: 'middleman', seller: null, buyer: 'leon', good: 'luxuries' },
+  ])
+  cleanup()
+  const { drafts } = renderPanel(start, carry)
+  expect(screen.queryByTestId('trade-partner')).toBeNull()
+  expect(screen.getByTestId('trade-direction-middleman').getAttribute('aria-pressed')).toBe('true')
+  fireEvent.change(screen.getByTestId('trade-seller'), { target: { value: 'aidmir' } })
+  fireEvent.change(screen.getByTestId('trade-buyer'), { target: { value: 'kanthira' } })
+  fireEvent.change(screen.getByTestId('trade-good'), { target: { value: 'food' } })
+  fireEvent.click(screen.getByTestId('trade-direction-buy'))
+  fireEvent.click(screen.getByTestId('trade-direction-sell'))
+  expect(drafts).toEqual([
+    { ...carry, seller: 'aidmir' },
+    { ...carry, buyer: 'kanthira' },
+    { ...carry, good: 'food' },
+    { kind: 'international', partner: 'leon', good: 'luxuries', direction: 'buy' },
+    { kind: 'international', partner: 'dagoria', good: 'luxuries', direction: 'sell' },
+  ])
+})
+
+test('a middleman deal fills in the form, and the third filter asks for them', () => {
+  const only: DealFilter = { good: null, direction: 'middleman' }
+  const { drafts, filters } = renderPanel(start, buyFood, null, only)
+  const [first] = tradeView(start, content.rules, player, content.text, buyFood, null, only).deals
+  fireEvent.click(screen.getByTestId(first!.testId))
+  expect(drafts).toEqual([{ kind: 'middleman', ...first!.offer }])
+  const filter = screen.getByTestId('trade-deals-middleman')
+  expect(filter.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(filter)
+  cleanup()
+  const all = renderPanel(start, buyFood)
+  fireEvent.click(screen.getByTestId('trade-deals-middleman'))
+  expect([...filters, ...all.filters]).toEqual([{ good: null, direction: null }, only])
+})
+
+test('a middleman route shows a row with no Edit', () => {
+  renderPanel(withMiddleman(start, [player, 'leon', 'dagoria']), buyFood)
+  const row = screen.getByTestId('trade-route-route-1')
+  expect(row.textContent).toContain('Leon → Dagoria')
+  expect(screen.queryByTestId('trade-edit-route-1')).toBeNull()
 })

@@ -346,3 +346,7 @@ A sea route may land at a trading port in a third country and go on overland (se
 [Trade](09-trade.md#as-built-in-phase-20b-first-part)). It needs cargo ships, meets pirates and can be convoyed like any
 other, over the zones to its landing port. AI countries with a shipyard now build the caravels their sea routes need (see
 [AI](16-ai.md#as-built-in-phase-20b-first-part)); before, they never did, and hardly any sea route ran.
+
+A middleman route (see [Trade](09-trade.md#as-built-in-phase-20b-second-part-middlemen)) needs cargo ships for each end
+that goes by sea: at a full relationship 3 with one end at sea, 6 with both. Pirates meet it in the zones to either end.
+One convoy guards both, and its orders name them: "Convoy Leon → Dagoria".

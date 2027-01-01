@@ -10,6 +10,7 @@ import {
   isDormant,
   merchantsOf,
   merchantsStat,
+  middlemanPrices,
   editCost,
   monthlyCapacity,
   mulWide,
@@ -19,6 +20,7 @@ import {
   routeNeed,
   seaRouteZones,
   routeBlock,
+  routeEnds,
   toNumber,
   TRADE_GOODS,
   type Command,
@@ -33,7 +35,17 @@ import { refusalText } from './event-view'
 import { researchNotes } from './research-view'
 import { factionNotes } from './faction-text'
 import { MERCHANT_COUNT, ROUTE_CARGO, routeFullKey, routeWhatKey, UI_TEXT } from './text-keys'
-import { dealPriceText, dealRows, forecastLines, landingText, type DealRow } from './trade-deals'
+import {
+  dealPriceText,
+  dealRows,
+  endLandings,
+  endPricesText,
+  endsText,
+  forecastLines,
+  landingText,
+  noGainText,
+  type DealRow,
+} from './trade-deals'
 import type { DealFilter, RouteEdit, TradeDraft } from './ui-state'
 import { countryName as styledName } from './country-name'
 
@@ -51,15 +63,18 @@ export interface TradeAction {
 
 export interface RouteRow {
   id: string
-  /** "Leon" or "Kivela". */
+  /** "Leon", "Kivela" or, for a middleman route, "Taluvar → Seirone". */
   name: string
-  /** "Buy luxuries", "Sell food" or "Domestic". */
+  /** "Buy luxuries", "Sell food", "Middleman: luxuries" or "Domestic". */
   what: string
   /** "2 merchants". */
   merchants: string
-  /** "Trade relationship 34 → 41 gold a month" (the capacity at today's relationship and price). */
+  /**
+   * "Trade relationship 34 → 41 gold a month" (the capacity at today's relationship and price; a middleman route's is
+   * what the difference in price would earn on it).
+   */
   relationship: string
-  /** What a unit costs on it: "Price 0.36 (scarce)"; null for a domestic route. */
+  /** What a unit costs on it: "Price 0.36 (scarce)", or at both ends: "Price 0.070 → 0.27"; null for a domestic route. */
   price: string | null
   /** Last month's lines: "Luxuries +62, Gold -6, Tariff +1"; domestic: "Tax +5%"; '' before a month ends. */
   lastMonth: string
@@ -67,11 +82,11 @@ export interface RouteRow {
   note: string | null
   /** "Needs 3 cargo ships"; null for a route that isn't by sea or needs none. */
   cargo: string | null
-  /** "Lands at Paschimar, then overland"; null for a route that ends at a port or goes by land. */
-  landing: string | null
+  /** "Lands at Paschimar, then overland", for each end that isn't reached at a port or by land alone. */
+  landing: readonly string[]
   /** Stop or resume, close, add and remove a merchant. */
   actions: readonly TradeAction[]
-  /** What Edit starts the editor from: its good and direction; null for a domestic route. */
+  /** What Edit starts the editor from: its good and direction; null for a domestic or a middleman route. */
   edit: { good: TradeGood; direction: 'buy' | 'sell' } | null
   /** The open editor, on this route only. */
   editor: RouteEditor | null
@@ -103,8 +118,10 @@ export interface TradeView {
   newRoute: {
     /** Country IDs, then "province:<key>" as "Domestic: Kivela". */
     partners: readonly { value: string; label: string }[]
+    /** The countries alone, for a middleman route's seller and buyer. */
+    countries: readonly { value: string; label: string }[]
     goods: readonly { value: TradeGood; label: string }[]
-    /** The draft, its partner filled in with the first when null. */
+    /** The draft, its partner filled in with the first when null, or its seller and buyer with the first two. */
     draft: TradeDraft
     /** What the draft's route would bring, line by line; empty for a domestic one or an unreachable partner. */
     forecast: readonly string[]
@@ -155,9 +172,27 @@ export function tradeView(
   const note = (route: Route): string | null => {
     if (route.stopped) return t(UI_TEXT.tradeStopped)
     if (route.kind === 'domestic') return null
-    const block = routeBlock(game, rules, player, route.partner)
-    if (block !== null)
-      return tradeRefusalText(game, text, blockRefusal(rules, block, route.partner))
+    for (const end of routeEnds(route)) {
+      const block = routeBlock(game, rules, player, end)
+      if (block !== null) return tradeRefusalText(game, text, blockRefusal(rules, block, end))
+    }
+    if (route.kind === 'middleman') {
+      const buyer = countryName(route.buyer)
+      switch (route.limit) {
+        case 'cargo':
+          return t(UI_TEXT.tradeNoCargo)
+        case 'spare':
+          return t(UI_TEXT.tradeNoSpare, { country: countryName(route.seller) })
+        case 'wants':
+          return t(routeFullKey(route.good), { country: buyer })
+        case 'price':
+          return noGainText(game, text, route)
+        case 'gold':
+          return t(UI_TEXT.tradeCantPay, { country: buyer })
+        case null:
+          return null
+      }
+    }
     const country = countryName(route.partner)
     const sells = route.direction === 'sell'
     switch (route.limit) {
@@ -169,6 +204,8 @@ export function tradeView(
         return t(routeFullKey(route.good), { country })
       case 'gold':
         return sells ? t(UI_TEXT.tradeCantPay, { country }) : t(UI_TEXT.tradeNotEnoughGold)
+      // Only a middleman has two prices.
+      case 'price':
       case null:
         return null
     }
@@ -182,7 +219,11 @@ export function tradeView(
     if (month === null) return ''
     return t(UI_TEXT.tradeLastMonth, {
       good: t(`trade.good.${route.good}.name`),
-      moved: signed(route.direction === 'buy' ? month.moved : -month.moved),
+      // A middleman's goods pass through: neither gained nor lost.
+      moved:
+        route.kind === 'middleman'
+          ? whole(toNumber(month.moved))
+          : signed(route.direction === 'buy' ? month.moved : -month.moved),
       gold: signed(month.gold),
       tariff: signed(month.tariff),
     })
@@ -203,7 +244,7 @@ export function tradeView(
   }
 
   const editor = (r: Route): RouteEditor | null => {
-    if (r.kind === 'domestic' || edit === null || edit.route !== r.id) return null
+    if (r.kind !== 'international' || edit === null || edit.route !== r.id) return null
     const cost = whole(toNumber(editCost(game, rules, player)))
     return {
       goods: TRADE_GOODS.map((g) => ({ id: g, name: t(`trade.good.${g}.name`) })),
@@ -218,43 +259,59 @@ export function tradeView(
     }
   }
 
-  /** The gold a route's merchants could trade for a month, at the price it trades at. */
+  /** The gold a route's merchants could trade for a month at the price it trades at, or earn between two prices. */
   const goldCapacity = (r: Route): Fixed => {
     const capacity = monthlyCapacity(game, rules, r)
     if (r.kind === 'domestic') return capacity
-    const price = routePrice(game, rules, r)
+    let price: Fixed
+    if (r.kind === 'middleman') {
+      const { buys, sells } = middlemanPrices(game, rules, player, r)
+      price = Math.max(0, sells - buys)
+    } else price = routePrice(game, rules, r)
     return mulWide(capacity, ratio(price, rules.trade.values[r.good]))
+  }
+
+  const routeName = (r: Route): string => {
+    if (r.kind === 'domestic') return provinceName(r.province)
+    return r.kind === 'middleman' ? endsText(game, text, r) : countryName(r.partner)
+  }
+  const routeWhat = (r: Route): string => {
+    if (r.kind === 'domestic') return t(UI_TEXT.tradeDomestic)
+    return t(routeWhatKey(r.kind === 'middleman' ? 'middleman' : r.direction, r.good))
+  }
+  const price = (r: Route): string | null => {
+    if (r.kind === 'domestic') return null
+    return t(UI_TEXT.tradeRoutePrice, {
+      price:
+        r.kind === 'middleman'
+          ? endPricesText(text, middlemanPrices(game, rules, player, r))
+          : dealPriceText(game, rules, text, r.partner, r.good, routePrice(game, rules, r)),
+    })
+  }
+  const landings = (r: Route): readonly string[] => {
+    if (r.kind === 'domestic') return []
+    if (r.kind === 'middleman') return endLandings(game, rules, player, text, r)
+    const landing = landingText(game, rules, player, text, r.partner)
+    return landing === null ? [] : [landing]
   }
 
   const routes = game.trade.routes
     .filter((r) => r.owner === player)
     .map((r): RouteRow => ({
       id: r.id,
-      name: r.kind === 'domestic' ? provinceName(r.province) : countryName(r.partner),
-      what: r.kind === 'domestic' ? t(UI_TEXT.tradeDomestic) : t(routeWhatKey(r.direction, r.good)),
+      name: routeName(r),
+      what: routeWhat(r),
       merchants: text.plural(MERCHANT_COUNT, r.merchants, { count: r.merchants }),
       relationship: t(UI_TEXT.tradeRelationship, {
         value: whole(toNumber(r.relationship)),
         gold: whole(toNumber(goldCapacity(r))),
       }),
-      price:
-        r.kind === 'domestic'
-          ? null
-          : t(UI_TEXT.tradeRoutePrice, {
-              price: dealPriceText(
-                game,
-                rules,
-                text,
-                r.partner,
-                r.good,
-                routePrice(game, rules, r),
-              ),
-            }),
+      price: price(r),
       lastMonth: lastMonth(r),
       note: note(r),
       cargo: routeCargo(r),
-      landing: r.kind === 'domestic' ? null : landingText(game, rules, player, text, r.partner),
-      edit: r.kind === 'domestic' ? null : { good: r.good, direction: r.direction },
+      landing: landings(r),
+      edit: r.kind === 'international' ? { good: r.good, direction: r.direction } : null,
       editor: editor(r),
       actions: [
         r.stopped
@@ -282,16 +339,18 @@ export function tradeView(
         routeAction(
           r,
           'addMerchant',
-          UI_TEXT.tradeAddMerchant,
+          r.kind === 'middleman' ? UI_TEXT.tradeAddPair : UI_TEXT.tradeAddMerchant,
           `trade-add-merchant-${r.id}`,
-          UI_TEXT.tradeAddMerchantTooltip,
+          r.kind === 'middleman' ? UI_TEXT.tradeAddPairTooltip : UI_TEXT.tradeAddMerchantTooltip,
         ),
         routeAction(
           r,
           'removeMerchant',
-          UI_TEXT.tradeRemoveMerchant,
+          r.kind === 'middleman' ? UI_TEXT.tradeRemovePair : UI_TEXT.tradeRemoveMerchant,
           `trade-remove-merchant-${r.id}`,
-          UI_TEXT.tradeRemoveMerchantTooltip,
+          r.kind === 'middleman'
+            ? UI_TEXT.tradeRemovePairTooltip
+            : UI_TEXT.tradeRemoveMerchantTooltip,
         ),
       ],
     }))
@@ -302,8 +361,9 @@ export function tradeView(
   const provinces = rules.provinces
     .filter((p) => game.provinces[p.key]?.owner === player)
     .map((p) => p.key)
+  const countryOptions = countries.map((c) => ({ value: c, label: countryName(c) }))
   const partners = [
-    ...countries.map((c) => ({ value: c, label: countryName(c) })),
+    ...countryOptions,
     ...provinces.map((p) => ({
       value: `province:${p}`,
       label: t(UI_TEXT.tradeDomesticPartner, { province: provinceName(p) }),
@@ -311,32 +371,15 @@ export function tradeView(
   ]
   const goods = TRADE_GOODS.map((g) => ({ value: g, label: t(`trade.good.${g}.name`) }))
 
-  const filled: TradeDraft =
-    draft.kind === 'international' && draft.partner === null
-      ? { ...draft, partner: countries[0] ?? null }
-      : draft
-  const command: Command =
-    filled.kind === 'domestic'
-      ? { type: 'openDomesticRoute', province: filled.province }
-      : {
-          type: 'openRoute',
-          partner: filled.partner ?? '',
-          good: filled.good,
-          direction: filled.direction,
-        }
+  const filled = filledDraft(draft, countries)
+  const command = openCommand(filled)
   const cost = whole(toNumber(openingCost(game, rules, player, filled.kind)))
   const open = action(t(UI_TEXT.tradeOpen, { cost }), command, 'trade-open', [
     t(UI_TEXT.tradeOpenTooltip, { cost }),
   ])
 
   const forecast =
-    filled.kind === 'domestic' || filled.partner === null
-      ? []
-      : forecastLines(game, rules, player, text, {
-          partner: filled.partner,
-          good: filled.good,
-          direction: filled.direction,
-        })
+    command.type === 'openDomesticRoute' ? [] : forecastLines(game, rules, player, text, command)
   const imports = TRADE_GOODS.map((good) => {
     const name = t(`trade.good.${good}.name`)
     const accepted = game.trade.imports[good]
@@ -376,8 +419,29 @@ export function tradeView(
       text,
     ),
     faction: factionNotes(game, rules, player, 'trade.income', text),
-    newRoute: { partners, goods, draft: filled, forecast, open },
+    newRoute: { partners, countries: countryOptions, goods, draft: filled, forecast, open },
   }
+}
+
+/** `draft` with the first of `countries` for a partner not chosen yet; a seller and a buyer get two different ones. */
+function filledDraft(draft: TradeDraft, countries: readonly string[]): TradeDraft {
+  if (draft.kind === 'domestic') return draft
+  if (draft.kind === 'international')
+    return { ...draft, partner: draft.partner ?? countries[0] ?? null }
+  const other = (than: string | null) => countries.find((c) => c !== than) ?? null
+  const seller = draft.seller ?? other(draft.buyer)
+  return { ...draft, seller, buyer: draft.buyer ?? other(seller) }
+}
+
+/** The command that opens `draft`'s route. */
+function openCommand(
+  draft: TradeDraft,
+): Extract<Command, { type: 'openRoute' | 'openMiddleman' | 'openDomesticRoute' }> {
+  if (draft.kind === 'domestic') return { type: 'openDomesticRoute', province: draft.province }
+  const { good } = draft
+  if (draft.kind === 'middleman')
+    return { type: 'openMiddleman', seller: draft.seller ?? '', buyer: draft.buyer ?? '', good }
+  return { type: 'openRoute', partner: draft.partner ?? '', good, direction: draft.direction }
 }
 
 /** "Cargo 14 of 16 needed: 88% of sea trade moves"; null when no route of `player`'s needs cargo ships. */
@@ -407,7 +471,7 @@ export interface SeaPath {
   overland: boolean
 }
 
-/** One of the map's trade lines: its partner, whether it runs, and its path at sea (null overland). */
+/** One of the map's trade lines: the partner it runs to, whether it runs, and its path at sea (null overland). */
 export interface TradeLineRoute {
   partner: string
   active: boolean
@@ -425,16 +489,13 @@ export function tradeLines(
 } {
   const mine = game.trade.routes.filter((r) => r.owner === player)
   return {
+    // One to each end: a middleman route has two.
     routes: mine.flatMap((r) =>
-      r.kind === 'international'
-        ? [
-            {
-              partner: r.partner,
-              active: isActive(game, rules, r),
-              sea: seaRouteZones(game, rules, player, r.partner),
-            },
-          ]
-        : [],
+      routeEnds(r).map((partner) => ({
+        partner,
+        active: isActive(game, rules, r),
+        sea: seaRouteZones(game, rules, player, partner),
+      })),
     ),
     domestic: mine.flatMap((r) => (r.kind === 'domestic' ? [r.province] : [])),
   }

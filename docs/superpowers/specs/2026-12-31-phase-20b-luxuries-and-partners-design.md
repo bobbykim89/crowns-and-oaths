@@ -190,11 +190,16 @@ Spices and other luxuries:  Taluvar -> Seirone
 
 **The AI** opens one when the route brings, for each merchant, at least 1.25 times the best other route it could open.
 A free merchant is put to work within a month, so two are almost never free at once. When it's short of them, it closes
-its least domestic routes, one or two, if the middleman route brings each merchant at least 1.5 times what those did.
-That is today's rule for swapping a domestic route for one abroad. It never closes a route abroad for this, so ore and
-food keep coming, and its food and equipment crises still come first. To stay fast, it weighs only the 3 cheapest sellers
-against the 3 best buyers of each good. The payback rule for selling routes applies. It closes one that has earned
-nothing for a month.
+one or two routes, its domestic ones or its poorest **selling** ones abroad, if the middleman route brings each merchant
+at least 1.5 times what those did. That is today's rule for swapping a domestic route for one abroad. It never closes a
+route that buys for this, so ore and food keep coming, and its food and equipment crises still come first. To stay fast,
+it weighs only the 3 cheapest sellers against the 3 best buyers of each good. The payback rule for selling routes
+applies. It closes one that has earned nothing for a month.
+
+*(Changed before building the second PR, and approved by the developer with its plan. The first version let it close only
+domestic routes. Measured on the first PR's game, 12 worlds: once trade is going, nearly every merchant works abroad. In
+year 20 about 2.2 countries a world have a good enough middleman route and the gold to open it, but 0.3 have the
+merchants free or at home. With selling routes included, 1.75 do, most often Mercia, Kanthira and White Mountain.)*
 
 **The player** can do the same. Best deals lists middleman routes with the rest, ranked by gold for each merchant, and
 the form for a new route gets a third choice beside Buy and Sell.

@@ -106,6 +106,7 @@ ui:
         other: 'Retreating to {to}, {count} days'
       patrolling: 'Patrolling {zone}'
       convoying: 'Convoying to {partner}'
+      convoyingBetween: 'Convoying {seller} → {buyer}'
       raiding: 'Raiding {zone}'
       supporting: 'Supporting landings in {zone}'
       restocking: 'Restocking at {port}'
@@ -114,6 +115,7 @@ ui:
     operation:
       patrol: 'Patrol: {zones}'
       convoy: 'Convoy to {partner}'
+      convoyBetween: 'Convoy {seller} → {buyer}'
       raid: 'Raid: {zone}'
       raidAtPeace: 'Raiding at peace: {amount} relations a month with {countries}'
       support: 'Landing support: {zone}'

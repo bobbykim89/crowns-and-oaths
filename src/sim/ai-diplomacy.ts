@@ -8,6 +8,7 @@ import { hasTreaty } from './diplomacy'
 import { mulWide } from './fixed'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
+import { routeEnds } from './trade'
 import type { ProposedTreaty } from './treaties'
 import { atWar } from './war'
 
@@ -66,9 +67,10 @@ export function treatyWants(
   }
   const traders = new Set<string>()
   for (const r of state.trade.routes) {
-    if (r.kind !== 'international') continue
-    if (r.owner === country) traders.add(r.partner)
-    else if (r.partner === country) traders.add(r.owner)
+    for (const end of routeEnds(r)) {
+      if (r.owner === country) traders.add(end)
+      else if (end === country) traders.add(r.owner)
+    }
   }
   for (const c of rules.countries) {
     if (traders.has(c) && open(c) && !held(c, 'customsUnion'))

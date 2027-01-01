@@ -186,6 +186,10 @@ export interface AiEconomyRules {
   shipsAtOnce: number
   /** The share of a month's tax the AI may spend a month on luxuries from abroad. */
   luxuryBudget: Fixed
+  /** A middleman route brings each merchant at least this many times what the best other new route would. */
+  middleman: Fixed
+  /** For each good it weighs middleman routes from this many cheapest sellers to as many best buyers. */
+  middlemanChoices: number
 }
 
 export interface AiRules {

@@ -185,9 +185,9 @@ interface Run {
   trade: { abroad: number; carryingOre: number; oreBrought: number; oreUsed: number }
   /**
    * Phase 20b: the months of years 11 to 20 in which a route abroad of Mercia's moved something; and, on year 20's last
-   * day, how many sea routes did last month, and the luxuries all the world made and wanted in it.
+   * day, how many sea routes and middleman routes did last month, and the luxuries all the world made and wanted in it.
    */
-  partners: { mercia: number; bySea: number; made: number; wanted: number }
+  partners: { mercia: number; bySea: number; middlemen: number; made: number; wanted: number }
   /** What trade and tariffs brought the small kingdoms over the months of years 11 to 20, in gold, and the months. */
   smallTrade: { gold: number; months: number }
   /** The Steppe's regiments of cataphracts in year 40. */
@@ -219,6 +219,12 @@ const movingAbroad = (state: GameState, country?: string) =>
       r.kind === 'international' &&
       (country === undefined || r.owner === country) &&
       (r.lastMonth?.moved ?? 0) > 0,
+  )
+/** The middleman routes that moved something last month. */
+const movingMiddlemen = (state: GameState) =>
+  state.trade.routes.filter(
+    (r): r is Extract<typeof r, { kind: 'middleman' }> =>
+      r.kind === 'middleman' && (r.lastMonth?.moved ?? 0) > 0,
   )
 const bySea = (state: GameState, r: { owner: string; partner: string }) =>
   routePath(state, rules, r.owner, r.partner) === 'sea'
@@ -259,6 +265,17 @@ function printPartners(seed: number, year: number, state: GameState): void {
   console.log(
     `seed ${seed}: year ${year} partners:\n${lines.join('\n')}\n  prices: ${ends.join(', ')}`,
   )
+}
+
+/** A line on each middleman route running: its owner, ends and good, last month's profit, and its merchants. */
+function printMiddlemen(seed: number, year: number, state: GameState): void {
+  const lines = movingMiddlemen(state).map(
+    (r) =>
+      `  ${r.owner}: ${r.seller} → ${r.buyer} ${r.good}, ` +
+      `${toNumber(r.lastMonth!.gold).toFixed(1)} gold, ${r.merchants} merchants`,
+  )
+  console.log(`seed ${seed}: year ${year} middleman routes: ${lines.length}`)
+  if (lines.length > 0) console.log(lines.join('\n'))
 }
 
 /** The small kingdoms: under 10 provinces at the start, but the two of them rich in ore. */
@@ -425,13 +442,16 @@ function run(seed: number, years: number): Run {
   const equipmentMonths = new Map<string, [number, number]>()
   const equipmentAll = new Map<string, [number, number]>()
   const trade = { abroad: 0, carryingOre: 0, oreBrought: 0, oreUsed: 0 }
-  const partners = { mercia: 0, bySea: 0, made: 0, wanted: 0 }
+  const partners = { mercia: 0, bySea: 0, middlemen: 0, made: 0, wanted: 0 }
   const small = smallKingdoms(state)
   const smallTrade = { gold: 0, months: 0 }
   const movedInYear20 = new Map<TradeGood, number>()
   // Routes abroad that bought, closed over the run, and those of them closed within a year of opening.
   let importsClosed = 0
   let importsShut = 0
+  // Middleman routes opened over the run, and those of them closed within a year.
+  let middlemenOpened = 0
+  let middlemenShut = 0
   // Of each faction's months over 10% unhappy, those short of food more than of goods, and the rest.
   const unhappyCause = new Map<string, [food: number, goods: number]>()
   const builtAtStart = buildingCounts(state)
@@ -532,8 +552,10 @@ function run(seed: number, years: number): Run {
     if ([1, 20, 40].includes((day + 1) / 365)) printMarkets(seed, (day + 1) / 365, state)
     if ([20, 40].includes((day + 1) / 365)) printArmies(seed, (day + 1) / 365, state)
     if ([10, 20, 40].includes((day + 1) / 365)) printPartners(seed, (day + 1) / 365, state)
+    if ([10, 20, 40].includes((day + 1) / 365)) printMiddlemen(seed, (day + 1) / 365, state)
     if (day + 1 === 20 * 365) {
       partners.bySea = movingAbroad(state).filter((r) => bySea(state, r)).length
+      partners.middlemen = movingMiddlemen(state).length
       for (const here of Object.values(state.countries)) {
         partners.made += toNumber(here.lastMonth?.luxuriesMade ?? 0)
         partners.wanted += toNumber(here.lastMonth?.luxuriesWanted ?? 0)
@@ -543,7 +565,11 @@ function run(seed: number, years: number): Run {
       cataphracts = new Map(regimentsByUnit(state, 'steppe')).get('cataphracts') ?? 0
     if (state.trade.routes !== before.trade.routes) {
       const open = new Set(state.trade.routes.map((r) => r.id))
+      const were = new Set(before.trade.routes.map((r) => r.id))
+      for (const r of state.trade.routes)
+        if (r.kind === 'middleman' && !were.has(r.id)) middlemenOpened++
       for (const r of before.trade.routes) {
+        if (r.kind === 'middleman' && !open.has(r.id) && state.day - r.since < 365) middlemenShut++
         if (r.kind !== 'international' || r.direction !== 'buy' || open.has(r.id)) continue
         importsClosed++
         if (state.day - r.since < 365) importsShut++
@@ -847,6 +873,10 @@ function run(seed: number, years: number): Run {
   console.log(`seed ${seed}: year 20, moved a month: ${moved.join(', ') || 'nothing'}`)
   console.log(
     `seed ${seed}: routes buying abroad closed: ${importsClosed}, ${importsShut} within a year of opening`,
+  )
+  // Printed only, for 20b.
+  console.log(
+    `seed ${seed}: middleman routes opened: ${middlemenOpened}, ${middlemenShut} closed within a year`,
   )
   return {
     start,
@@ -1249,6 +1279,13 @@ mostSeeds('in year 20 at least 5 sea routes run', (seed) => {
   const { bySea } = soak(seed).partners
   console.log(`seed ${seed}: year 20: ${bySea} sea routes moved goods`)
   expect(bySea).toBeGreaterThanOrEqual(5)
+})
+
+mostSeeds('in year 20 at least one middleman route runs', (seed) => {
+  if (YEARS < 20) return
+  const { middlemen } = soak(seed).partners
+  console.log(`seed ${seed}: year 20: ${middlemen} middleman routes moved goods`)
+  expect(middlemen).toBeGreaterThanOrEqual(1)
 })
 
 test("over years 11 to 20 small kingdoms' trade is no loss, on average", () => {

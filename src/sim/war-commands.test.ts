@@ -17,6 +17,7 @@ import {
   withRules,
   withTreaty,
   withWar,
+  withWorkingBuildings,
 } from './test-rules'
 
 const rules = testRules()
@@ -137,6 +138,49 @@ test('declaring war is refused at war, on a fellow Federation member, past a tre
   const result = applyCommand(s, rules, 'north', declare)
   expect(result.ok).toBe(true)
   if (result.ok) expect(result.state.countries.north!.diplomaticPower).toBe(fixed(80))
+})
+
+test('war with its seller or its buyer closes a middleman route; war between the two does not', () => {
+  const r = withEast((x) => {
+    x.start.owners.d = 'east'
+    x.start.capitals.east = 'd'
+  })
+  // Each with two merchants.
+  const merchants = ['a', 'c', 'd'].reduce(
+    (s, key) => withWorkingBuildings(s, r, key, ['royal_palace', 'merchant_guild']),
+    setStock(armed(r), 'north', 'gold', fixed(500)),
+  )
+  const left = (owner: string, seller: string, buyer: string) => {
+    const route: Route = {
+      id: 'route-1',
+      owner,
+      merchants: 2,
+      relationship: fixed(20),
+      stopped: false,
+      since: 0,
+      month: EMPTY_MONTH,
+      lastMonth: null,
+      limit: null,
+      kind: 'middleman',
+      seller,
+      buyer,
+      good: 'food',
+    }
+    const s = merchants
+    const result = applyCommand(
+      { ...s, trade: { ...s.trade, routes: [route] } },
+      r,
+      'north',
+      declare,
+    )
+    if (!result.ok) throw new Error(result.refusal.reason)
+    return result.state.trade.routes.length
+  }
+  // North declares war on south.
+  expect(left('north', 'south', 'east')).toBe(0)
+  expect(left('north', 'east', 'south')).toBe(0)
+  expect(left('south', 'east', 'north')).toBe(0)
+  expect(left('east', 'north', 'south')).toBe(1)
 })
 
 test('war sets relationships across the sides to 0 and ends their embassies, treaties and routes', () => {

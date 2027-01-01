@@ -2,7 +2,7 @@
 title: The AI
 topic: diplomacy
 order: 5
-keywords: ai, computer, other countries, rivals, trade, routes, merchants, within reach, old claims, busy rival, lead, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies, building, build, school, market, infirmary, equipment, minerals
+keywords: ai, computer, other countries, rivals, trade, routes, merchants, middleman, within reach, old claims, busy rival, lead, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies, building, build, school, market, infirmary, equipment, minerals
 ---
 
 Every country you don't play is run by the AI. It uses the same actions you do, by the same rules: it builds,
@@ -67,9 +67,14 @@ cargo ships it can build, and never trades with a rival.
   as if it had the ships, less what they cost. Through waters where pirates sail it opens none, except for food or
   equipment it is short of, with the ships it has.
 - **It keeps to a budget.** Minerals, consumer goods and coal together cost it at most half a month's tax, plus what
-  its routes earned by selling last month. Food and equipment it is short of aren't limited, but it
+  its routes earned by selling or as a middleman last month. Food and equipment it is short of aren't limited, but it
   stops buying food at 90 days of what its people eat.
 - **One more merchant** goes on a route that is carrying all it can, when that is worth more than a new one.
+- **It acts as a [middleman](wiki:middlemen)** when a route between two others would bring each of its merchants at least
+  1.25 times what its best other new route would. Of each good it weighs the three cheapest sellers and the three best
+  buyers. Short of two free merchants, it closes one or two of its poorest routes at home or selling abroad, if the new
+  one brings each merchant at least half as much again. It never gives up a route that buys for this. It closes a
+  middleman route that earned nothing all last month.
 - **With every merchant busy**, it closes a route abroad that moved nothing last month (but not one
   held back only until its ships are built), or gives up its poorest route
   at home for one abroad worth at least half as much again.

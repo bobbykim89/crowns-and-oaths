@@ -88,6 +88,8 @@ export function toAiRules(file: AiFile): AiRules {
       shipMonths: file.economy.shipMonths,
       shipsAtOnce: file.economy.shipsAtOnce,
       luxuryBudget: percent(file.economy.luxuryBudgetPercent),
+      middleman: percent(file.economy.middlemanPercent),
+      middlemanChoices: file.economy.middlemanChoices,
     },
     navy: { ready: percent(file.navy.readyPercent), splitFrom: file.navy.splitFrom },
     choices: {

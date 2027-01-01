@@ -2,7 +2,7 @@ import type { GameRules, GameState } from './game'
 import { hasBuilding, mayDock, type Fleet } from './navy'
 import { shipOf, type SeaZoneRules } from './navy-rules'
 import { ownedBy } from './ownership'
-import { landingPorts, routePath } from './trade'
+import { landingPorts, routeEnds, routePath, type Route } from './trade'
 
 // How fleets get about: their speed, the days a zone takes, and paths over sea zones to a zone or a port.
 
@@ -186,4 +186,16 @@ function sail(
     }
   }
   return null
+}
+
+/**
+ * The zones `route`'s goods sail, each once: none by land or at home; a middleman's from its seller's port home, then
+ * on to its buyer's.
+ */
+export function routeZones(state: GameState, rules: GameRules, route: Route): readonly string[] {
+  const out = routeEnds(route).map(
+    (end) => seaRouteZones(state, rules, route.owner, end)?.zones ?? [],
+  )
+  if (route.kind !== 'middleman') return out.flat()
+  return [...new Set([...out[0]!].reverse().concat(out[1]!))]
 }

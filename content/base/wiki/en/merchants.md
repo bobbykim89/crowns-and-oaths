@@ -2,10 +2,10 @@
 title: Merchants
 topic: trade
 order: 3
-keywords: merchant, merchants, merchant guild, guild, trading port, port, add merchant, remove merchant
+keywords: merchant, merchants, middleman, merchant guild, guild, trading port, port, add merchant, remove merchant
 ---
 
-Every [trade route](wiki:trade-routes) needs at least one merchant. Merchants come from buildings:
+Every [trade route](wiki:trade-routes) needs at least one merchant, and a [middleman route](wiki:middlemen) two. Merchants come from buildings:
 
 | Building       | Merchants | Also                                         | Where              |
 | -------------- | --------- | -------------------------------------------- | ------------------ |
@@ -22,7 +22,9 @@ to 30 gold of goods a month abroad, 15 at home (see [Trade routes](wiki:trade-ro
 what its partner wants or can spare gains nothing from another; its row says so.
 **- Merchant** takes one off. A route keeps at least one; close it to free the last.
 
+A middleman route takes and frees them two at a time, one for each end, and each pair carries what one merchant does.
+
 ## Losing a building
 
 If you have fewer merchants than are working, merchants come off your newest routes first, and a route left
-with none closes.
+with none closes. A middleman route gives up a pair at a time.

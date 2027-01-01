@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { aiDay } from './ai'
 import { applyCommand, type Command } from './commands'
-import { routeValue } from './ai-route-value'
+import { middlemanWorth } from './ai-middleman'
+import { newRouteMemo, routeValue } from './ai-route-value'
 import { equipmentRouteMove, foodRouteMove, importStops, routeMove } from './ai-trade'
 import { fromDayNumber } from './calendar'
 import { emptyLedger, foodDemand } from './economy-state'
@@ -10,14 +11,19 @@ import { routeForecast } from './forecast'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { provinceOutput } from './province-output'
 import { openingCost, type Route } from './trade'
+import { closeTrade, tradeDay } from './trade-day'
 import {
   addArmy,
+  middlemanRules,
+  middlemanWorld,
+  seaMiddlemanRules,
   setStock,
   testRules,
   withBuildings,
   withEast,
   withHarbour,
   withMarket,
+  withMiddleman,
   withProvince,
   withWar,
   withWorkingBuildings,
@@ -68,7 +74,10 @@ test('food and luxuries sell only to a partner that wants them', () => {
 })
 
 test("a sea route's value is cut to the owner's cargo share", () => {
-  const harbour = withHarbour()
+  // A cheap opening: east's empty store wants 2 gold of food once, and must pay it back.
+  const harbour = withHarbour((r) => {
+    r.trade.open = { ...r.trade.open, monthsOfTax: 0, minGold: fixed(1) }
+  })
   let s = newGame(harbour, 1, 'south', { ai: true })
   s = setStock(setStock(s, 'north', 'food', fixed(1_000_000)), 'east', 'food', 0)
   s = { ...s, navy: { ...s.navy, merchant: {} } }
@@ -742,4 +751,197 @@ test('a country that can never build a ship does not open the same sea route aga
     for (const route of overseas(s)) opened.add(route.id)
   }
   expect(opened.size).toBeLessThanOrEqual(1)
+})
+
+// The AI's middlemen (Phase 20b): south, an AI, between north and east, with its guilds' 4 merchants.
+
+const carry = { type: 'openMiddleman', seller: 'north', buyer: 'east', good: 'minerals' } as const
+const close = (route: string) => ({ type: 'routeAction', route, action: 'close' }) as const
+const opens = (commands: readonly Command[]) => commands.filter((c) => c.type === 'openMiddleman')
+/** South between north and an east paying `sells` times minerals' value; opening costs 1, and a route at home pays well. */
+const paying = (sells: number, taxes = 600) => {
+  const r = middlemanRules((x) => {
+    x.trade.open = { ...x.trade.open, monthsOfTax: 0, minGold: fixed(1) }
+    const { tax } = x.economy.classes
+    for (const c of Object.keys(tax) as (keyof typeof tax)[]) tax[c] *= taxes
+  })
+  let s = { ...middlemanWorld(r, 'north'), ai: true }
+  s = withMarket(s, r, 'east', { minerals: [0, 1000] }, { minerals: sells })
+  return { r, s }
+}
+const pays = (s: GameState, r: GameRules) => middlemanWorth(s, r, 'south', carry, newRouteMemo())
+/** East paying what makes south's middleman route worth `gold` a month, which grows evenly with the price. */
+const worthIn = (gold: number): { s: GameState; r: GameRules } => {
+  const at = (sells: number) => {
+    const { r, s } = paying(sells)
+    return pays(s, r) / 1e6
+  }
+  const [low, high] = [at(1), at(2)]
+  return paying(1 + (gold - low) / (high - low))
+}
+const home = { type: 'openDomesticRoute', province: 'c' } as const
+const homeWorth = (() => {
+  const { r, s } = paying(2)
+  return routeValue(s, r, 'south', home) / 1e6
+})()
+/** What it is worth once open: its own tax counts. */
+const heldWorth = (() => {
+  const { r, s } = paying(2)
+  return routeValue(issue(s, r, [home]), r, 'south', home) / 1e6
+})()
+
+test('with two merchants free, the AI opens a middleman route worth 1.25 times its best other', () => {
+  expect(homeWorth).toBeGreaterThan(0)
+  const well = worthIn(2 * homeWorth * 1.26)
+  expect(routeMove(well.s, well.r, 'south')).toEqual([carry])
+  const barely = worthIn(2 * homeWorth * 1.24)
+  expect(routeMove(barely.s, barely.r, 'south')).toEqual([home])
+})
+
+/** South's four merchants all on one domestic route. */
+const occupied = ({ s, r }: { s: GameState; r: GameRules }) => {
+  const x = issue(s, r, [home])
+  const first = x.trade.routes[0]!
+  return { r, s: { ...x, trade: { ...x.trade, routes: [{ ...first, merchants: 4 }] } } }
+}
+
+test('short of merchants, the AI closes its poorest domestic or selling routes', () => {
+  const { s, r } = occupied(worthIn(2 * heldWorth * 1.51))
+  const routes = [1, 2, 3, 4].map((n) => ({
+    ...s.trade.routes[0]!,
+    id: `route-${n}`,
+    merchants: 1,
+  })) as Route[]
+  const busy = { ...s, trade: { ...s.trade, routes } }
+  expect(routeMove(busy, r, 'south')).toEqual([close('route-1'), close('route-2'), carry])
+  const less = worthIn(2 * heldWorth * 1.49)
+  expect(routeMove({ ...less.s, trade: busy.trade }, less.r, 'south')).toEqual([])
+  // One merchant free: one route gives way.
+  const three = { ...s, trade: { ...s.trade, routes: routes.slice(0, 3) } }
+  expect(routeMove(three, r, 'south')).toEqual([close('route-1'), carry])
+  // A selling route that brings less goes first, by what it earned when it can sell no more today.
+  const selling = (gold: number): Route => ({
+    ...(routes[3] as Extract<Route, { kind: 'domestic' }>),
+    kind: 'international',
+    partner: 'east',
+    good: 'goods',
+    direction: 'sell',
+    lastMonth: { moved: fixed(1), gold: fixed(gold), tariff: 0 },
+  })
+  const with_ = (route: Route) => ({
+    ...s,
+    trade: { ...s.trade, routes: [...routes.slice(0, 3), route] },
+  })
+  expect(routeMove(with_(selling(heldWorth / 2)), r, 'south')).toEqual([
+    close('route-4'),
+    close('route-1'),
+    carry,
+  ])
+  expect(routeMove(with_(selling(heldWorth * 2)), r, 'south')).toEqual([
+    close('route-1'),
+    close('route-2'),
+    carry,
+  ])
+  // A route that buys never gives way, however little it brings.
+  const buying = { ...selling(0), direction: 'buy', good: 'coal' } as Route
+  expect(routeMove(with_(buying), r, 'south')).toEqual([close('route-1'), close('route-2'), carry])
+  const onlyBuying = [1, 2, 3, 4].map((n) => ({ ...buying, id: `route-${n}` }))
+  const ore = { ...s, trade: { ...s.trade, routes: onlyBuying } }
+  expect(opens(routeMove(ore, r, 'south'))).toEqual([])
+})
+
+test('if the new middleman route would be refused, the AI closes nothing', () => {
+  const { s, r } = occupied(worthIn(2 * homeWorth * 3))
+  expect(routeMove(s, r, 'south')).toEqual([close(s.trade.routes[0]!.id), carry])
+  // No gold to open it.
+  expect(routeMove(setStock(s, 'south', 'gold', 0), r, 'south')).toEqual([])
+  // Or only what it keeps for a workshop.
+  const short = withArmyShort(s, r)
+  expect(routeMove(setStock(short, 'south', 'gold', fixed(2)), r, 'south')).toEqual([])
+})
+/** South with an army whose equipment is short, so it keeps the gold for a workshop. */
+const withArmyShort = (s: GameState, r: GameRules) =>
+  setStock(addArmy(s, r, 'army-9', 'south', 'c', ['knight', 'knight']), 'south', 'equipment', 0)
+
+const middling = (change: Partial<Extract<Route, { kind: 'middleman' }>>) => {
+  const { s, r } = worthIn(2 * homeWorth * 3)
+  return { r, s: withMiddleman(s, ['south', 'north', 'east'], change) }
+}
+
+test('the AI adds a pair to a full middleman route, and closes one that earned nothing for a month', () => {
+  const full = middling({ limit: null })
+  expect(routeMove(full.s, full.r, 'south')).toEqual([
+    { type: 'routeAction', route: 'route-1', action: 'addMerchant' },
+  ])
+  const held = middling({ limit: 'wants' })
+  expect(routeMove(held.s, held.r, 'south')).toEqual([home])
+  const none = { moved: 0, gold: 0, tariff: 0 }
+  const idle = middling({ limit: 'price', lastMonth: none, month: none })
+  expect(routeMove(idle.s, idle.r, 'south')).toEqual([close('route-1')])
+  // It earned something last month, or has since.
+  const some = { moved: fixed(1), gold: fixed(1), tariff: 0 }
+  for (const earned of [
+    { lastMonth: some },
+    { lastMonth: none, month: some },
+    { lastMonth: null },
+  ]) {
+    const { s, r } = middling({ limit: 'price', ...earned })
+    expect(routeMove(s, r, 'south')).toEqual([home])
+  }
+})
+
+test('an idle middleman route waiting for its ships stays open', () => {
+  const r = seaMiddlemanRules()
+  const none = { moved: 0, gold: 0, tariff: 0 }
+  const s = withMiddleman(middlemanWorld(r, 'south'), ['north', 'south', 'east'], {
+    limit: 'cargo',
+    lastMonth: none,
+  })
+  const ships = (caravel: number) => ({
+    ...s,
+    navy: {
+      ...s.navy,
+      merchant: { ...s.navy.merchant, north: { caravel, carrack: 0, galleon: 0 } },
+    },
+  })
+  expect(routeMove(ships(0), r, 'north')).toEqual([close('route-1')])
+  expect(routeMove(ships(1), r, 'north')).not.toContainEqual(close('route-1'))
+})
+
+test('a food crisis may close a middleman route', () => {
+  const { s, r } = middling({
+    merchants: 4,
+    lastMonth: { moved: fixed(1), gold: fixed(1), tariff: 0 },
+  })
+  const hungry = setStock(setStock(s, 'south', 'food', 0), 'east', 'food', fixed(1_000_000))
+  expect(foodRouteMove(hungry, r, 'south')).toEqual([
+    close('route-1'),
+    expect.objectContaining({ type: 'openRoute', good: 'food', direction: 'buy' }),
+  ])
+})
+
+test('over two years the AI does not open, close and reopen the same middleman route', () => {
+  const { s: start, r } = paying(2, 1)
+  /** North always has minerals, and east, which works none of its own, always wants them. */
+  const held = (s: GameState) => {
+    const north = withMarket(
+      setStock(s, 'north', 'minerals', 1e12),
+      r,
+      'north',
+      {},
+      { minerals: 0.5 },
+    )
+    const east = setStock(setStock(north, 'east', 'minerals', 0), 'east', 'gold', fixed(100_000))
+    return withMarket(east, r, 'east', { minerals: [0, 100] }, { minerals: 2 })
+  }
+  let s = start
+  const ids = new Set<string>()
+  for (let i = 0; i < 24 * 31; i++) {
+    // Trade and the AI alone: the economy would set each day's flows by what east's land really uses.
+    s = { ...s, day: s.day + 1 }
+    if (fromDayNumber(r.calendar, s.day).day === 1) s = closeTrade(s, r)
+    s = aiDay(tradeDay(held(s), r), r)
+    for (const x of s.trade.routes) if (x.kind === 'middleman' && x.owner === 'south') ids.add(x.id)
+  }
+  expect(ids.size).toBe(1)
 })

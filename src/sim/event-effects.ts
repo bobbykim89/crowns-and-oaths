@@ -24,7 +24,7 @@ import { coloniesOf, factionOf, isColony, metersOf } from './faction-rules'
 import { meterValue, moveMeter } from './meters'
 import { makePeace } from './peace'
 import { breakTreaty, withTreaty } from './treaties'
-import { isActive } from './trade'
+import { isActive, routeEnds } from './trade'
 import { inAnyWar, onSameSide, sideIn, truceBetween, warBetween, warsOf } from './war'
 import { BLOCKING_TREATIES, declareWar } from './war-sides'
 import { plotProblem, runPlot } from './plots'
@@ -185,8 +185,9 @@ export function conditionHolds(
       return state.trade.routes.some(
         (r) =>
           r.owner === country &&
-          r.kind === 'international' &&
-          (condition.partner === null || names(rules, condition.partner, r.partner)) &&
+          routeEnds(r).some(
+            (end) => condition.partner === null || names(rules, condition.partner, end),
+          ) &&
           isActive(state, rules, r),
       )
   }
@@ -775,8 +776,7 @@ export function applyEffects(
       case 'routeRelationship': {
         const routes = s.trade.routes.map((r) =>
           r.owner === country &&
-          r.kind === 'international' &&
-          (effect.partner === null || names(rules, effect.partner, r.partner))
+          routeEnds(r).some((end) => effect.partner === null || names(rules, effect.partner, end))
             ? { ...r, relationship: Math.min(HUNDRED, Math.max(0, r.relationship + effect.amount)) }
             : r,
         )

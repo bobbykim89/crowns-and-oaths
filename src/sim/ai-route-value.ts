@@ -9,9 +9,9 @@ import {
   otherNeed,
   pathOf,
   routeForecast,
-  type Abroad,
   type ForecastMemo,
   type RouteOffer,
+  type Trading,
 } from './forecast'
 import { withLuxuries } from './first-day'
 import type { GameRules, GameState } from './game'
@@ -66,7 +66,8 @@ export function partners(state: GameState, rules: GameRules, country: string): s
   )
 }
 
-const partnersOf = (state: GameState, rules: GameRules, country: string, memo: RouteMemo) =>
+/** `country`'s `partners`, listed once a memo. */
+export const partnersOf = (state: GameState, rules: GameRules, country: string, memo: RouteMemo) =>
   (memo.partners ??= partners(state, rules, country))
 
 /** The best price of `good` among the partners `country` can sell to that want some; 0 with none. */
@@ -113,8 +114,8 @@ export function luxuryMarket(
   for (const r of state.trade.routes)
     if (
       r.owner === country &&
-      r.kind === 'international' &&
-      !(r.good === 'luxuries' && r.direction === 'sell')
+      r.kind !== 'domestic' &&
+      !(r.kind === 'international' && r.good === 'luxuries' && r.direction === 'sell')
     )
       merchants -= r.merchants
   if (merchants <= 0) return 0
@@ -231,7 +232,7 @@ function spare(
  * Whether `country` can build the ships a route needs. A new one: the gold it costs to open spent first, and only with
  * no other route still waiting for ships, which would come first.
  */
-function buildsShips(
+export function buildsShips(
   state: GameState,
   rules: GameRules,
   country: string,
@@ -246,7 +247,7 @@ function buildsShips(
 }
 
 /** Whether pirates sail now on the way from `country` to `partner` by sea. */
-function piratesOnTheWay(
+export function piratesOnTheWay(
   state: GameState,
   rules: GameRules,
   country: string,
@@ -263,7 +264,7 @@ function piratesOnTheWay(
  * What the ships `route` adds cost its owner a month: those it needs beyond what the owner has or is building and its
  * other routes leave spare, at a cargo ship's gold and its goods' value, over `shipMonths`.
  */
-export function shipsMonthly(state: GameState, rules: GameRules, route: Abroad): Fixed {
+export function shipsMonthly(state: GameState, rules: GameRules, route: Trading): Fixed {
   const need = routeNeed(state, rules, route)
   if (need === 0) return 0
   const { owner } = route

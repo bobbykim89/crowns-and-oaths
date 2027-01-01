@@ -33,7 +33,8 @@ import type { Dynasty } from './dynasty'
 import { fixed, mul, ONE, percent, type Fixed } from './fixed'
 import { emptyFactionRules, type GreatRevoltRules, type MeterRules } from './faction-rules'
 import { emptyHeritageRules, type HeritageEffect } from './heritage-rules'
-import { advanceDay, type GameRules, type GameState } from './game'
+import { EMPTY_MONTH, type MiddlemanRoute } from './trade'
+import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
 import type { AiProfile, AiRules, AiWeights, Temperament } from './ai-rules'
 import { armySoldiers, maxMorale, type Army, type Battle } from './military'
@@ -1292,6 +1293,44 @@ export function withRules(edit: (rules: Mutable<GameRules>) => void): GameRules 
   return rules as GameRules
 }
 
+/** Adds east, which holds no land, to `r`: see `withEast`. */
+function addEast(r: Mutable<GameRules>): void {
+  r.countries.push('east')
+  r.dynasty.realms.east = { government: 'empire', culture: 'test' }
+  r.start.dynasties.east = {
+    house: null,
+    ruler: { given: 'gus', sex: 'male', age: 45, regnal: 1, trait: 'pious' },
+    spouse: { given: 'fay', age: 40 },
+    children: [],
+  }
+  r.start.relations.value[pairKey('north', 'east')] = fixed(20)
+  r.start.relations.attitude[pairKey('north', 'east')] = 'hostile'
+  r.start.relations.value[pairKey('south', 'east')] = fixed(70)
+  r.start.relations.attitude[pairKey('south', 'east')] = 'friendly'
+}
+
+/** Gives east in `r` its harbour, f: see `withHarbour`. */
+function addHarbour(r: Mutable<GameRules>): void {
+  r.provinces.push({
+    key: 'f',
+    terrain: 'plains',
+    features: ['shore'],
+    region: 'east',
+    neighbors: [],
+    waters: ['north_sea'],
+    seaZones: ['north_sea'],
+    luxury: null,
+  })
+  r.seas.find((s) => s.key === 'north_sea')!.touches.push('f')
+  r.start.owners.f = 'east'
+  r.start.capitals.east = 'f'
+  r.start.population.f = 10_000
+  r.start.buildings.e = ['trading_port']
+  r.start.buildings.f = ['trading_port']
+  r.start.relations.value[pairKey('north', 'east')] = fixed(50)
+  r.start.relations.attitude[pairKey('north', 'east')] = 'neutral'
+}
+
 /**
  * The test rules plus `east`: an empire of culture `test` with no provinces, ruled by Emperor Gus (45,
  * pious) and his wife Fay, childless.
@@ -1299,18 +1338,7 @@ export function withRules(edit: (rules: Mutable<GameRules>) => void): GameRules 
  */
 export function withEast(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
   return withRules((r) => {
-    r.countries.push('east')
-    r.dynasty.realms.east = { government: 'empire', culture: 'test' }
-    r.start.dynasties.east = {
-      house: null,
-      ruler: { given: 'gus', sex: 'male', age: 45, regnal: 1, trait: 'pious' },
-      spouse: { given: 'fay', age: 40 },
-      children: [],
-    }
-    r.start.relations.value[pairKey('north', 'east')] = fixed(20)
-    r.start.relations.attitude[pairKey('north', 'east')] = 'hostile'
-    r.start.relations.value[pairKey('south', 'east')] = fixed(70)
-    r.start.relations.attitude[pairKey('south', 'east')] = 'friendly'
+    addEast(r)
     edit(r)
   })
 }
@@ -1321,26 +1349,105 @@ export function withEast(edit: (rules: Mutable<GameRules>) => void = () => {}): 
  */
 export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
   return withEast((r) => {
-    r.provinces.push({
-      key: 'f',
-      terrain: 'plains',
-      features: ['shore'],
-      region: 'east',
-      neighbors: [],
-      waters: ['north_sea'],
-      seaZones: ['north_sea'],
-      luxury: null,
-    })
-    r.seas.find((s) => s.key === 'north_sea')!.touches.push('f')
-    r.start.owners.f = 'east'
-    r.start.capitals.east = 'f'
-    r.start.population.f = 10_000
-    r.start.buildings.e = ['trading_port']
-    r.start.buildings.f = ['trading_port']
-    r.start.relations.value[pairKey('north', 'east')] = fixed(50)
-    r.start.relations.attitude[pairKey('north', 'east')] = 'neutral'
+    addHarbour(r)
     edit(r)
   })
+}
+
+/** The base game's 30 gold a merchant, a guild with no bonus to growth or tariffs, and no AI with a rival. */
+const plainTrade = (r: Mutable<GameRules>) => {
+  r.ai = { ...r.ai, profiles: r.ai.profiles.map((p) => ({ ...p, rivals: [] })) }
+  r.trade.merchantGoldPerMonth = fixed(30)
+  r.buildings = r.buildings.map((b) =>
+    b.id === 'merchant_guild'
+      ? { ...b, effects: { ...b.effects, tariffBonus: 0, growthBonus: 0 } }
+      : b,
+  )
+}
+
+/**
+ * Rules for a middleman: `withEast` where east holds d, its capital, so south's c touches both north's a and d;
+ * 30 gold a merchant, and a merchant guild that only gives merchants.
+ */
+export function middlemanRules(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withEast((r) => {
+    r.start.owners.d = 'east'
+    r.start.capitals.east = 'd'
+    plainTrade(r)
+    edit(r)
+  })
+}
+
+/** `withHarbour` with the same trade: east's f is reached only by sea. */
+export function seaMiddlemanRules(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withHarbour((r) => {
+    plainTrade(r)
+    edit(r)
+  })
+}
+
+/** The same with south reached by sea too, over the deep: north's e touches only the north sea, where f also lies. */
+export function twoSeaMiddlemanRules(
+  edit: (rules: Mutable<GameRules>) => void = () => {},
+): GameRules {
+  return withSeaLane((r) => {
+    addEast(r)
+    addHarbour(r)
+    r.start.buildings.e = [...r.start.buildings.e!, 'shipyard', 'military_port']
+    plainTrade(r)
+    edit(r)
+  })
+}
+
+/** `state` with only `owner`'s middleman route, of one pair, from `seller` to `buyer`. */
+export function withMiddleman(
+  state: GameState,
+  [owner, seller, buyer]: readonly [owner: string, seller: string, buyer: string],
+  change: Partial<MiddlemanRoute> = {},
+): GameState {
+  const route: MiddlemanRoute = {
+    id: 'route-1',
+    owner,
+    merchants: 2,
+    relationship: fixed(100),
+    stopped: false,
+    since: state.day,
+    month: EMPTY_MONTH,
+    lastMonth: null,
+    limit: null,
+    kind: 'middleman',
+    seller,
+    buyer,
+    good: 'minerals',
+    ...change,
+  }
+  return { ...state, trade: { ...state.trade, routes: [route], next: 2 } }
+}
+
+/**
+ * Three rich countries with no armies, at 50 with each other, north and south with two guilds in their capitals. North
+ * has endless minerals at half their value and uses none; east has none, uses 100 a day and pays twice their value.
+ */
+export function middlemanWorld(rules: GameRules, player = 'south'): GameState {
+  let s = newGame(rules, 1, player)
+  s = { ...s, military: { ...s.military, armies: {} } }
+  for (const key of ['a', 'c']) {
+    const built = [...s.provinces[key]!.buildings, 'merchant_guild', 'merchant_guild']
+    s = withWorkingBuildings(s, rules, key, built)
+  }
+  for (const id of ['north', 'south', 'east']) {
+    s = withMarket(setStock(s, id, 'gold', fixed(100_000)), rules, id)
+  }
+  for (const [a, b] of [
+    ['north', 'south'],
+    ['north', 'east'],
+    ['south', 'east'],
+  ] as const) {
+    s = withRelation(s, a, b, 50)
+  }
+  s = withMarket(setStock(s, 'north', 'minerals', 1e12), rules, 'north', {}, { minerals: 0.5 })
+  s = setStock(s, 'east', 'minerals', 0)
+  return withMarket(s, rules, 'east', { minerals: [0, 100] }, { minerals: 2 })
 }
 
 /**
@@ -1392,7 +1499,7 @@ export function withSeaLane(edit: (rules: Mutable<GameRules>) => void = () => {}
   })
 }
 
-function editCountry(state: GameState, id: string, edit: Partial<CountryState>): GameState {
+export function editCountry(state: GameState, id: string, edit: Partial<CountryState>): GameState {
   return { ...state, countries: { ...state.countries, [id]: { ...state.countries[id]!, ...edit } } }
 }
 
@@ -1708,6 +1815,8 @@ export const TEST_AI_RULES: AiRules = {
     shipMonths: 24,
     shipsAtOnce: 2,
     luxuryBudget: percent(25),
+    middleman: percent(125),
+    middlemanChoices: 3,
   },
   navy: { ready: percent(50), splitFrom: 6 },
   choices: {

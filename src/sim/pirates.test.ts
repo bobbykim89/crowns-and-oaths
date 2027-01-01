@@ -19,7 +19,16 @@ import {
 } from './pirates'
 import { operationZones } from './operations'
 import type { Route } from './trade'
-import { addFleet, setStock, withLanding, withSeaLane, withWar } from './test-rules'
+import {
+  addFleet,
+  setStock,
+  withLanding,
+  withSeaLane,
+  withWar,
+  middlemanWorld,
+  twoSeaMiddlemanRules,
+  withMiddleman,
+} from './test-rules'
 
 const rules = withSeaLane()
 
@@ -469,4 +478,34 @@ test("cargo ships pirates sink count in their owner's record", () => {
   const s = sinkCargoDay(addPirateFleet(sinking(4), rules, 'north_deep', 3), rules)
   expect(s.records.north!.ships.cargoLost).toBe(2)
   expect(s.records.north!.ships.lost).toBe(0)
+})
+
+// Middleman routes (Phase 20b): north between south, over the deep, and east on the north sea.
+const ends = twoSeaMiddlemanRules()
+const between = (): GameState => {
+  const s = withMiddleman(middlemanWorld(ends, 'north'), ['north', 'south', 'east'])
+  const merchant = { ...s.navy.merchant, north: { caravel: 4, carrack: 0, galleon: 0 } }
+  return { ...s, day: s.day - (s.day % 7), navy: { ...s.navy, merchant } }
+}
+
+test('pirates find a middleman route at either end', () => {
+  expect(pirateWaters(between(), ends)).toEqual([
+    { zone: 'north_sea', owners: ['north'] },
+    { zone: 'north_deep', owners: ['north'] },
+    { zone: 'south_sea', owners: ['north'] },
+  ])
+  for (const zone of ['north_sea', 'south_sea']) {
+    const s = addPirateFleet(between(), ends, zone, 2)
+    expect(merchant(sinkCargoDay(s, ends)).caravel, zone).toBe(3)
+  }
+})
+
+test('a ship sunk on a middleman route loses its share of a week in gold', () => {
+  const s = addPirateFleet(between(), ends, 'south_sea', 2)
+  const after = sinkCargoDay(s, ends)
+  // A week of 30 gold a month over its need of 12.
+  const share = roundDiv(roundDiv(fixed(30) * 7, 30), 12)
+  expect(cargoLoss(s, ends, s.trade.routes[0]!, 1)).toEqual({ stock: 'gold', amount: share })
+  expect(after.countries.north!.stock.gold).toBe(s.countries.north!.stock.gold - share)
+  expect(after.countries.north!.stock.minerals).toBe(s.countries.north!.stock.minerals)
 })

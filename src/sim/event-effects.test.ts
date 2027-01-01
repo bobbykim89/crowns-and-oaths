@@ -765,6 +765,46 @@ test('hasRoute holds with a running route to that partner or faction', () => {
   expect(has(withRoutes(g(), [routeOf('north', null)]), 'south')).toBe(false)
 })
 
+test('a middleman route counts as a route with each of its ends', () => {
+  const r = withEast((x) => {
+    x.start.owners.d = 'east'
+  })
+  const { id, owner, merchants, relationship, stopped, since, month, lastMonth, limit } = routeOf(
+    'south',
+    null,
+  )
+  const route: Route = {
+    id,
+    owner,
+    merchants,
+    relationship,
+    stopped,
+    since,
+    month,
+    lastMonth,
+    limit,
+    kind: 'middleman',
+    seller: 'north',
+    buyer: 'east',
+    good: 'food',
+  }
+  const s = withRoutes(normal(newGame(r, 1, 'south')), [route])
+  const has = (partner: string | null) =>
+    conditionHolds(s, r, 'south', null, { kind: 'hasRoute', partner })
+  expect([has('north'), has('east'), has(null)]).toEqual([true, true, true])
+  const moved = (partner: string) =>
+    applyEffects(
+      s,
+      r,
+      'south',
+      none,
+      [{ kind: 'routeRelationship', partner, amount: fixed(10) }],
+      source,
+    ).state.trade.routes[0]!.relationship
+  expect(moved('north')).toBe(fixed(60))
+  expect(moved('east')).toBe(fixed(60))
+})
+
 test('relation with a faction changes every country of it', () => {
   const r = withFaction(withFaction(withEast(), 'south', 'kush', []), 'east', 'kush', [])
   const s = normal(newGame(r, 1, 'north'))

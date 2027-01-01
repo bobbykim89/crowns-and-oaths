@@ -1352,6 +1352,8 @@ export const TEST_AI = {
     shipMonths: 24,
     shipsAtOnce: 2,
     luxuryBudgetPercent: 25,
+    middlemanPercent: 125,
+    middlemanChoices: 3,
   },
   navy: { readyPercent: 50, splitFrom: 6 },
   choices: {

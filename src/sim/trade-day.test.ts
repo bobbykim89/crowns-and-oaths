@@ -9,12 +9,16 @@ import { fixed, mul, mulWide, ONE, percent, ratio, roundDiv } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import {
   editDynasty,
+  middlemanRules,
+  middlemanWorld,
+  seaMiddlemanRules,
   setStock,
   testRules,
   treaty,
   withBuildings,
   withHarbour,
   withLuxuriesToday,
+  withMarket,
   withResearchBonuses,
   withRules,
   withRulerTrait,
@@ -728,4 +732,145 @@ test('a route that moves nothing adds no kind', () => {
   const s = tradeDay(luxuryRoute({ made: 100, kinds: { spices: 100 } }, { wanted: 0 }), roomy)
   expect(route(s).month.moved).toBe(0)
   expect(s.countries.south!.month.luxuryKinds).toEqual([])
+})
+
+// Middleman routes (Phase 20b): south between north, which sells, and east, which buys.
+
+const between = middlemanRules()
+/** `owner`'s middleman route in `s` at a full trade relationship. */
+const carrying = (
+  s: GameState,
+  good = 'minerals',
+  r: GameRules = between,
+  [owner, seller, buyer]: readonly [string, string, string] = ['south', 'north', 'east'],
+): GameState => {
+  const result = applyCommand({ ...s, player: owner }, r, owner, {
+    type: 'openMiddleman',
+    seller,
+    buyer,
+    good,
+  } as Command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  const trade = result.state.trade
+  const routes = trade.routes.map((x) => ({ ...x, relationship: fixed(100) }))
+  return { ...result.state, player: s.player, trade: { ...trade, routes } }
+}
+const month = (s: GameState, r: GameRules = between) => {
+  let g = s
+  for (let i = 0; i < 31; i++) g = tradeDay(g, r)
+  return g
+}
+const gold = (s: GameState, id: string) => s.countries[id]!.month.gold
+
+test('a middleman route earns the difference in price, and a tariff at both ends', () => {
+  const s = carrying(middlemanWorld(between))
+  const g = month(s)
+  // 30 gold of minerals at their value: 300, bought at 0.05 and sold at 0.2.
+  const { moved, gold: profit, tariff } = route(g).month
+  expect(moved / ONE).toBeCloseTo(300, 2)
+  expect(profit / ONE).toBeCloseTo(45, 2)
+  expect(tariff / ONE).toBeCloseTo(7.5, 2)
+  const earned = (id: string) => [
+    (gold(g, id).trade - gold(s, id).trade) / ONE,
+    gold(g, id).tariffs / ONE,
+  ]
+  expect(earned('north')[0]).toBeCloseTo(15, 2)
+  expect(earned('north')[1]).toBeCloseTo(1.5, 2)
+  expect(earned('east')[0]).toBeCloseTo(-60, 2)
+  expect(earned('east')[1]).toBeCloseTo(6, 2)
+  expect(earned('south')).toEqual([profit / ONE, tariff / ONE])
+  // Every coin paid is received, and the goods never pass through south.
+  const total = (x: GameState) =>
+    Object.values(x.countries).reduce((sum, c) => sum + c.stock.gold - c.month.gold.tariffs, 0)
+  expect(total(g)).toBe(total(s))
+  expect(g.countries.south!.stock.minerals).toBe(s.countries.south!.stock.minerals)
+  expect(g.countries.north!.stock.minerals).toBe(1e12 - moved)
+  expect(g.countries.east!.stock.minerals).toBe(moved)
+})
+
+test('it moves no more than the seller spares, the buyer wants and the buyer can pay', () => {
+  const s = carrying(middlemanWorld(between))
+  const day = (x: GameState) => {
+    const { month: m, limit } = route(tradeDay(x, between))
+    return [m.moved, limit]
+  }
+  expect(day(setStock(s, 'north', 'minerals', fixed(1)))).toEqual([fixed(1), 'spare'])
+  const east = withMarket(s, between, 'east', { minerals: [0, 1] }, { minerals: 2 })
+  const { want } = stockLevels(east, between, 'east', 'minerals')
+  expect(day(setStock(east, 'east', 'minerals', want - fixed(0.5)))).toEqual([fixed(0.5), 'wants'])
+  const reserve = monthOfTax(s, between, 'east') * between.trade.reserveMonthsOfTax
+  // 0.2 gold buys one.
+  expect(day(setStock(s, 'east', 'gold', reserve + fixed(0.2)))).toEqual([fixed(1), 'gold'])
+})
+
+test('it moves nothing while the buyer pays no more than the seller asks', () => {
+  const s = carrying(middlemanWorld(between))
+  for (const factor of [0.5, 0.4]) {
+    const flat = withMarket(s, between, 'east', { minerals: [0, 100] }, { minerals: factor })
+    const after = tradeDay(flat, between)
+    expect([route(after).month.moved, route(after).limit]).toEqual([0, 'price'])
+    expect(after.countries.south!.stock.gold).toBe(flat.countries.south!.stock.gold)
+  }
+})
+
+test('it moves with an empty treasury', () => {
+  const s = carrying(middlemanWorld(between))
+  const moved = route(tradeDay(s, between)).month.moved
+  expect(moved).toBeGreaterThan(0)
+  expect(route(tradeDay(setStock(s, 'south', 'gold', 0), between)).month.moved).toBe(moved)
+})
+
+test('luxuries count as sold by the seller and bought by the buyer, never the owner', () => {
+  let s = middlemanWorld(between)
+  s = withLuxuriesToday(s, 'north', { made: 100, kinds: { spices: 100 } })
+  s = withLuxuriesToday(withLuxuriesToday(s, 'south', { wanted: 50 }), 'east', { wanted: 100 })
+  s = withMarket(s, between, 'east', {}, { luxuries: 2 })
+  const g = tradeDay(carrying(s, 'luxuries'), between)
+  const { moved } = route(g).month
+  expect(moved).toBeGreaterThan(0)
+  const { north, south, east } = g.countries
+  expect(north!.luxuriesToday.sold).toBe(moved)
+  expect(north!.month.luxuriesSold).toBe(moved)
+  expect(east!.luxuriesToday.bought).toBe(moved)
+  expect(east!.month.luxuriesWorth).toBe(mul(moved, fixed(1.5)))
+  expect(east!.month.luxuryKinds).toEqual(['spices'])
+  expect([south!.luxuriesToday.bought, south!.luxuriesToday.sold]).toEqual([0, 0])
+  expect(south!.month.luxuryKinds).toEqual([])
+})
+
+test("its profit adds to an AI owner's import budget", () => {
+  const s = { ...carrying(middlemanWorld(between)), player: 'north' }
+  const last = { moved: fixed(10), gold: fixed(4), tariff: 0 }
+  const earned = {
+    ...s,
+    trade: { ...s.trade, routes: s.trade.routes.map((x) => ({ ...x, lastMonth: last })) },
+  }
+  expect(importBudget(earned, between, 'south', 'minerals')).toBe(
+    importBudget(s, between, 'south', 'minerals') + fixed(4),
+  )
+})
+
+test('an end by sea cuts it to the cargo ships there are, and earns the sea tariff', () => {
+  const sea = seaMiddlemanRules()
+  // North, between south by land and east by sea.
+  let s = middlemanWorld(sea, 'north')
+  s = setStock(withMarket(s, sea, 'south', {}, { minerals: 0.5 }), 'south', 'minerals', 1e12)
+  const g = carrying(s, 'minerals', sea, ['north', 'south', 'east'])
+  const fleet = (caravel: number) => ({
+    ...g,
+    navy: {
+      ...g.navy,
+      merchant: { ...g.navy.merchant, north: { caravel, carrack: 0, galleon: 0 } },
+    },
+  })
+  // 30 gold a month at 5 a ship: 6 ships for its one sea end.
+  const full = route(tradeDay(fleet(6), sea)).month
+  const half = route(tradeDay(fleet(3), sea))
+  expect(full.moved / ONE).toBeCloseTo(300 / 31, 4)
+  expect(half.month.moved / full.moved).toBeCloseTo(0.5, 4)
+  expect(half.limit).toBe('cargo')
+  const studied = withResearchBonuses(fleet(6), 'north', { 'seaTrade.tariffs': percent(50) })
+  const better = route(tradeDay(studied, sea)).month
+  // Half as much again, only on what east pays.
+  expect((better.tariff - full.tariff) / full.moved).toBeCloseTo(0.2 * 0.1 * 0.5, 5)
 })

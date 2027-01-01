@@ -13,8 +13,11 @@ import type { TradeGood } from './trade-rules'
 // Trade routes as plain data: who opened them, where they go, what they carry, their merchants and trade
 // relationship. A route runs every day unless its owner stopped it or something blocks it.
 
-/** Why a route moved less than its capacity on its last day: the first limit that bit. */
-export type RouteLimit = 'cargo' | 'spare' | 'wants' | 'gold'
+/**
+ * Why a route moved less than its capacity on its last day: the first limit that bit. `price` is a middleman
+ * route's: its buyer pays no more than its seller asks.
+ */
+export type RouteLimit = 'cargo' | 'spare' | 'wants' | 'gold' | 'price'
 
 /** Why a route can't run: no path, the partner refuses (relationship), or an embargo either way. */
 export type RouteBlock = 'war' | 'noPath' | 'refuses' | 'embargo'
@@ -51,6 +54,19 @@ export type Route =
       direction: 'buy' | 'sell'
     })
   | (RouteBase & { kind: 'domestic'; province: string })
+  /** Carries `good` from one foreign country to another for the difference in price; its merchants come in pairs. */
+  | (RouteBase & { kind: 'middleman'; seller: string; buyer: string; good: TradeGood })
+
+export type MiddlemanRoute = Extract<Route, { kind: 'middleman' }>
+
+/** The countries `route` reaches abroad: its partner, or its seller and its buyer; none for a domestic one. */
+export function routeEnds(route: Route): readonly string[] {
+  if (route.kind === 'domestic') return []
+  return route.kind === 'middleman' ? [route.seller, route.buyer] : [route.partner]
+}
+
+/** The merchants that carry one merchant's load on a route of `kind`: a middleman route takes one at each end. */
+export const merchantsPerLoad = (kind: Route['kind']): number => (kind === 'middleman' ? 2 : 1)
 
 export interface TradeState {
   /** In opening order: the order they run in. */
@@ -305,13 +321,14 @@ export function routeBlock(
 
 /**
  * A route's gold's worth a month before research, at the goods' values: a merchant's (its own at home) ×
- * merchants × relationship ÷ 100.
+ * merchants (pairs of them, for a middleman) × relationship ÷ 100.
  */
 export function baseCapacity(rules: GameRules, route: Route): Fixed {
   const { merchantGoldPerMonth, domestic } = rules.trade
   const each = route.kind === 'domestic' ? domestic.merchantGoldPerMonth : merchantGoldPerMonth
   // Wide: many merchants' gold times a Fixed share passes 2^53 before the division brings it back.
-  return mulWide(each * route.merchants, roundDiv(route.relationship, 100))
+  const loads = route.merchants / merchantsPerLoad(route.kind)
+  return mulWide(each * loads, roundDiv(route.relationship, 100))
 }
 
 /** A route's gold's worth a month, at the goods' values: `baseCapacity` × (1 + its owner's Trade Contracts). */
@@ -324,8 +341,12 @@ export function monthlyCapacity(state: GameState, rules: GameRules, route: Route
 export function isActive(state: GameState, rules: GameRules, route: Route): boolean {
   if (route.stopped) return false
   if (route.kind === 'domestic') return true
-  if (importsRefused(state, route.owner, route.partner, route.good, route.direction)) return false
-  return routeBlock(state, rules, route.owner, route.partner) === null
+  const { owner, good } = route
+  const refused =
+    route.kind === 'middleman'
+      ? importsRefused(state, owner, route.buyer, good, 'sell')
+      : importsRefused(state, owner, route.partner, good, route.direction)
+  return !refused && routeEnds(route).every((end) => routeBlock(state, rules, owner, end) === null)
 }
 
 /** Gold a route costs to open: max(monthOfTax × monthsOfTax, minGold); domestic: × domesticShare. */
@@ -347,7 +368,7 @@ export function editCost(state: GameState, rules: GameRules, country: string): F
 
 /**
  * Merchants over each country's total come off its newest routes first; a route left with none is
- * closed. Returns `state` itself when every country has merchants enough.
+ * closed. A middleman route gives up whole pairs. Returns `state` itself when every country has merchants enough.
  */
 export function fitMerchants(state: GameState, rules: GameRules): GameState {
   let routes: Route[] | null = null
@@ -359,7 +380,8 @@ export function fitMerchants(state: GameState, rules: GameRules): GameState {
     for (let i = routes.length - 1; i >= 0 && over > 0; i--) {
       const route = routes[i]!
       if (route.owner !== country) continue
-      const taken = Math.min(over, route.merchants)
+      const load = merchantsPerLoad(route.kind)
+      const taken = Math.min(Math.ceil(over / load) * load, route.merchants)
       over -= taken
       if (taken === route.merchants) routes.splice(i, 1)
       else routes[i] = { ...route, merchants: route.merchants - taken }

@@ -11,7 +11,8 @@ In the Trade panel ({key:panel.trade}), choose a partner, a good and whether to 
 **Open**, or pick one of the [best deals](wiki:prices) to fill the form in. Before you open it, the form shows a
 forecast: what the route would move, earn or cost in its first month and once grown. Opening costs a month of your tax, never less than 10 gold, paid at once; a domestic route costs
 half that. It needs a free [merchant](wiki:merchants). You can have one route for each partner, good and
-direction.
+direction. The form's third choice, **Middleman**, opens a route between two other countries (see
+[Middlemen](wiki:middlemen)).
 
 Other countries open routes to you too. **Accept imports** in the panel says which goods they may sell you (see
 [Prices](wiki:prices)).
@@ -61,7 +62,7 @@ it again. **Close** ends it and frees its merchants; opening it again costs gold
 **Edit** on a route abroad changes its good, whether it buys or sells, or both, for **half** an opening's price.
 The route keeps its merchants and its trade relationship, so editing beats closing and opening again. It is
 refused when nothing changes, or when you already trade that good that way with the same partner. A sea route
-still needs its cargo ships. Domestic routes have no good to change.
+still needs its cargo ships. Domestic routes have no good to change, and a middleman route is closed and opened anew.
 
 ## Domestic routes
 
@@ -72,8 +73,8 @@ carries 15 gold a month at a full relationship, half what one carries abroad.
 
 ## On the map
 
-The Trade routes map mode ({key:mapMode.tradeRoutes}) draws your routes from your capital to each partner's:
-solid while they run, dashed while stopped or blocked. Provinces with a domestic route are gold.
+The Trade routes map mode ({key:mapMode.tradeRoutes}) draws your routes from your capital to each partner's, a
+middleman route to both its ends: solid while they run, dashed while stopped or blocked. Provinces with a domestic route are gold.
 
 ## In war
 

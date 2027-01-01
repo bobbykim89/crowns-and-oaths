@@ -285,7 +285,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'heritage',
     ],
     ['diplomacy', 'relationships', 'treaties', 'federation', 'the-ai', 'ai-aims'],
-    ['trade', 'trade-routes', 'merchants', 'prices'],
+    ['trade', 'trade-routes', 'merchants', 'prices', 'middlemen'],
     [
       'armies',
       'battles',
@@ -2059,7 +2059,7 @@ test("the three ships carry the spec's values", () => {
 })
 
 /** One merchant's route of Leon's at `relationship`, with `level` Trade Contracts. */
-function contractedRoute(kind: Route['kind'], relationship: number, level: number) {
+function contractedRoute(kind: 'international' | 'domestic', relationship: number, level: number) {
   const { rules } = content()
   const done = [1, 2, 3].slice(0, level).map((n) => `trade_contracts_${n}`)
   const state = withFinishedResearch(newGame(rules, 1, 'leon'), rules, 'leon', done)

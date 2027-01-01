@@ -11,22 +11,26 @@ import { staffedEffects, workingBuildings } from './classes'
 import { cargoShare } from './navy'
 import { factionBonus } from './meters'
 import { researchBonus } from './research'
-import { dealPrice, luxuryWorth, rareKinds } from './deals'
+import { dealPrice, luxuryWorth, middlemanPrices, rareKinds } from './deals'
 import { spareOf, wantOf, withMonthPrices } from './market'
 import type { TradeGood } from './trade-rules'
 import {
   EMPTY_MONTH,
   fitMerchants,
   isActive,
+  merchantsPerLoad,
   monthlyCapacity,
+  routeEnds,
   routePath,
+  type MiddlemanRoute,
   type Route,
   type RouteLimit,
 } from './trade'
 
-// Trade's day and month. Each day, after the economy, every active international route moves its good
-// for gold, by the seller's spare and the buyer's want and at its partner's price, in the order the routes were opened, and both sides earn a tariff; on the 1st each route's
-// trade relationship grows or declines and its month is kept as last month.
+// Trade's day and month. Each day, after the economy, every active route abroad moves its good for gold, by the
+// seller's spare and the buyer's want and at its partner's price, in the order the routes were opened, and both sides
+// earn a tariff; a middleman route's owner earns the difference between its ends' prices and a tariff at both. On the
+// 1st each route's trade relationship grows or declines and its month is kept as last month.
 
 const HUNDRED = 100 * ONE
 
@@ -81,19 +85,21 @@ export function dailyCapacity(state: GameState, rules: GameRules, route: Route):
   return roundDiv(monthlyCapacity(state, rules, route), days)
 }
 
-/** Next month's growth of a route while it runs (Fixed points), with its owner's Harbor Expansion by sea. */
+/**
+ * Next month's growth of a route while it runs (Fixed points), with its owner's customs union and, by sea, its Harbor
+ * Expansion; a middleman route counts either end's.
+ */
 export function routeGrowth(state: GameState, rules: GameRules, route: Route): Fixed {
   const { relationship } = rules.trade
-  const base = relationship.growth + relationship.growthPerMore * (route.merchants - 1)
-  const union =
-    route.kind === 'international' &&
-    hasTreaty(state, rules, 'customsUnion', route.owner, route.partner)
-      ? relationship.customsUnion
-      : 0
-  const sea =
-    route.kind === 'international' && routePath(state, rules, route.owner, route.partner) === 'sea'
-      ? researchBonus(state, rules, route.owner, 'seaTrade.growth')
-      : 0
+  const loads = route.merchants / merchantsPerLoad(route.kind)
+  const base = relationship.growth + relationship.growthPerMore * (loads - 1)
+  const ends = routeEnds(route)
+  const union = ends.some((end) => hasTreaty(state, rules, 'customsUnion', route.owner, end))
+    ? relationship.customsUnion
+    : 0
+  const sea = ends.some((end) => routePath(state, rules, route.owner, end) === 'sea')
+    ? researchBonus(state, rules, route.owner, 'seaTrade.growth')
+    : 0
   return mul(base, ONE + buildingsTotal(state, rules, route.owner, 'growthBonus') + union + sea)
 }
 
@@ -101,6 +107,9 @@ export function routeGrowth(state: GameState, rules: GameRules, route: Route): F
 const unitsFor = (gold: Fixed, value: Fixed): Fixed => Math.floor((gold * ONE) / value)
 
 type Abroad = Extract<Route, { kind: 'international' }>
+
+/** Whether `route` is its owner selling abroad. */
+const isSale = (route: Route) => route.kind === 'international' && route.direction === 'sell'
 
 /** An AI's two budgets for imports: for goods it works with, and for its people's luxuries. */
 type Budget = 'work' | 'luxuries'
@@ -117,7 +126,7 @@ const budgetOf = (state: GameState, route: Route): Budget | null =>
 
 /**
  * The gold an AI's `country` may spend this month on `good` from abroad. Minerals, goods and coal share
- * `importBudget` of a month of its tax and what its routes earned by selling last month. Luxuries have
+ * `importBudget` of a month of its tax and what its routes earned last month, by selling or as a middleman. Luxuries have
  * `luxuryBudget` of a month of tax to themselves.
  */
 export function importBudget(
@@ -130,8 +139,7 @@ export function importBudget(
     return mul(monthOfTax(state, rules, country), rules.ai.economy.luxuryBudget)
   let sold = 0
   for (const r of state.trade.routes)
-    if (r.owner === country && r.kind === 'international' && r.direction === 'sell')
-      sold += r.lastMonth?.gold ?? 0
+    if (r.owner === country && (r.kind === 'middleman' || isSale(r))) sold += r.lastMonth?.gold ?? 0
   return mul(monthOfTax(state, rules, country), rules.ai.economy.importBudget) + sold
 }
 
@@ -142,6 +150,19 @@ function importsPaid(state: GameState, country: string, budget: Budget | null): 
   for (const r of state.trade.routes)
     if (r.owner === country && budgetOf(state, r) === budget) paid -= r.month.gold
   return paid
+}
+
+/** The gold `country` may pay (≥ 0) for `good` on another's route, `here` being it now: above the months of tax it keeps. */
+export function partnerPays(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  good: TradeGood,
+  here: CountryState,
+): Fixed {
+  const { trade } = rules
+  const months = good === 'food' ? trade.food.reserveMonthsOfTax : trade.reserveMonthsOfTax
+  return Math.max(0, here.stock.gold - monthOfTax(state, rules, country) * months)
 }
 
 /**
@@ -156,11 +177,7 @@ export function payableBy(
   here: CountryState,
   paid: Fixed = importsPaid(state, route.owner, budgetOf(state, route)),
 ): Fixed {
-  const { trade } = rules
-  if (route.direction === 'sell') {
-    const months = route.good === 'food' ? trade.food.reserveMonthsOfTax : trade.reserveMonthsOfTax
-    return Math.max(0, here.stock.gold - monthOfTax(state, rules, route.partner) * months)
-  }
+  if (route.direction === 'sell') return partnerPays(state, rules, route.partner, route.good, here)
   const gold = Math.max(0, here.stock.gold)
   if (budgetOf(state, route) === null) return gold
   return Math.min(gold, Math.max(0, importBudget(state, rules, route.owner, route.good) - paid))
@@ -215,7 +232,65 @@ export function routePrice(state: GameState, rules: GameRules, route: Abroad): F
   return dealPrice(state, rules, seller, buyer, route.good, route.partner)
 }
 
-/** One route's day: how many units move and the first limit that bit. `paid` is as for `payableBy`. */
+/** One day of a route: the units that move, what its seller is paid and its buyer pays, and the first limit that bit. */
+interface RouteDay {
+  units: Fixed
+  paid: Fixed
+  charged: Fixed
+  limit: RouteLimit | null
+}
+
+/**
+ * The units a day's merchants carry, cut to what its seller spares, its buyer wants (null: all it is brought) and
+ * can pay at `price`.
+ */
+function unitsMoved(
+  state: GameState,
+  rules: GameRules,
+  route: Abroad | MiddlemanRoute,
+  cargo: Fixed,
+  price: Fixed,
+  { spare, wants, payable }: { spare: Fixed; wants: Fixed | null; payable: Fixed },
+): { units: Fixed; limit: RouteLimit | null } {
+  // Merchants carry the same units whatever they cost. A shortfall of cargo ships cuts a sea route in proportion.
+  const carried = mulWide(dailyCapacity(state, rules, route), cargo)
+  let units = unitsFor(carried, rules.trade.values[route.good])
+  let limit: RouteLimit | null = cargo < ONE ? 'cargo' : null
+  if (spare < units) {
+    units = spare
+    limit = 'spare'
+  }
+  if (wants !== null && wants < units) {
+    units = wants
+    limit = 'wants'
+  }
+  if (mul(units, price) > payable) {
+    units = unitsFor(payable, price)
+    limit = 'gold'
+  }
+  return { units, limit }
+}
+
+/** A middleman route's day: nothing while its buyer pays no more than its seller asks. */
+function middlemanDay(
+  countries: Record<string, CountryState>,
+  state: GameState,
+  rules: GameRules,
+  route: MiddlemanRoute,
+  cargo: Fixed,
+): RouteDay {
+  const { buys, sells } = middlemanPrices(state, rules, route.owner, route)
+  if (sells <= buys) return { units: 0, paid: 0, charged: 0, limit: 'price' }
+  const buyer = countries[route.buyer]!
+  const { units, limit } = unitsMoved(state, rules, route, cargo, sells, {
+    spare: spareOf(state, rules, route.seller, route.good, countries[route.seller]!),
+    wants: wantOf(state, rules, route.buyer, route.good, buyer, route.seller),
+    payable: partnerPays(state, rules, route.buyer, route.good, buyer),
+  })
+  return { units, paid: mul(units, buys), charged: mul(units, sells), limit }
+}
+
+/** A route's day between its owner and its partner. `paid` is as for `payableBy`. */
 function routeDay(
   countries: Record<string, CountryState>,
   state: GameState,
@@ -223,35 +298,18 @@ function routeDay(
   route: Abroad,
   cargo: Fixed,
   paid: Fixed,
-): { units: Fixed; cost: Fixed; limit: RouteLimit | null } {
+): RouteDay {
   const sells = route.direction === 'sell'
   const seller = countries[sells ? route.owner : route.partner]!
   const buyer = countries[sells ? route.partner : route.owner]!
-
-  // Merchants carry the same units whatever they cost. A shortfall of cargo ships cuts a sea route in proportion.
-  const carried = mulWide(dailyCapacity(state, rules, route), cargo)
-  let units = unitsFor(carried, rules.trade.values[route.good])
-  let limit: RouteLimit | null = cargo < ONE ? 'cargo' : null
-
-  const spare = sellable(state, rules, route, seller)
-  if (spare < units) {
-    units = spare
-    limit = 'spare'
-  }
-  const wants = buyable(state, rules, route, buyer)
-  if (wants !== null && wants < units) {
-    units = wants
-    limit = 'wants'
-  }
   const price = routePrice(state, rules, route)
-  const payable = payableBy(state, rules, route, buyer, paid)
-  let cost = mul(units, price)
-  if (cost > payable) {
-    units = unitsFor(payable, price)
-    cost = mul(units, price)
-    limit = 'gold'
-  }
-  return { units, cost, limit }
+  const { units, limit } = unitsMoved(state, rules, route, cargo, price, {
+    spare: sellable(state, rules, route, seller),
+    wants: buyable(state, rules, route, buyer),
+    payable: payableBy(state, rules, route, buyer, paid),
+  })
+  const cost = mul(units, price)
+  return { units, paid: cost, charged: cost, limit }
 }
 
 /**
@@ -260,7 +318,7 @@ function routeDay(
  */
 function settle(
   country: CountryState,
-  route: Abroad,
+  good: TradeGood,
   side: 'seller' | 'buyer',
   units: Fixed,
   cost: Fixed,
@@ -271,7 +329,7 @@ function settle(
   const stock = { ...country.stock, gold: country.stock.gold - sign * cost + tariff }
   const month: Ledger = addGold(addGold(country.month, 'trade', -sign * cost), 'tariffs', tariff)
   let luxuriesToday = country.luxuriesToday
-  if (route.good === 'luxuries') {
+  if (good === 'luxuries') {
     if (side === 'seller') {
       month.luxuriesSold += units
       luxuriesToday = { ...luxuriesToday, sold: luxuriesToday.sold + units }
@@ -287,7 +345,6 @@ function settle(
       }
     }
   } else {
-    const good = route.good
     stock[good] += sign * units
     const lines = month[good]
     // Each stock's lines have a trade line; the union of their shapes needs the cast to write one.
@@ -321,43 +378,59 @@ export function tradeDay(state: GameState, rules: GameRules): GameState {
   }
   // What each AI's imports have cost each of its budgets this month, today's earlier routes included.
   const spent = new Map<string, Fixed>()
+  /** `country`'s tariff on `gold` paid on a route, by land or `sea`. */
+  const tariffOf = (country: string, gold: Fixed, sea: boolean) =>
+    mul(gold, mul(rules.trade.tariff, ONE + tradeBonus(fitted, rules, country, sea).total))
   const routes = fitted.trade.routes.map((route): Route => {
     if (route.kind === 'domestic') return route
     if (!isActive(fitted, rules, route)) return { ...route, limit: null }
-    const sea = routePath(fitted, rules, route.owner, route.partner) === 'sea'
-    const cargo = sea ? shareOf(route.owner) : ONE
-    const budget = budgetOf(fitted, route)
-    const account = `${route.owner} ${budget}`
-    const paid = spent.get(account) ?? importsPaid(fitted, route.owner, budget)
-    const { units, cost, limit } = routeDay(countries, fitted, rules, route, cargo, paid)
-    if (budget !== null) spent.set(account, paid + cost)
-    const sells = route.direction === 'sell'
-    const { seller: sellerId, buyer: buyerId } = sidesOf(route)
+    const { owner, good } = route
+    const bySea = (end: string) => routePath(fitted, rules, owner, end) === 'sea'
+    const { seller, buyer } = route.kind === 'middleman' ? route : sidesOf(route)
+    // Whether the goods leave the seller, and reach the buyer, by sea: one and the same but for a middleman.
+    const sellerSea = bySea(route.kind === 'middleman' ? seller : route.partner)
+    const buyerSea = route.kind === 'middleman' ? bySea(buyer) : sellerSea
+    const cargo = sellerSea || buyerSea ? shareOf(owner) : ONE
+    let day: RouteDay
+    if (route.kind === 'middleman') day = middlemanDay(countries, fitted, rules, route, cargo)
+    else {
+      const budget = budgetOf(fitted, route)
+      const account = `${owner} ${budget}`
+      const paid = spent.get(account) ?? importsPaid(fitted, owner, budget)
+      day = routeDay(countries, fitted, rules, route, cargo, paid)
+      if (budget !== null) spent.set(account, paid + day.charged)
+    }
+    const { units, paid, charged, limit } = day
     const rare =
-      route.good === 'luxuries'
+      good === 'luxuries'
         ? {
-            worth: luxuryWorth(fitted, rules, sellerId, buyerId),
-            kinds: rareKinds(fitted, rules, sellerId, buyerId),
+            worth: luxuryWorth(fitted, rules, seller, buyer),
+            kinds: rareKinds(fitted, rules, seller, buyer),
           }
         : NOT_RARE
-    const tariffOf = (country: string) =>
-      mul(cost, mul(rules.trade.tariff, ONE + tradeBonus(fitted, rules, country, sea).total))
-    const sellerTariff = tariffOf(sellerId)
-    const buyerTariff = tariffOf(buyerId)
-    countries[sellerId] = settle(
-      countries[sellerId]!,
-      route,
-      'seller',
-      units,
-      cost,
-      sellerTariff,
-      rare,
-    )
-    countries[buyerId] = settle(countries[buyerId]!, route, 'buyer', units, cost, buyerTariff, rare)
+    const settled = (country: string, side: 'seller' | 'buyer', cost: Fixed, tariff: Fixed) => {
+      countries[country] = settle(countries[country]!, good, side, units, cost, tariff, rare)
+    }
+    const sellerTariff = tariffOf(seller, paid, sellerSea)
+    const buyerTariff = tariffOf(buyer, charged, buyerSea)
+    settled(seller, 'seller', paid, sellerTariff)
+    settled(buyer, 'buyer', charged, buyerTariff)
+    let gold = route.kind === 'international' && route.direction === 'buy' ? -charged : paid
+    let tariff = owner === seller ? sellerTariff : buyerTariff
+    if (route.kind === 'middleman') {
+      gold = charged - paid
+      tariff = tariffOf(owner, paid, sellerSea) + tariffOf(owner, charged, buyerSea)
+      const here = countries[owner]!
+      countries[owner] = {
+        ...here,
+        stock: { ...here.stock, gold: here.stock.gold + gold + tariff },
+        month: addGold(addGold(here.month, 'trade', gold), 'tariffs', tariff),
+      }
+    }
     const month = {
       moved: route.month.moved + units,
-      gold: route.month.gold + (sells ? cost : -cost),
-      tariff: route.month.tariff + (sells ? sellerTariff : buyerTariff),
+      gold: route.month.gold + gold,
+      tariff: route.month.tariff + tariff,
     }
     return { ...route, month, limit }
   })

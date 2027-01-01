@@ -20,6 +20,7 @@ import {
   withTreaty,
   withJobs,
   withStaffed,
+  withWorkingBuildings,
 } from './test-rules'
 import {
   fitMerchants,
@@ -31,10 +32,11 @@ import {
   monthlyCapacity,
   openingCost,
   routeBlock,
+  routeEnds,
   routePath,
   type Route,
 } from './trade'
-import { closeTrade } from './trade-day'
+import { closeTrade, routeGrowth } from './trade-day'
 import type { TradeGood } from './trade-rules'
 
 const rules = testRules()
@@ -589,4 +591,149 @@ test('switching an import to what it already is, or an unknown good, is refused'
   expect(set('coal', false)).toBe('ui.trade.unchanged')
   expect(set('gems', true)).toBe('ui.trade.unknownGood')
   expect(set('coal', true)).toBeUndefined()
+})
+
+// Middleman routes: south, with two guilds (4 merchants), between north and east, which holds d.
+const between = withEast((r) => {
+  r.start.owners.d = 'east'
+})
+const GUILDS = ['royal_palace', 'merchant_guild', 'merchant_guild']
+const middle = (buildings = GUILDS) =>
+  withWorkingBuildings(
+    setStock(newGame(between, 1, 'south'), 'south', 'gold', fixed(1000)),
+    between,
+    'c',
+    buildings,
+  )
+const carry = { type: 'openMiddleman', seller: 'north', buyer: 'east', good: 'minerals' } as const
+const act = (state: GameState, command: Command) => ok(state, command, between, 'south')
+const why = (state: GameState, command: Command) =>
+  refusal(state, command, between, 'south')?.reason ?? null
+
+test('a route reaches its partner, a middleman route its seller and buyer, a domestic one nobody', () => {
+  const opened = act(middle(), carry)
+  expect(routeEnds(routes(opened)[0]!)).toEqual(['north', 'east'])
+  const sold = ok(guilded(), sellFood)
+  expect(routeEnds(routes(sold)[0]!)).toEqual(['south'])
+  const home = ok(guilded(), { type: 'openDomesticRoute', province: 'b' })
+  expect(routeEnds(routes(home)[0]!)).toEqual([])
+})
+
+test('a middleman route opens with two merchants, for what any route abroad costs', () => {
+  const s = middle()
+  const opened = act(s, carry)
+  expect(routes(opened)).toMatchObject([
+    { kind: 'middleman', owner: 'south', seller: 'north', buyer: 'east', good: 'minerals' },
+  ])
+  expect(merchantsOf(opened, between, 'south')).toEqual({ total: 4, working: 2 })
+  const cost = openingCost(s, between, 'south', 'international')
+  expect(openingCost(s, between, 'south', 'middleman')).toBe(cost)
+  expect(opened.countries.south!.stock.gold).toBe(fixed(1000) - cost)
+  expect(isActive(opened, between, routes(opened)[0]!)).toBe(true)
+})
+
+test('a middleman route is refused without two free merchants, two other countries, or the gold', () => {
+  expect(why(middle(), { ...carry, buyer: 'north' })).toBe('ui.trade.sameEnds')
+  expect(why(middle(), { ...carry, buyer: 'south' })).toBe('ui.diplomacy.self')
+  expect(why(middle(), { ...carry, seller: 'nowhere' })).toBe('ui.diplomacy.unknownCountry')
+  expect(why(middle(), { ...carry, good: 'salt' as TradeGood })).toBe('ui.trade.unknownGood')
+  const opened = act(middle(), carry)
+  expect(why(opened, carry)).toBe('ui.trade.alreadyOpen')
+  expect(why(opened, { ...carry, good: 'food' })).toBeNull()
+  const busy = act(middle(GUILDS.slice(0, 2)), { type: 'openDomesticRoute', province: 'c' })
+  expect(why(busy, carry)).toBe('ui.trade.needTwoMerchants')
+  expect(why(setStock(middle(), 'south', 'gold', 0), carry)).toBe('ui.trade.needGold')
+})
+
+test('a middleman route is refused, and a running one blocked, while either end is', () => {
+  const opened = act(middle(), carry)
+  const running = (s: GameState) => isActive(s, between, routes(opened)[0]!)
+  for (const end of ['north', 'east']) {
+    const cold = (s: GameState) => withRelation(s, 'south', end, 29)
+    // North's goods cross east's land, so without east's trust there is no way to north either.
+    const reason = end === 'north' ? 'ui.trade.refuses' : 'ui.trade.noPath'
+    expect(why(cold(middle()), carry), end).toBe(reason)
+    expect(running(cold(opened)), end).toBe(false)
+    const shut = (s: GameState) => withTreaty(s, treaty('embargo', end, 'south', s.day))
+    expect(why(shut(middle()), carry), end).toBe('ui.trade.embargo')
+    expect(running(shut(opened)), end).toBe(false)
+    const war = (s: GameState) => withWar(s, ['south'], [end])
+    expect(why(war(middle()), carry), end).toBe('ui.trade.atWar')
+    expect(running(war(opened)), end).toBe(false)
+  }
+})
+
+test('the two ends of a middleman route may be at war with each other', () => {
+  const s = withWar(middle(), ['north'], ['east'])
+  expect(isActive(act(s, carry), between, routes(act(s, carry))[0]!)).toBe(true)
+})
+
+test("an AI's middleman route sells the player only what it accepts", () => {
+  const s = { ...middle(), player: 'east' }
+  expect(why(s, carry)).toBe('ui.trade.importsOff')
+  expect(why(s, { ...carry, good: 'food' })).toBeNull()
+  const shut = ok(
+    act(s, { ...carry, good: 'food' }),
+    { type: 'acceptImports', good: 'food', accept: false },
+    between,
+    'east',
+  )
+  expect(isActive(shut, between, routes(shut)[0]!)).toBe(false)
+  // The player's spare is for sale to all, as on any route.
+  expect(why({ ...middle(), player: 'north' }, carry)).toBeNull()
+})
+
+test('merchants join and leave a middleman route in pairs', () => {
+  const opened = act(middle(), carry)
+  const id = routes(opened)[0]!.id
+  const add = { type: 'routeAction', route: id, action: 'addMerchant' } as const
+  const remove = { type: 'routeAction', route: id, action: 'removeMerchant' } as const
+  expect(why(opened, remove)).toBe('ui.trade.lastPair')
+  const four = act(opened, add)
+  expect(routes(four)[0]!.merchants).toBe(4)
+  expect(routes(act(four, remove))[0]!.merchants).toBe(2)
+  const one = act(opened, { type: 'openDomesticRoute', province: 'c' })
+  expect(why(one, add)).toBe('ui.trade.needTwoMerchants')
+})
+
+test('a pair carries and grows like one merchant on any route', () => {
+  const [pair] = routes(act(middle(), carry))
+  const full = { ...pair!, relationship: fixed(100) }
+  const each = between.trade.merchantGoldPerMonth
+  expect(baseCapacity(between, full)).toBe(each)
+  expect(baseCapacity(between, { ...full, merchants: 4 })).toBe(2 * each)
+  const s = act(middle(), {
+    type: 'openRoute',
+    partner: 'north',
+    good: 'minerals',
+    direction: 'buy',
+  })
+  const grows = (r: Route) => routeGrowth(s, between, r)
+  expect(grows(pair!)).toBe(grows(routes(s)[0]!))
+  expect(grows({ ...pair!, merchants: 4 })).toBe(grows({ ...routes(s)[0]!, merchants: 2 }))
+})
+
+test('losing one merchant of a pair takes the pair off the route and frees the other', () => {
+  const opened = act(middle(), carry)
+  const id = routes(opened)[0]!.id
+  const four = act(opened, { type: 'routeAction', route: id, action: 'addMerchant' })
+  // A guild burns, and a port (1 merchant) stands beside the other: 3 are left.
+  const three = fitMerchants(
+    withWorkingBuildings(four, between, 'c', ['royal_palace', 'merchant_guild', 'trading_port']),
+    between,
+  )
+  expect(merchantsOf(three, between, 'south')).toEqual({ total: 3, working: 2 })
+  const none = fitMerchants(withWorkingBuildings(four, between, 'c', ['trading_port']), between)
+  expect(routes(none)).toEqual([])
+})
+
+test('a middleman route can be stopped and closed, but not edited', () => {
+  const opened = act(middle(), carry)
+  const id = routes(opened)[0]!.id
+  expect(why(opened, { type: 'editRoute', route: id, good: 'food', direction: 'buy' })).toBe(
+    'ui.trade.editMiddleman',
+  )
+  const stopped = act(opened, { type: 'routeAction', route: id, action: 'stop' })
+  expect(isActive(stopped, between, routes(stopped)[0]!)).toBe(false)
+  expect(routes(act(opened, { type: 'routeAction', route: id, action: 'close' }))).toEqual([])
 })

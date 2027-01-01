@@ -10,7 +10,8 @@ import {
   ONE,
   PIRATES,
   ratio,
-  seaRouteZones,
+  routeZones,
+  type Route,
   sideFleets,
   SHIP_TYPES,
   shipOf,
@@ -283,9 +284,25 @@ export function operationText(game: GameState, text: Text, op: Operation): strin
     return text.t(UI_TEXT.navyOperationSupport, { zone: name(op.zones[0]!) })
   }
   const route = game.trade.routes.find((r) => r.id === op.route)
-  const partner = route?.kind === 'international' ? route.partner : null
-  return text.t(UI_TEXT.navyOperationConvoy, {
-    partner: partner === null ? '' : countryName(game, text, partner),
+  return convoyText(game, text, route, 'operation')
+}
+
+/** A convoy of `route`, as an operation or as what a fleet is `doing`: "Convoy to Dagoria", "Convoying Leon → Dagoria". */
+function convoyText(
+  game: GameState,
+  text: Text,
+  route: Route | undefined,
+  as: 'operation' | 'doing',
+): string {
+  const doing = as === 'doing'
+  if (route?.kind === 'middleman') {
+    return text.t(doing ? UI_TEXT.navyDoingConvoyingBetween : UI_TEXT.navyOperationConvoyBetween, {
+      seller: countryName(game, text, route.seller),
+      buyer: countryName(game, text, route.buyer),
+    })
+  }
+  return text.t(doing ? UI_TEXT.navyDoingConvoying : UI_TEXT.navyOperationConvoy, {
+    partner: route?.kind === 'international' ? countryName(game, text, route.partner) : '',
   })
 }
 
@@ -316,11 +333,7 @@ export function fleetDoingText(
       return text.t(UI_TEXT.navyDoingSupporting, { zone: name(op.zones[0]!) })
     }
     const route = game.trade.routes.find((r) => r.id === op.route)
-    if (route?.kind === 'international') {
-      return text.t(UI_TEXT.navyDoingConvoying, {
-        partner: countryName(game, text, route.partner),
-      })
-    }
+    if (route && route.kind !== 'domestic') return convoyText(game, text, route, 'doing')
   }
   if (fleet.path.length > 0) {
     const key = fleet.retreating ? NAVY_DOING_RETREATING : NAVY_DOING_SAILING
@@ -351,12 +364,8 @@ function operationMenu(
     if (problem === null || ignore.some((r) => problem.reason.endsWith(`.${r}`))) return null
     return navyRefusalText(text, problem)
   }
-  const routes = game.trade.routes.flatMap((r) =>
-    r.owner === fleet.country &&
-    r.kind === 'international' &&
-    seaRouteZones(game, rules, r.owner, r.partner) !== null
-      ? [r]
-      : [],
+  const routes = game.trade.routes.filter(
+    (r) => r.owner === fleet.country && routeZones(game, rules, r).length > 0,
   )
   const others = Object.values(game.navy.operations).filter(
     (op) => op.country === fleet.country && op.id !== current?.id,
@@ -371,7 +380,7 @@ function operationMenu(
       const command: Command = { type: 'startConvoy', fleet: fleet.id, route: r.id }
       return {
         id: `convoy:${r.id}`,
-        label: t(UI_TEXT.navyOperationConvoy, { partner: countryName(game, text, r.partner) }),
+        label: convoyText(game, text, r, 'operation'),
         refusal: refusal(command),
       }
     }),
