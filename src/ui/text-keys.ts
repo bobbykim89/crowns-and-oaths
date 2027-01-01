@@ -342,7 +342,8 @@ export const UI_TEXT = {
   econEquipmentMet: 'ui.econ.equipmentMet',
   econEquipmentShort: 'ui.econ.equipmentShort',
   econMade: 'ui.econ.made',
-  econLuxuriesMade: 'ui.econ.luxuriesMade',
+  econLuxuriesOwn: 'ui.econ.luxuriesOwn',
+  econLuxuriesPlain: 'ui.econ.luxuriesPlain',
   econNeeds: 'ui.econ.needs',
   econMarkets: 'ui.econ.markets',
   econHarvest: 'ui.econ.harvest',
@@ -895,6 +896,11 @@ export const UI_TEXT = {
   familyNoHeir: 'ui.family.noHeir',
   mapModeRelationshipLegend: 'ui.mapMode.relationshipLegend',
   mapModeLegitimacyLegend: 'ui.mapMode.legitimacyLegend',
+  mapModeLuxuriesLegend: 'ui.mapMode.luxuriesLegend',
+  luxuryLegendName: 'ui.mapMode.luxuryLegendName',
+  provinceLuxury: 'ui.province.luxury',
+  provinceLuxuryGuild: 'ui.province.luxuryGuild',
+  provinceLuxuryNoGuild: 'ui.province.luxuryNoGuild',
   provinceMeter: 'ui.province.meter',
   factionNotSuppressing: 'ui.faction.notSuppressing',
   mapModeTradeRoutesLegend: 'ui.mapMode.tradeRoutesLegend',
@@ -971,7 +977,9 @@ export const UI_TEXT = {
   diplomacyEmbargoNeedsLow: 'ui.diplomacy.embargoNeedsLow',
   diplomacyUnionNeedsHigh: 'ui.diplomacy.unionNeedsHigh',
   // Trade: the stock tooltips' lines, the province's domestic tax and the Trade panel.
-  econLuxuriesBought: 'ui.econ.luxuriesBought',
+  econLuxuriesRare: 'ui.econ.luxuriesRare',
+  econLuxuriesOther: 'ui.econ.luxuriesOther',
+  econLuxuriesVariety: 'ui.econ.luxuriesVariety',
   econLuxuriesSold: 'ui.econ.luxuriesSold',
   econRoutesOpened: 'ui.econ.routesOpened',
   econTrade: 'ui.econ.trade',
@@ -1042,6 +1050,16 @@ export const UI_TEXT = {
   tradePricePlentiful: 'ui.trade.price.plentiful',
   tradeRoutePrice: 'ui.trade.price.route',
   tradePriceThere: 'ui.trade.forecast.price',
+  tradeTheyMake: 'ui.trade.forecast.theyMake',
+  tradeWeMake: 'ui.trade.forecast.weMake',
+  tradeRareHere: 'ui.trade.forecast.rareHere',
+  tradeRareThere: 'ui.trade.forecast.rareThere',
+  tradePlainOnes: 'ui.trade.forecast.plainOnes',
+  tradeLargeWeBuy: 'ui.trade.forecast.largeWeBuy',
+  tradeLargeWeSell: 'ui.trade.forecast.largeWeSell',
+  tradeLargeTheyBuy: 'ui.trade.forecast.largeTheyBuy',
+  tradeLargeTheySell: 'ui.trade.forecast.largeTheySell',
+  tradeLanding: 'ui.trade.forecast.landing',
   tradeFirstMonth: 'ui.trade.forecast.firstMonth',
   tradeOnceGrown: 'ui.trade.forecast.onceGrown',
   tradeOwnWorth: 'ui.trade.forecast.ownWorth',
@@ -1399,7 +1417,7 @@ export const NAVY_REASON_KEYS = [
     (k) => `ui.navy.waiting.${k}`,
   ),
 ]
-/** Plural by countries: the variety stability cause, e.g. "Foreign luxuries from 2 countries: +2". */
+/** Plural by kinds: the variety stability cause, e.g. "Rare luxuries of 2 kinds: +2". */
 export const LUXURY_VARIETY = 'ui.stability.variety'
 /** Plural by months: a meter effect with a lean, "Balance of Power +5, then +0.5 a month for 24 months". */
 export const EFFECT_METER_LEAN = 'ui.event.effect.meterLean'
@@ -1576,6 +1594,8 @@ export const shipLowerKey = (ship: ShipType) => `ship.${ship}.lower`
 /** Terrain, feature and region names are data keys: the loader checks them against the map files. */
 export const terrainNameKey = (terrain: string) => `terrain.${terrain}.name`
 export const featureNameKey = (feature: string) => `feature.${feature}.name`
+/** A kind of luxury a province may have of its own: "Spices". */
+export const luxuryNameKey = (kind: string) => `luxury.${kind}.name`
 export const regionNameKey = (region: string) => `region.${region}.name`
 export const provinceNameKey = (province: string) => `province.${province}.name`
 /** Plural: an effect line for a timed modifier, e.g. "Tax -20% for 12 months". */

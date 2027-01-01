@@ -479,6 +479,13 @@ function ProvinceSections({
             {line}
           </p>
         ))}
+        {economy.luxury && (
+          <p data-testid="province-luxury">
+            {economy.luxury.text} <WikiLink article="luxuries" />
+            <br />
+            <span className="muted">{economy.luxury.guild}</span>
+          </p>
+        )}
         {economy.core && (
           <p data-testid="province-core" title={economy.core.penalties.join('\n')}>
             {economy.core.text} <WikiLink article="cores" />

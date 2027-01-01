@@ -110,6 +110,7 @@ test('openDiplomacy opens the panel on a country', () => {
 
 test('F1 to F7 set the map mode', () => {
   expect(run('mapMode.legitimacy').mapMode).toBe('legitimacy')
+  expect(run('mapMode.luxuries').mapMode).toBe('luxuries')
   expect(run('mapMode.terrain').mapMode).toBe('terrain')
   expect(run('mapMode.terrain', 'mapMode.political').mapMode).toBe('political')
   expect(run('mapMode.stability').mapMode).toBe('stability')

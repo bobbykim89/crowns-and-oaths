@@ -42,10 +42,13 @@ ui:
     equipmentMet: 'Met {percent}% last month'
     equipmentShort: 'Equipment shortage: equipped regiments at {percent}%'
     made: Made
-    luxuriesMade: Made
+    luxuriesOwn: Our own kinds made
+    luxuriesPlain: Plain ones made
     needs: "People's needs"
     markets: Markets
-    luxuriesBought: 'Bought abroad (counts {weight}x)'
+    luxuriesRare: 'Rare ones bought (count {weight}x)'
+    luxuriesOther: Others bought
+    luxuriesVariety: 'Counted for variety: {kinds}'
     luxuriesSold: Sold abroad
     routesOpened: Routes opened
     trade: Trade
@@ -92,6 +95,9 @@ ui:
     stability: Stability
     legitimacy: Legitimacy
     legitimacyLegend: 'Our legitimacy in each region we conquered: red at 0, yellow at 50, green at 100. Our homeland and other countries are grey.'
+    luxuries: Luxuries
+    luxuriesLegend: "Each province's own luxury, by its color. Provinces with none are grey."
+    luxuryLegendName: Luxuries by color
   menu:
     title: Game menu
     resume: Resume
@@ -273,6 +279,9 @@ ui:
       content: '{share}% content'
       unhappy: '{share}% unhappy'
     needs: 'Needs met: goods {goods}%, luxuries {luxuries}%'
+    luxury: 'Luxury: {name}'
+    luxuryGuild: Its guild makes {amount} a day
+    luxuryNoGuild: A guild here would make {amount} a day
     # A building's staff beside its name: "7,500 / 10,000 jobs".
     staffing: '{filled} / {jobs} jobs'
     domesticTrade: 'Domestic trade: tax +{value}%'
@@ -396,8 +405,8 @@ ui:
     ruler: 'Ruler: {trait} {change}'
     regency: 'Regency {change}'
     variety:
-      one: 'Rare luxuries, {count} kind: {change}'
-      other: 'Rare luxuries, {count} kinds: {change}'
+      one: 'Rare luxuries of {count} kind: {change}'
+      other: 'Rare luxuries of {count} kinds: {change}'
     noMonthYet: No month has ended yet.
     moved: Moved toward target
     harvest: Harvest
@@ -1051,6 +1060,18 @@ ui:
     # What a new route would bring.
     forecast:
       price: 'Price there: {price}'
+      # The seller's luxuries, each kind the buyer doesn't make marked rare.
+      theyMake: 'They make: {list}'
+      weMake: 'We make: {list}'
+      rareHere: '{name} (rare here)'
+      rareThere: '{name} (rare there)'
+      plainOnes: plain ones
+      # A large country trades on worse terms with whoever isn't its friend.
+      largeWeBuy: "We're a large country: we pay {percent}% more until our relationship is {needed} (now {now})"
+      largeWeSell: "We're a large country: we sell for {percent}% less until our relationship is {needed} (now {now})"
+      largeTheyBuy: '{country} is a large country: it pays {percent}% more until our relationship is {needed} (now {now})'
+      largeTheySell: '{country} is a large country: it sells for {percent}% less until our relationship is {needed} (now {now})'
+      landing: 'Lands at {port}, then overland'
       firstMonth: 'First month: {good} {units}, Gold {gold}, Tariff {tariff}'
       onceGrown: 'Once grown, a month: {good} {units}, Gold {gold}, Tariff {tariff}'
       ownWorth: 'What we can use of it is worth {gold} gold a month at our own price'
@@ -1725,6 +1746,7 @@ action:
     relationship: { name: Relationship map mode }
     stability: { name: Stability map mode }
     legitimacy: { name: Legitimacy map mode }
+    luxuries: { name: Luxuries map mode }
   menu:
     escape: { name: Close a panel or open the game menu }
   game:

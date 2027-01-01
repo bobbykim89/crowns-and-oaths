@@ -237,6 +237,7 @@ export function TradePanel({
               {route.price !== null && <div className="trade-route-line">{route.price}</div>}
               {route.lastMonth !== '' && <div className="trade-route-line">{route.lastMonth}</div>}
               {route.cargo !== null && <div className="trade-route-line">{route.cargo}</div>}
+              {route.landing !== null && <div className="trade-route-line">{route.landing}</div>}
               {route.note !== null && <div className="trade-route-note">{route.note}</div>}
               <div className="trade-route-actions">
                 {route.actions.map((action) => (

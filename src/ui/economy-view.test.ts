@@ -18,6 +18,7 @@ import {
   withManpower,
   type GameRules,
   type GameState,
+  type Ledger,
 } from '../sim'
 import {
   addArmy,
@@ -1471,4 +1472,55 @@ test("a province's luxuries include its guilds' extra at the country's share", (
   expect(at(100)).toBe(month(o.luxuries + o.guild.luxuries))
   expect(at(50)).toBe(month(o.luxuries + o.guild.luxuries / 2))
   expect(at(0)).toBe(month(o.luxuries))
+})
+
+test("a province's own luxury, and what its guild makes of it", () => {
+  const spicy = withRules((r) => {
+    r.provinces.find((p) => p.key === 'a')!.luxury = 'spices'
+  })
+  const view = (g: GameState, key = 'a', player = 'north') =>
+    provinceEconomyView(g, spicy, key, text, player)!.luxury
+  const g = normal(newGame(spicy, 1, 'north'))
+  expect(view(g)).toEqual({
+    text: 'Luxury: Spices',
+    guild: 'A guild here would make 15 a day',
+  })
+  const working = withWorkingBuildings(g, spicy, 'a', ['royal_palace', 'artisan_guild'])
+  expect(view(working)).toEqual({ text: 'Luxury: Spices', guild: 'Its guild makes 15.0 a day' })
+  // In revolt it makes nothing.
+  expect(view(setRevolt(working, 'a'))!.guild).toBe('Its guild makes 0.0 a day')
+  expect(view(g, 'b')).toBeNull()
+})
+
+test('the luxuries tooltip tells rare from plain, made and bought, and names the kinds that count for variety', () => {
+  const g = normal(newGame(base, 1, 'mercia'))
+  const month = {
+    ...emptyLedger(),
+    days: 30,
+    luxuriesMade: fixed(500),
+    luxuriesOwn: fixed(450),
+    luxuriesBought: fixed(100),
+    // 60 of them rare, each counting 1.5.
+    luxuriesWorth: fixed(130),
+    luxuriesSold: fixed(80),
+    luxuriesWanted: fixed(700),
+    luxuryKinds: ['silk', 'silver'],
+  }
+  const breakdown = (m: Ledger) =>
+    topBarView(withLastMonth(g, 'mercia', m), base, 'mercia', text).find(
+      (s) => s.id === 'luxuries',
+    )!.breakdown!
+  expect(breakdown(month).rows).toEqual([
+    { label: 'Our own kinds made', value: '450.0' },
+    { label: 'Plain ones made', value: '50.0' },
+    { label: 'Rare ones bought (count 1.5x)', value: '60.0' },
+    { label: 'Others bought', value: '40.0' },
+    { label: 'Sold abroad', value: '-80.0' },
+    { label: "People's needs", value: '700.0' },
+  ])
+  expect(breakdown(month).notes).toEqual(['Counted for variety: Silk, Silver'])
+  // Rows with nothing in them are left out, but what we make shows.
+  const plain = { ...emptyLedger(), days: 30, luxuriesWanted: fixed(700) }
+  expect(breakdown(plain).rows.map((r) => r.label)).toEqual(['Plain ones made', "People's needs"])
+  expect(breakdown(plain).notes).toEqual([])
 })

@@ -96,6 +96,17 @@ test('F4 switches to the Naval dominance mode and the bottom bar button is live'
   expect(seen).toEqual(['mapMode.navalDominance'])
 })
 
+test('F8 switches to the Luxuries mode', () => {
+  const seen: ActionId[] = []
+  render(<BottomBar state={initialUiState} onAction={(a) => seen.push(a)} />)
+  fireEvent.click(
+    screen.getByTitle(
+      "Luxuries (F8) — Each province's own luxury, by its color. Provinces with none are grey.",
+    ),
+  )
+  expect(seen).toEqual(['mapMode.luxuries'])
+})
+
 test('pressing a button with the mouse does not focus it', () => {
   render(<BottomBar state={initialUiState} onAction={() => {}} />)
   expect(fireEvent.mouseDown(screen.getByTitle('Economy (E)'))).toBe(false) // default prevented

@@ -30,6 +30,15 @@ test('F2 switches to the terrain map mode, F4 to naval dominance and F1 back', a
   await expect(terrain).toHaveAttribute('aria-pressed', 'false')
 })
 
+test('F8 shows the luxuries with a legend naming each kind', async () => {
+  await expect(page.getByTestId('luxury-legend')).toHaveCount(0)
+  await page.keyboard.press('F8')
+  await expect(page.getByTitle(/^Luxuries \(F8\)/)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('luxury-legend')).toContainText('Spices')
+  await page.keyboard.press('F1')
+  await expect(page.getByTestId('luxury-legend')).toHaveCount(0)
+})
+
 test('clicking the capital after Home shows it in the province panel', async () => {
   await expect(page.getByTestId('province-panel')).toHaveCount(0)
   await selectCapital(page)

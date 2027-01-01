@@ -34,6 +34,7 @@ export type ActionId =
   | 'mapMode.relationship'
   | 'mapMode.stability'
   | 'mapMode.legitimacy'
+  | 'mapMode.luxuries'
   | 'menu.escape'
   | 'game.quickSave'
   | 'camera.home'
@@ -82,6 +83,7 @@ export const defaultKeyBindings: KeyBindings = {
   'mapMode.relationship': [{ code: 'F5' }],
   'mapMode.stability': [{ code: 'F6' }],
   'mapMode.legitimacy': [{ code: 'F7' }],
+  'mapMode.luxuries': [{ code: 'F8' }],
   'menu.escape': [{ code: 'Escape' }],
   'game.quickSave': [{ key: 's', ctrl: true }],
   'camera.home': [{ code: 'Home' }],

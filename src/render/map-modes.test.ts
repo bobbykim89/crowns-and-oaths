@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
 import type { Province } from '../data/content/game-map'
 import {
   brighten,
@@ -21,6 +22,7 @@ const realms = mapColors({
     { id: 'desert', color: '#d8c27a' },
     { id: 'sea', color: '#2f5f8f' },
   ],
+  luxuries: [{ id: 'spices', name: 'Spices', color: '#d9622b' }],
 })
 const land = (p: Partial<Province>): Province => ({
   id: 1,
@@ -85,6 +87,7 @@ test('a country colored black is drawn black, not as unowned', () => {
   const black = mapColors({
     countries: [{ id: 'K', name: 'Test Realm K', color: '#000000', playable: true, capital: null }],
     terrains: [],
+    luxuries: [],
   })
   expect(colorOf(land({ owner: 'K' }), 'political', black)).toBe(0x000000)
 })
@@ -162,6 +165,7 @@ test("a province is colored by the owner it is given, not the map data's", () =>
       { id: 'Q', name: 'Test Realm Q', color: '#000080', playable: true, capital: null },
     ],
     terrains: [],
+    luxuries: [],
   })
   expect(provinceColor(p, 'Q', 'political', other)).toBe(0x000080)
   expect(provinceColor(p, null, 'political', other)).toBe(0x7f7f7f)
@@ -222,6 +226,7 @@ test("faction select greys countries that can't be played", () => {
       { id: 'eccitia', name: 'Eccitia', color: '#c0504d', playable: false, capital: null },
     ],
     terrains: [],
+    luxuries: [],
   })
   expect(world.playable).toEqual(new Set(['seirone']))
   expect(colorOf(land({ owner: 'seirone' }), 'factionSelect', world)).toBe(0x3b6fc4)
@@ -233,4 +238,25 @@ test("faction select greys countries that can't be played", () => {
   const sea = land({ kind: 'sea', terrain: 'sea', owner: null })
   expect(colorOf(sea, 'factionSelect', world)).toBe(colorOf(sea, 'political', world))
   expect(colorOf(land({ owner: null }), 'factionSelect', world)).toBe(0x7f7f7f)
+})
+
+test('the luxuries mode colors a province by its own luxury; the rest is grey, sea and wasteland as ever', () => {
+  expect(colorOf(land({ luxury: 'spices' }), 'luxuries', realms)).toBe(0xd9622b)
+  // Whoever owns it, or nobody.
+  expect(colorOf(land({ luxury: 'spices', owner: null }), 'luxuries', realms)).toBe(0xd9622b)
+  expect(colorOf(land({}), 'luxuries', realms)).toBe(0x7f7f7f)
+  expect(colorOf(land({ kind: 'sea', terrain: 'sea', owner: null }), 'luxuries', realms)).toBe(
+    0x2f5f8f,
+  )
+  expect(colorOf(land({ kind: 'wasteland', owner: null }), 'luxuries', realms)).toBe(0x4a4a4a)
+  // No other mode shows it.
+  expect(colorOf(land({ luxury: 'spices' }), 'political', realms)).toBe(0xc0504d)
+})
+
+test("the base game's luxuries have a color each, none of them the grey, the sea or the wasteland", async () => {
+  const { map } = await loadBaseContent()
+  const { luxuries } = mapColors(map)
+  expect(luxuries.size).toBe(18)
+  const colors = [...luxuries.values(), 0x7f7f7f, 0x2f5f8f, 0x4a4a4a]
+  expect(new Set(colors).size).toBe(21)
 })

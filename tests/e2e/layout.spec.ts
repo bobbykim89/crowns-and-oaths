@@ -80,7 +80,7 @@ test('at 1280 x 720 every bar button is on screen', async () => {
   const view = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
   const buttons = page.locator('.top-bar button, .bottom-bar button')
   // Seirone has no regional meter, so no Legitimacy button.
-  expect(await buttons.count()).toBe(20)
+  expect(await buttons.count()).toBe(21)
   for (const button of await buttons.all()) {
     const box = (await button.boundingBox())!
     expect(box.x).toBeGreaterThanOrEqual(0)

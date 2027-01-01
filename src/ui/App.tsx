@@ -120,6 +120,7 @@ import { PeaceDialog } from './PeaceDialog'
 import { WarPointsBox } from './WarPointsBox'
 import { warBoxView } from './war-view'
 import { useMapCover } from './map-cover'
+import { LuxuryLegend } from './LuxuryLegend'
 import { MapView, type MapPath, type MapTrade, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
 import { advisorsView } from './advisors-view'
@@ -1120,6 +1121,7 @@ export function App({
                   }}
                 />
               )}
+              {state.mapMode === 'luxuries' && <LuxuryLegend kinds={content.map.luxuries} />}
               {notice !== null && (
                 <div className="map-notice" data-testid="map-notice" role="status">
                   {notice}

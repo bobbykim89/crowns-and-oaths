@@ -885,6 +885,34 @@ test("the province panel lists its classes and each building's staff", () => {
   )
 })
 
+test("the province's own luxury shows in its Overview", () => {
+  const spicy = testRules()
+  const rules = {
+    ...spicy,
+    provinces: spicy.provinces.map((p) => (p.key === 'b' ? { ...p, luxury: 'spices' } : p)),
+  }
+  const panel = (key: string) => (
+    <ProvincePanel
+      province={land}
+      owner={land.owner}
+      countries={countries}
+      economy={provinceEconomyView(normal(newGame(rules, 1)), rules, key, content.text, 'north')}
+      own
+      tab="overview"
+      onClose={() => {}}
+      onCommand={() => {}}
+    />
+  )
+  render(panel('b'))
+  expect(screen.getByTestId('province-luxury').textContent).toContain('Luxury: Spices')
+  expect(screen.getByTestId('province-luxury').textContent).toContain(
+    'A guild here would make 15 a day',
+  )
+  cleanup()
+  render(panel('a'))
+  expect(screen.queryByTestId('province-luxury')).toBeNull()
+})
+
 test("a class's mood is shown", () => {
   const rules = testRules()
   const l = emptyLedger()

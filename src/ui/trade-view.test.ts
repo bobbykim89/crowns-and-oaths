@@ -226,7 +226,7 @@ test('the luxuries tooltip shows bought and sold', () => {
   const g = advanceDay(opened(), rules)
   const luxuries = topBarView(g, rules, player, text).find((s) => s.id === 'luxuries')!
   // Leon's starting guild makes plain ones.
-  expect(luxuries.breakdown!.rows.map((r) => r.label)).toContain('Bought abroad (counts 1.0x)')
+  expect(luxuries.breakdown!.rows.map((r) => r.label)).toContain('Others bought')
 })
 
 test('the stability tooltip shows variety', () => {
@@ -244,7 +244,7 @@ test('the stability tooltip shows variety', () => {
     countries: { ...g.countries, [player]: { ...g.countries[player]!, month } },
   }
   expect(stabilityView(varied, rules, player, text).breakdown.notes).toContain(
-    'Rare luxuries, 2 kinds: +2',
+    'Rare luxuries of 2 kinds: +2',
   )
 })
 
@@ -294,6 +294,45 @@ test("a sea route's line runs port to port through its zones", () => {
   expect(
     tradeLinePoints(g, player, route!, (k) => (k === 'grey_reach' ? null : centre(k))),
   ).toEqual([])
+})
+
+test("a route by a landing port says so, and its line runs on to the partner's capital", () => {
+  const open = (partner: string) => {
+    const g = setStock(newGame(rules, 1, 'mercia'), 'mercia', 'gold', fixed(1000))
+    const command = { type: 'openRoute', partner, good: 'food', direction: 'buy' } as const
+    const done = applyCommand(g, rules, 'mercia', command)
+    if (!done.ok) throw new Error(done.refusal.reason)
+    return done.state
+  }
+  const row = (g: GameState) => tradeView(g, rules, 'mercia', text, buyLuxuries).routes[0]!
+  const g = open('himesh')
+  expect(row(g).landing).toBe('Lands at Paschimar, then overland')
+  const [route] = tradeLines(g, rules, 'mercia').routes
+  expect(route!.sea).toMatchObject({ to: 'paschimar', overland: true })
+  const centre = (key: string) => ({ x: key.length, y: key.charCodeAt(0) })
+  expect(tradeLinePoints(g, 'mercia', route!, centre)).toEqual(
+    [route!.sea!.from, ...route!.sea!.zones, 'paschimar', g.countries.himesh!.capital!].map(centre),
+  )
+  // One to the partner's own port ends there.
+  const direct = open('kanthira')
+  expect(row(direct).landing).toBeNull()
+  expect(
+    tradeLinePoints(direct, 'mercia', tradeLines(direct, rules, 'mercia').routes[0]!, centre).at(
+      -1,
+    ),
+  ).toEqual(centre('kanthira'))
+})
+
+test("a route's row and its forecast show the price the next day charges", () => {
+  const sell = { partner: 'muberk', good: 'equipment', direction: 'sell' } as const
+  const stocked = setStock(start(), player, 'equipment', fixed(100_000))
+  const g = setStock(setStock(stocked, 'muberk', 'equipment', 0), 'muberk', 'gold', fixed(100_000))
+  const shown = view(g, { kind: 'international', ...sell }).newRoute.forecast[0]!
+  const running = act(g, { type: 'openRoute', ...sell })
+  const price = shown.replace('Price there: ', '')
+  expect(view(running).routes[0]!.price).toBe(`Price ${price}`)
+  const { month } = advanceDay(running, rules).trade.routes[0]!
+  expect((toNumber(month.gold) / toNumber(month.moved)).toFixed(2)).toBe(price.split(' ')[0])
 })
 
 test('the Trade panel names its research', () => {
