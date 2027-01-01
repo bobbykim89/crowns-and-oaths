@@ -43,6 +43,9 @@ your cargo ships can carry. Its row in the panel says which one held it back. It
   so the difference shrinks;
 - while either end is blocked.
 
+A [war](wiki:war) between you and either of them closes the route and frees its merchants. A war between the two of them
+doesn't close it.
+
 **Cargo ships:** each end that goes by sea needs its own from your [merchant fleet](wiki:merchant-fleet), so a route with
 both ends at sea needs twice as many. [Pirates](wiki:pirates) prey on both.
 

@@ -2,6 +2,7 @@ import type { Text } from '../data/localization'
 import {
   isDormant,
   largeTerms,
+  merchantsOf,
   merchantsPerLoad,
   middlemanForecast,
   newForecastMemo,
@@ -227,7 +228,7 @@ const worthOf = (offer: RouteOffer, f: RouteForecast): Fixed =>
  * The deals open to `player`, best first, `MOST` at most: every good, bought or sold, with every partner that would
  * accept a route now, and every one a middleman could carry between two of them, but those it already has, those that
  * would move nothing, and purchases worth less to us than they cost. A middleman route ranks by what it brings each of
- * its two merchants.
+ * its two merchants, and a country with fewer in all sees them only when it asks for them.
  */
 export function dealRows(
   game: GameState,
@@ -267,7 +268,8 @@ export function dealRows(
       }
     }
   }
-  if (only === null || only === 'middleman') {
+  const staffed = merchantsOf(game, rules, player).total >= merchantsPerLoad('middleman')
+  if (only === 'middleman' || (only === null && staffed)) {
     const running = new Set(
       mine.flatMap((r) => (r.kind === 'middleman' ? [`${r.seller}:${r.buyer}:${r.good}`] : [])),
     )

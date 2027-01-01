@@ -67,7 +67,7 @@ cargo ships it can build, and never trades with a rival.
   as if it had the ships, less what they cost. Through waters where pirates sail it opens none, except for food or
   equipment it is short of, with the ships it has.
 - **It keeps to a budget.** Minerals, consumer goods and coal together cost it at most half a month's tax, plus what
-  its routes earned by selling last month. Food and equipment it is short of aren't limited, but it
+  its routes earned by selling or as a middleman last month. Food and equipment it is short of aren't limited, but it
   stops buying food at 90 days of what its people eat.
 - **One more merchant** goes on a route that is carrying all it can, when that is worth more than a new one.
 - **It acts as a [middleman](wiki:middlemen)** when a route between two others would bring each of its merchants at least

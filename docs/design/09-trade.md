@@ -219,7 +219,7 @@ month; `src/sim/ai-trade.ts` chooses. Tuning values under `economy` in `common/a
   what it brings without.
 - **By sea,** cut to the share of the need its cargo ships cover, counting the new route.
 - **Budget:** its routes buying minerals, goods and coal pay at most `importBudgetPercent` (50%) of a month's tax a
-  month, plus what its routes earned by selling last month, checked daily.
+  month, plus what its routes earned by selling last month (and as a middleman, since Phase 20b), checked daily.
 
 A **free merchant** takes the best of these above 0. Never with a rival; ties go abroad first, then by partner, then by
 good. With **none free**, it closes its first route abroad that moved nothing all last month; else its least domestic
@@ -273,7 +273,8 @@ seller to a buyer, both foreign to its owner, for the difference in price.
 - **Tariffs:** the seller and the buyer earn theirs, and the owner one on each end.
 - **Opening** costs the same as any route abroad. It can't be edited. Accept imports applies when the player is the buyer.
 - **The Trade panel** lists them among the best deals, ranked by gold for each merchant, as `Muberk → Dagoria`,
-  `Middleman: luxuries`, `0.10 → 0.14`. Unlike the AI, it weighs every seller and buyer, its rivals too. The new route's
+  `Middleman: luxuries`, `0.10 → 0.14`. Unlike the AI, it weighs every seller and buyer, its rivals too. A country with
+  fewer than two merchants in all sees them only under the Middleman filter. The new route's
   form has a third choice beside Buy and Sell. The Trade routes map mode draws a line to each end.
 - Cargo ships are in [Navy](12-navy.md#as-built-in-phase-20b), and how the AI uses it in
   [AI](16-ai.md#as-built-in-phase-20b-second-part-middlemen).

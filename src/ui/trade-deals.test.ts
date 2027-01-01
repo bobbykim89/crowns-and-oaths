@@ -23,6 +23,7 @@ import {
 } from '../sim'
 import {
   setStock,
+  withWorkingBuildings,
   withLuxuriesToday,
   withMarket,
   withMiddleman,
@@ -52,7 +53,12 @@ const withGap = (g: GameState, seller: string, buyer: string): GameState => {
   )
   return setStock(stocked, buyer, 'gold', fixed(100_000))
 }
-const gap = withGap(setStock(start, player, 'gold', fixed(5_000)), 'leon', 'dagoria')
+/** Seirone with a second merchant's worth of guild, so it can run a middleman route. */
+const guilded = withWorkingBuildings(start, rules, 'seirone', [
+  ...start.provinces.seirone!.buildings,
+  'merchant_guild',
+])
+const gap = withGap(setStock(guilded, player, 'gold', fixed(5_000)), 'leon', 'dagoria')
 const ALL: DealFilter = { good: null, direction: null }
 const allRows = (g: GameState, filter = ALL) => dealRows(g, rules, player, text, filter)
 /** The deals that sell to a partner or buy from it. */
@@ -169,6 +175,17 @@ test('the Middleman filter shows only them, of any good or one', () => {
   expect(new Set(luxuries.map((d) => d.offer.good))).toEqual(new Set(['luxuries']))
   for (const direction of ['buy', 'sell'] as const)
     expect(allRows(rich, { good: null, direction }).some((d) => 'seller' in d.offer)).toBe(false)
+})
+
+test('with fewer than two merchants in all, middleman deals show only under their own filter', () => {
+  // Seirone starts with one merchant.
+  const one = withGap(setStock(start, player, 'gold', fixed(5_000)), 'leon', 'dagoria')
+  const carried = (g: GameState) => allRows(g).filter((d) => 'seller' in d.offer).length
+  expect(carried(one)).toBe(0)
+  expect(allRows(one)).toHaveLength(12)
+  expect(middlemen(one, 'equipment').length).toBeGreaterThan(0)
+  // With two it may free them, so they show whether or not they are at work.
+  expect(carried(gap)).toBeGreaterThan(0)
 })
 
 test('a middleman deal goes when it is open already, or either end is at war with us or refuses', () => {
