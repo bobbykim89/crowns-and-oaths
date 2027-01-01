@@ -18,6 +18,9 @@ import {
   withSeaLane,
   withTreaty,
   withWar,
+  middlemanWorld,
+  twoSeaMiddlemanRules,
+  withMiddleman,
 } from './test-rules'
 
 // North (the player) holds e on north_sea; south (an AI) holds c on south_sea; north_deep lies between.
@@ -377,4 +380,16 @@ test('the raid goes to a fleet at least as strong as the hostile fleet holding i
   expect(fleetMoves(s, rules, 'south')).toEqual([
     { type: 'startRaid', fleet: 'fleet-2', zone: 'north_sea' },
   ])
+})
+
+test("an AI patrols and convoys a middleman route's zones", () => {
+  const r = twoSeaMiddlemanRules()
+  const s = withMiddleman(middlemanWorld(r, 'south'), ['north', 'south', 'east'])
+  expect(patrolZones(s, r, 'north')).toEqual(['north_sea', 'north_deep', 'south_sea'])
+  const ready = addFleet(s, r, 'fleet-1', 'north', 'e', ['caravel', 'caravel'], 'e')
+  expect(fleetMoves(ready, r, 'north')).toContainEqual({
+    type: 'startConvoy',
+    fleet: 'fleet-1',
+    route: 'route-1',
+  })
 })

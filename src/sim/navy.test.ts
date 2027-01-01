@@ -21,9 +21,21 @@ import {
   withFleets,
   type Fleet,
   hasBuilding,
+  movingSeaRoutes,
 } from './navy'
 import { mul, ONE, percent, ratio, roundDiv } from './fixed'
-import { treaty, withHarbour, withResearchBonuses, withSouthPort, withTreaty } from './test-rules'
+import {
+  treaty,
+  withHarbour,
+  withResearchBonuses,
+  withSouthPort,
+  withTreaty,
+  middlemanRules,
+  middlemanWorld,
+  seaMiddlemanRules,
+  twoSeaMiddlemanRules,
+  withMiddleman,
+} from './test-rules'
 import { monthlyCapacity, type Route } from './trade'
 import { navyDay, repairDay } from './navy-day'
 import { buildProblem, refitCost } from './navy-commands'
@@ -1110,4 +1122,15 @@ test('demolishing a military port cancels its warship orders, refunded, and keep
   s = days(s, 200)
   expect(fleetsOf(s, 'north')).toEqual([])
   expect(s.navy.orders).toHaveLength(0)
+})
+
+test('a middleman route needs cargo ships for each end that goes by sea', () => {
+  const need = (r: GameRules, ends: readonly [string, string, string]) => {
+    const s = withMiddleman(middlemanWorld(r, 'north'), ends)
+    return [routeNeed(s, r, first(s)), movingSeaRoutes(s, r, ends[0]).length]
+  }
+  // 30 gold a month for its pair, at 5 a ship.
+  expect(need(middlemanRules(), ['south', 'north', 'east'])).toEqual([0, 0])
+  expect(need(seaMiddlemanRules(), ['north', 'south', 'east'])).toEqual([6, 1])
+  expect(need(twoSeaMiddlemanRules(), ['north', 'south', 'east'])).toEqual([12, 1])
 })

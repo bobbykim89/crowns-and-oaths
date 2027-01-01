@@ -9,7 +9,7 @@ import { isFriendlyLand } from './army-paths'
 import { hasTreaty } from './diplomacy'
 import { controllerOf } from './ownership'
 import { researchBonus } from './research'
-import { seaRouteZones } from './sea-paths'
+import { routeZones } from './sea-paths'
 
 /** The country of pirate fleets: it owns nothing, has no treasury, and fights every country's fleets. */
 export const PIRATES = 'pirates'
@@ -443,13 +443,12 @@ export function movingSeaRoutes(
   state: GameState,
   rules: GameRules,
   country: string,
-): { route: Extract<Route, { kind: 'international' }>; zones: readonly string[] }[] {
-  const found: { route: Extract<Route, { kind: 'international' }>; zones: readonly string[] }[] = []
+): { route: Route; zones: readonly string[] }[] {
+  const found: { route: Route; zones: readonly string[] }[] = []
   for (const route of state.trade.routes) {
-    if (route.kind !== 'international' || route.owner !== country) continue
-    if (!isActive(state, rules, route) || routeNeed(state, rules, route) === 0) continue
-    const sea = seaRouteZones(state, rules, route.owner, route.partner)
-    if (sea) found.push({ route, zones: sea.zones })
+    if (route.owner !== country || routeNeed(state, rules, route) === 0) continue
+    const zones = routeZones(state, rules, route)
+    if (zones.length > 0) found.push({ route, zones })
   }
   return found
 }

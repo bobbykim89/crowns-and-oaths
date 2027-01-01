@@ -3,9 +3,20 @@ import { applyCommand, type Command } from './commands'
 import { fixed } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { navalBattleDay } from './naval-battles'
-import { beatOf, operationOf } from './operations'
+import { beatOf, operationOf, operationZones } from './operations'
 import { addPirateFleet } from './pirates'
-import { addFleet, setStock, withLanding, withRelation, withSeaLane, withWar } from './test-rules'
+import {
+  addFleet,
+  setStock,
+  withLanding,
+  withRelation,
+  withSeaLane,
+  withWar,
+  middlemanWorld,
+  twoSeaMiddlemanRules,
+  withMiddleman,
+  withBuildings,
+} from './test-rules'
 import { isActive } from './trade'
 
 /** The lane, plus a sea zone on a body of water of its own. */
@@ -243,4 +254,23 @@ test('a convoy ends when its route has no landing port left', () => {
   expect(isActive(s, landing, s.trade.routes[0]!)).toBe(false)
   expect(only(s)).toHaveLength(0)
   expect(s.navy.fleets['fleet-1']).toBeDefined()
+})
+
+test('a convoy guards both ends of a middleman route, and ends when neither goes by sea', () => {
+  const r = twoSeaMiddlemanRules()
+  let s = withMiddleman(middlemanWorld(r, 'north'), ['north', 'south', 'east'])
+  s = addFleet(s, r, 'fleet-1', 'north', 'north_sea', ['caravel'], 'e')
+  const result = applyCommand(s, r, 'north', {
+    type: 'startConvoy',
+    fleet: 'fleet-1',
+    route: 'route-1',
+  })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  s = result.state
+  expect(operationZones(s, r, only(s)[0]!)).toEqual(['south_sea', 'north_deep', 'north_sea'])
+  // Without its port, north reaches south by land and east not at all: the route stops, and the convoy goes home.
+  const bare = withBuildings(s, 'e', ['shipyard', 'military_port'])
+  expect(operationZones(bare, r, only(s)[0]!)).toBeNull()
+  expect(only(advanceDay(s, r))).toHaveLength(1)
+  expect(only(advanceDay(bare, r))).toHaveLength(0)
 })

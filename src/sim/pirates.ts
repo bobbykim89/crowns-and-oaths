@@ -16,9 +16,9 @@ import {
   type Ship,
 } from './navy'
 import { CARGO_SHIP_TYPES, noCargo, shipOf } from './navy-rules'
-import { seaRouteZones } from './sea-paths'
+import { routeZones } from './sea-paths'
 import { notify } from './succession'
-import { isActive, monthlyCapacity, type Route } from './trade'
+import { monthlyCapacity, type Route } from './trade'
 import { atWar } from './war'
 
 // Pirates: a side of their own at sea, like the rebels on land. They have no country, fight every country's
@@ -105,8 +105,8 @@ export function pirateWaters(
 ): { zone: string; owners: readonly string[] }[] {
   const owners = new Map<string, string[]>()
   for (const route of state.trade.routes) {
-    if (route.kind !== 'international' || routeNeed(state, rules, route) === 0) continue
-    for (const zone of seaRouteZones(state, rules, route.owner, route.partner)?.zones ?? []) {
+    if (routeNeed(state, rules, route) === 0) continue
+    for (const zone of routeZones(state, rules, route)) {
       const list = owners.get(zone) ?? []
       if (!list.includes(route.owner)) owners.set(zone, [...list, route.owner])
     }
@@ -166,7 +166,7 @@ type LossStock = 'gold' | 'food' | 'minerals' | 'goods' | 'equipment' | 'coal'
 
 /**
  * What one sunk cargo ship of `route`, counting as `cargo` cargo ships, loses: a week of the route's monthly
- * capacity ÷ its need, × `cargo`. A buy route loses that as gold; a sell route loses that worth of its good from
+ * capacity ÷ its need, × `cargo`. A buy route or a middleman's loses that as gold; a sell route loses that worth of its good from
  * the stock it came from (never more than is there), or gold for luxuries, which have no stock.
  */
 export function cargoLoss(
@@ -194,12 +194,11 @@ function routeThrough(
   state: GameState,
   rules: GameRules,
   zone: string,
-  zonesOf: (route: Extract<Route, { kind: 'international' }>) => readonly string[],
+  zonesOf: (route: Route) => readonly string[],
 ): Route | null {
   let best: Route | null = null
   for (const route of state.trade.routes) {
-    if (route.kind !== 'international') continue
-    if (!isActive(state, rules, route) || routeNeed(state, rules, route) === 0) continue
+    if (routeNeed(state, rules, route) === 0) continue
     if (!zonesOf(route).includes(zone)) continue
     if (best === null || monthlyCapacity(state, rules, route) > monthlyCapacity(state, rules, best))
       best = route
@@ -224,10 +223,10 @@ export function sinkCargoDay(state: GameState, rules: GameRules): GameState {
   let s = state
   const sunk = new Map<string, number>()
   const zones = new Map<string, readonly string[]>()
-  const zonesOf = (route: Extract<Route, { kind: 'international' }>) => {
+  const zonesOf = (route: Route) => {
     let found = zones.get(route.id)
     if (found === undefined) {
-      found = seaRouteZones(state, rules, route.owner, route.partner)?.zones ?? []
+      found = routeZones(state, rules, route)
       zones.set(route.id, found)
     }
     return found

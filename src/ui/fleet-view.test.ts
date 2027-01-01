@@ -10,6 +10,7 @@ import {
   PIRATES,
   type Command,
   type GameState,
+  type Route,
 } from '../sim'
 import { addFleet, withFinishedResearch, withWar } from '../sim/test-rules'
 import { navyPanelView } from './navy-view'
@@ -232,6 +233,25 @@ test('the fleet panel names its operation', () => {
   )
   expect(fleetView(convoy, rules, fleet.id, text, player)!.operation).toBe('Convoy to Dagoria')
   expect(navyPanelView(convoy, rules, text, player).fleets[0]!.doing).toBe('Convoying to Dagoria')
+})
+
+test('a convoy of a middleman route names both its ends', () => {
+  const g0 = act(start(), {
+    type: 'openRoute',
+    partner: 'dagoria',
+    good: 'food',
+    direction: 'sell',
+  })
+  const fleet = ours(g0)
+  const route = { ...g0.trade.routes[0]!, kind: 'middleman', seller: 'leon', buyer: 'dagoria' }
+  const carried = { ...g0, trade: { ...g0.trade, routes: [route as Route] } }
+  const menu = fleetView(carried, rules, fleet.id, text, player)!.operationMenu
+  expect(menu.find((m) => m.id === 'convoy:route-1')!.label).toBe('Convoy Leon → Dagoria')
+  const convoy = act(carried, { type: 'startConvoy', fleet: fleet.id, route: 'route-1' })
+  expect(fleetView(convoy, rules, fleet.id, text, player)!.operation).toBe('Convoy Leon → Dagoria')
+  expect(navyPanelView(convoy, rules, text, player).fleets[0]!.doing).toBe(
+    'Convoying Leon → Dagoria',
+  )
 })
 
 test('the Operation menu offers patrol, each sea route to convoy, raid and joining, greyed with reasons', () => {

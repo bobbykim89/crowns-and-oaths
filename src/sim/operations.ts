@@ -1,7 +1,7 @@
 import type { Refusal } from './commands'
 import type { GameRules, GameState } from './game'
 import { inNavalBattle, offDuty, withFleets, type Duty, type Fleet, type Operation } from './navy'
-import { findSeaPath, seaRouteZones } from './sea-paths'
+import { findSeaPath, routeZones } from './sea-paths'
 import { isActive } from './trade'
 import { hasTreaty } from './diplomacy'
 import { factionOf } from './faction-rules'
@@ -54,8 +54,9 @@ export function beatOf(zones: readonly string[], count: number, index: number): 
 export function operationZones(state: GameState, rules: GameRules, op: Operation): string[] | null {
   if (op.kind !== 'convoy') return [...op.zones]
   const route = state.trade.routes.find((r) => r.id === op.route)
-  if (!route || route.kind !== 'international' || route.owner !== op.country) return null
-  return seaRouteZones(state, rules, route.owner, route.partner)?.zones ?? null
+  if (!route || route.owner !== op.country) return null
+  const zones = routeZones(state, rules, route)
+  return zones.length === 0 ? null : [...zones]
 }
 
 /** Why `fleet` can't reach every one of `zones`: a galley kept off the deep sea, or no sea path. */
@@ -127,13 +128,10 @@ export function operationProblem(
       return reachProblem(state, rules, fleet, command.zones)
     case 'startConvoy': {
       const route = state.trade.routes.find((r) => r.id === command.route)
-      if (!route || route.kind !== 'international' || route.owner !== country) {
-        return refuse('notSeaRoute')
-      }
-      const sea = seaRouteZones(state, rules, route.owner, route.partner)
-      if (!sea) return refuse('notSeaRoute')
+      const zones = route?.owner === country ? routeZones(state, rules, route) : []
+      if (!route || zones.length === 0) return refuse('notSeaRoute')
       if (!isActive(state, rules, route)) return refuse('routeInactive')
-      return reachProblem(state, rules, fleet, sea.zones)
+      return reachProblem(state, rules, fleet, zones)
     }
     case 'startRaid': {
       const faction = factionOf(rules, country)

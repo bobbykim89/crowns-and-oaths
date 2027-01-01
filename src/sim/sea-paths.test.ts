@@ -10,6 +10,7 @@ import {
   nearestFriendlyPort,
   seaRouteZones,
   zoneDays,
+  routeZones,
 } from './sea-paths'
 import {
   testRules,
@@ -21,6 +22,11 @@ import {
   withSeaLane,
   withSouthPort,
   withTreaty,
+  middlemanRules,
+  middlemanWorld,
+  seaMiddlemanRules,
+  twoSeaMiddlemanRules,
+  withMiddleman,
 } from './test-rules'
 
 const rules = withSouthPort()
@@ -154,4 +160,17 @@ test('the route sails to the nearest landing port', () => {
     to: 'd',
     overland: true,
   })
+})
+
+test("a route's zones run from a middleman's seller home and on to its buyer, each once", () => {
+  const zones = (r: GameRules, ends: readonly [string, string, string]) => {
+    const s = withMiddleman(middlemanWorld(r, 'north'), ends)
+    return routeZones(s, r, s.trade.routes[0]!)
+  }
+  const both = twoSeaMiddlemanRules()
+  expect(zones(both, ['north', 'south', 'east'])).toEqual(['south_sea', 'north_deep', 'north_sea'])
+  expect(zones(both, ['north', 'east', 'south'])).toEqual(['north_sea', 'north_deep', 'south_sea'])
+  // One end by land, then both.
+  expect(zones(seaMiddlemanRules(), ['north', 'south', 'east'])).toEqual(['north_sea'])
+  expect(zones(middlemanRules(), ['south', 'north', 'east'])).toEqual([])
 })
