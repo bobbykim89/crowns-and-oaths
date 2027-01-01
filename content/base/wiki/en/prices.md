@@ -2,7 +2,7 @@
 title: Prices
 topic: trade
 order: 4
-keywords: price, prices, scarce, scarcity, plentiful, cheap, dear, expensive, value, best deals, deals, forecast, profit, want, spare, need, imports, accept imports
+keywords: price, prices, large country, rare, scarce, scarcity, plentiful, cheap, dear, expensive, value, best deals, deals, forecast, profit, want, spare, need, imports, accept imports
 ---
 
 Every country has its own price for each good. It is low where the good is plentiful and high where it is
@@ -41,13 +41,25 @@ price falls, and in the end the partner stops buying.
 The Trade panel ({key:panel.trade}) calls a price **scarce** from 1.25 times the good's value, **plentiful**
 at 0.75 times or less, and **fair** between.
 
+## What a route changes
+
+Two things change what a route pays, on top of its partner's price:
+
+- **Rare luxuries cost 50% more.** They are the kinds the buyer doesn't make at home (see
+  [Luxuries](wiki:luxuries)).
+- **Large countries get worse terms.** A country with **25 or more provinces** pays 25% more when it buys, and gets
+  25% less when it sells, from every partner whose [relationship](wiki:relationships) with it is below **60**. When
+  both are large, both changes apply. It holds for you too, once you have grown that large.
+
+The Trade panel's forecast names a large country and the relationship that would end its terms.
+
 ## Best deals
 
 The Trade panel lists the best deals open to you: up to 12, best first, for every good or the one you pick. A sale
 ranks by its gold once grown, a purchase by what its goods are worth to you at your own price, less their cost; one
 that costs more than it is worth is left out. Food and luxuries don't keep, so only what you can use of them counts, and
 a good you have no use for counts for nothing: coal if your armies burn none, or minerals before you have a workshop
-or guild to work them. Each deal shows the partner's price and your gold in the first month and once the route has grown, its
+or guild to work them. Each deal shows the price you would trade at and your gold in the first month and once the route has grown, its
 [tariff](wiki:trade) included. Choose one to fill in the new route's form, which shows its whole forecast: the
 units it would move, what a purchase is worth at your own price, the cost of opening it and the months until a
 sale has paid that back.

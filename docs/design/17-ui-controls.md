@@ -76,7 +76,7 @@ the right.
 |                                                                                        |
 +---------+------------------------------------------------------------------------------+
 | Panels: | [E]conomy [G]overnment [F]oreign/Diplomacy [T]rade [M]ilitary [N]avy         |
-|         | [R]esearch [C]decisions   [H] Wiki                 Map modes: F1-F7           |
+|         | [R]esearch [C]decisions   [H] Wiki                 Map modes: F1-F8           |
 +---------+------------------------------------------------------------------------------+
 ```
 
@@ -114,7 +114,9 @@ the right.
   (none) to the player's color (100) by its dominance and dims land; hovering a zone shows "Dominance 35" and
   the fleets there (the player's, others', then pirates); its button's tooltip gives the legend. Built in
   Phase 12b, the Legitimacy mode (F7) colors the player's provinces on the stability scale by their region's
-  legitimacy (Aidmir); the homeland, other countries and a player without legitimacy are grey.
+  legitimacy (Aidmir); the homeland, other countries and a player without legitimacy are grey. Built in
+  Phase 20b, the Luxuries mode (F8) colors each province that has a luxury by its kind, whoever owns it, and the rest
+  grey. Its legend is a box in the lower left, right of an open left panel, since a tooltip can't show colors.
 - **Diplomacy panel (F):** built in Phase 8a: diplomatic power and its daily change, then every other
   country sorted by relationship (an arrow while improving or damaging) with its treaties. Selecting one
   shows the relationship, its baseline and drift, and its actions: improve, damage or stop; propose or break
@@ -308,7 +310,7 @@ opens slides just clear of it, and closing a panel slides the map back to fill t
 | H | In-game wiki |
 | Arrows, W A S D | Move the map |
 | + / -, Page Up / Page Down | Zoom in / out |
-| F1-F7 | Map modes |
+| F1-F8 | Map modes |
 | Esc | Close panel / open the game menu |
 | Ctrl+S | Quick save |
 | Home | Jump to capital |

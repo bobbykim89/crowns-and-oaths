@@ -110,7 +110,7 @@ Tuning values in `common/trade.json`; the buildings in `common/buildings.json`; 
   are tradable). Capacity: 15 gold a month per merchant x relationship%, moved daily. A day's units are
   capped by what the seller can spare (food above 60 days of its demand; the whole stock of goods, minerals
   and equipment; the luxuries made that day and not sold), by what a buying partner wants (food up to 90
-  days of demand, luxuries its unmet demand ÷ 1.5, the rest without limit) and by gold (the player pays
+  days of demand, luxuries its unmet demand, the rest without limit) and by gold (the player pays
   from gold above 0, a partner from gold above 1 month of its tax). The panel names the first limit that
   bit.
 - **Tariffs:** both sides earn 10% of the value moved x (1 + Merchant guild 20% + Chief of Commerce 4% per
@@ -118,8 +118,8 @@ Tuning values in `common/trade.json`; the buildings in `common/buildings.json`; 
 - **Trade relationship:** starts at 20; on the 1st an active route grows (1 + 0.5 per extra merchant) x (1 +
   Merchant guild 20% + customs union 50%, the Federation included), up to 100; an inactive one loses 1.
   War dropping it to 0 waits for Phase 9.
-- **Foreign luxuries:** count 1.5x toward demand. Variety, each foreign country luxuries were bought from
-  in the month, adds +1 stability target and +1% tax each, times the share met, outside the luxury caps.
+- **Foreign luxuries:** counted 1.5x toward demand until Phase 20b, when only rare ones do. Variety, each foreign
+  country luxuries were bought from in the month (each rare kind since 20b), adds +1 stability target and +1% tax each, times the share met, outside the luxury caps.
   Luxuries sold leave the seller's supply.
 - **Domestic routes:** +5% tax in the province while active, and its capacity counts as consumer goods for
   that province's build speed only. No tariff.
@@ -169,7 +169,7 @@ prices that follow scarcity. It replaces 8b's limits, values and capacity above.
 | Consumer goods | 90 days of its people's needs + 200 | 180 days of them + 1,000 |
 | Minerals | 90 days of its workshops' and guilds' use at full work | 180 days of it |
 | Equipment | 12 months of upkeep, its waiting repairs and refills, + 500 | 36 months of upkeep + 500 |
-| Luxuries | the day's unmet want ÷ 1.5 | the day's luxuries not sold |
+| Luxuries | the day's unmet want ÷ what a unit of the seller's counts for (1 to 1.5) | the day's luxuries not sold |
 | Coal | 90 days of what its armies burn | 180 days of it |
 
 - The **partner** always keeps to the table. The **player**, on their own route, buys without limit and sells their
@@ -232,3 +232,25 @@ to the first opened), never a route already buying food. It closes nothing when 
 Equipment has the same crisis (see [AI](16-ai.md#as-built-in-phase-18h)).
 
 What trade adds to its building and research is in [AI](16-ai.md#as-built-in-phase-20a).
+
+## As built in Phase 20b, first part
+
+Built 2026-12-31 ([spec](../superpowers/specs/2026-12-31-phase-20b-luxuries-and-partners-design.md)). Who has what, and
+who deals with whom. Middlemen come in the second part. Tuning values in `common/trade.json`.
+
+- **What a route pays** (`dealPrice` in `src/sim/deals.ts`) is its partner's price, dearer for the share of luxuries that
+  is rare to the buyer (+50%, see [Resources](04-resources-economy.md#luxuries-as-built-in-phase-20b)), then by large
+  countries' terms.
+- **Large countries** (`large`): one with **25** or more provinces pays **25%** more when it buys and gets 25% less when
+  it sells, with every partner below a relationship of **60**, whichever of them owns the route. Both apply when both are
+  large. Set with the prices on the 1st, held for the month and saved; an older save works it out as it loads. At the
+  start Aidmir, Muberk and Leon are large.
+- **Paths,** in order: by sea with a trading port on each side; overland; then, new, **by sea to a trading port in a
+  third country and overland from there.** The owner needs a relationship of 30 or more and no war with the port's
+  country and each one the goods cross. It takes the port the fewest sea zones away. It is a sea route in every way:
+  cargo ships, pirates, convoys and sea research. The country in the middle earns nothing. Every country may do it. Mercia
+  reaches 15 partners at the start, from 9.
+- **The Trade panel** names what a seller of luxuries makes and which kinds are rare to the buyer, a large country with the
+  relationship that ends its terms, and the landing port, on the forecast and on the route's row. The Trade routes map mode
+  draws such a route to its port, then to the partner's capital.
+- How the AI uses it is in [AI](16-ai.md#as-built-in-phase-20b-first-part).

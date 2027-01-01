@@ -339,3 +339,10 @@ arithmetic (`fleetPower` beside `navalSidePower`): the ships' stat × hull share
 factor and the fleet's own admiral last. The waters, morale and the die are battle-only. Each ship row adds the
 type's own "Attack 8 · Defense 6". The naval battle panel lists each side's power factors under its power, as on
 land (see [Battle and War](11-battle-and-war.md#as-built-in-phase-18a)).
+
+## As built in Phase 20b
+
+A sea route may land at a trading port in a third country and go on overland (see
+[Trade](09-trade.md#as-built-in-phase-20b-first-part)). It needs cargo ships, meets pirates and can be convoyed like any
+other, over the zones to its landing port. AI countries with a shipyard now build the caravels their sea routes need (see
+[AI](16-ai.md#as-built-in-phase-20b-first-part)); before, they never did, and hardly any sea route ran.

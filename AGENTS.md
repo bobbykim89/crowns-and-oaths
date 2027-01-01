@@ -48,7 +48,7 @@ over the developer's work: use it for every local run.
 - The map is edited by hand. Its JSON files in `content/base/` (`map/provinces.json`, `map/regions.json`,
   `common/countries.json`, `scenarios/149/scenario.json`) keep one entry per line and are kept out of
   Prettier, so diffs show what moved. To add a province: paint its shape in `map/provinces.png` in a new
-  exact color, add its entry (id, color, kind, terrain, features, region) to `map/provinces.json`, its owner
+  exact color, add its entry (id, color, kind, terrain, features, region, and optionally its `luxury`) to `map/provinces.json`, its owner
   under `owners` in `scenarios/149/scenario.json` (land only; leave it out for unowned land), its population
   under `population` in the same file (land only, required), and its name under `province.<id>.name` in
   `localization/en/provinces.yaml`. `src/data/content/base-pack.test.ts`

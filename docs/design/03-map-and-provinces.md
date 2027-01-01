@@ -199,3 +199,34 @@ flowchart LR
 
 The map is stored as a province image (see [How the map is stored](#how-the-map-is-stored)); province owners
 at the start date live in the scenario, not the map.
+
+## Luxury provinces, as built in Phase 20b
+
+A land province may have one **luxury**, part of the map like its ore (`luxury` in `map/provinces.json`). What it does is in
+[Resources](04-resources-economy.md#luxuries-as-built-in-phase-20b). The Luxuries map mode shows them. At the 149 start:
+
+| Country | Luxuries |
+|---|---|
+| Aidmir | silk (aidmir), tea (jinvalis), ceramics (kerameia) |
+| Ambaral | dyes (ambaral) |
+| Archipelago Natives | dyes (teverai), exotic animals (kaivoro) |
+| Dagoria | furs (udrak), wool (burgal) |
+| Dakshavan | spices (dakshavan), exotic animals (bhavaghat) |
+| Devakshi | spices (devakshi), dyes (manikdhar) |
+| Eccitia | whale meat (durnovac), wool (brennoc) |
+| Gorvana | dyes (gorvana), exotic animals (simhakund) |
+| Himesh | dyes (himeshpur), exotic animals (vanagiri) |
+| Ipiron | furs (ipiron), whale meat (lomsala) |
+| Kanthira | spices (kanthira) |
+| Leon | silver (torrealta), coffee (villa_ventura), chocolate (santa_rosalba) |
+| Madhyavar | dyes (madhyavar), exotic animals (gandharvi) |
+| Mercia | wool (mercia), whale meat (eye_of_duchess), fine woods (wrenford) |
+| Muberk | glassware (bolganiye), wine (altinsel), date palm (kumhisar) |
+| Paschimar | spices (paschimar), exotic animals (gajavan) |
+| Rajavanti | exotic animals (rajavanti), spices (swarnadi) |
+| Sarga | whale meat (norvala) |
+| Seirone | jewelry (koskenmaa), furs (sniegowo), clockworks (rautala) |
+| Shvetapur | dyes (kamalvan) |
+| Taluvar | exotic animals (taluvar), spices (nandavar) |
+| Tavrakand | spices (tavrakand), dyes (ratnagar) |
+| Unowned land | chocolate (zelkoa), exotic animals (malatze), coffee (saruki), spices (wekkara) |

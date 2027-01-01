@@ -39,7 +39,8 @@ Each month, besides its other actions, a country:
   equipment it can't make, and fortresses on a rival's border.
   A new workshop or artisan guild counts only what the minerals it would get can make, bought ones included, a workshop's equipment
   counts nothing while the stock holds three years of upkeep, goods count nothing while it holds three years of
-  its people's needs, and a guild's luxuries count only up to what its people went without. It stops wanting mines once it holds two years of its workshops' and guilds' minerals.
+  its people's needs, and a guild's luxuries count only up to what its people went without, or what its free merchants could sell to partners
+  that want them, less what its guilds being built will make. It stops wanting mines once it holds two years of its workshops' and guilds' minerals.
   It waits until its gold covers 6 months of expenses plus the cost, but short of equipment a workshop needs
   only its cost.
 - **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising.
@@ -59,6 +60,10 @@ trades with a rival.
   Equipment it needs itself counts at its value, and the rest at the best [price](wiki:prices) another country would
   pay; with no buyer left, it stops buying. It buys consumer goods and coal once its stock falls below a third of what
   it wants.
+- **It buys luxuries** while its people go without some and they are worth more at its own price, rare ones counting
+  1.5 times, than they cost. They have a budget of their own, half a month's tax.
+- **It builds cargo ships.** With a shipyard it orders the caravels its sea routes need, two at a time, while it
+  keeps a month of its expenses in gold and no pirates sail on those routes. It weighs a new sea route as if it had the ships, less what they cost.
 - **It keeps to a budget.** Minerals, consumer goods and coal together cost it at most half a month's tax, plus what
   its routes earned by selling last month. Food and equipment it is short of aren't limited, but it
   stops buying food at 90 days of what its people eat.
@@ -177,7 +182,7 @@ a war, a convoy along its busiest sea route, and a patrol of its routes' zones, 
 **Mercia raids at peace** each April, May and June: its fleets raid the shore of the neighbor it likes least,
 among those it holds no treaty with but an embassy. A raid on your shore takes your gold and food each day the
 fleet holds the zone, and you hear of it (see [The World log](wiki:world-log)). A treaty with Mercia beyond an
-embassy keeps its raiders off your shore.
+embassy keeps its raiders off your shore. If every fleet is guarding its trade, one leaves its patrol or convoy to raid.
 
 In debt, or when its gold can't carry its navy, a country scraps its costliest docked warships, lets its
 admirals go and calls its fleets home.
