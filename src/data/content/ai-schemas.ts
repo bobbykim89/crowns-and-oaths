@@ -159,6 +159,8 @@ export const aiSchema = z.strictObject({
     shipMonths: z.number().int().min(1),
     shipsAtOnce: z.number().int().min(0),
     luxuryBudgetPercent: ratio,
+    middlemanPercent: z.number().min(100),
+    middlemanChoices: z.number().int().min(1),
   }),
   navy: z.strictObject({
     readyPercent: share,

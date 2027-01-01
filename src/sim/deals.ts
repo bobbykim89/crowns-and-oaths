@@ -45,14 +45,35 @@ export function dealPrice(
   from = seller,
   to = buyer,
 ): Fixed {
-  const { luxuries, large } = rules.trade
+  const { luxuries } = rules.trade
   let price = priceOf(state, rules, at, good)
   if (good === 'luxuries')
     price = mul(price, ONE + mul(luxuries.rarePrice, rareShare(state, rules, from, to)))
+  return onTerms(state, rules, seller, buyer, price)
+}
+
+/** `dealPrice` before rarity, which changes both prices of a middleman route alike. */
+export const plainPrice = (
+  state: GameState,
+  rules: GameRules,
+  seller: string,
+  buyer: string,
+  good: TradeGood,
+  at: string,
+): Fixed => onTerms(state, rules, seller, buyer, priceOf(state, rules, at, good))
+
+/** `price` when `seller` sells to `buyer`, by their `largeTerms`. */
+function onTerms(
+  state: GameState,
+  rules: GameRules,
+  seller: string,
+  buyer: string,
+  price: Fixed,
+): Fixed {
+  const { large } = rules.trade
   const terms = largeTerms(state, rules, seller, buyer)
-  if (terms.buyer) price = mul(price, ONE + large.change)
-  if (terms.seller) price = mul(price, ONE - large.change)
-  return Math.max(1, price)
+  const dearer = terms.buyer ? mul(price, ONE + large.change) : price
+  return Math.max(1, terms.seller ? mul(dearer, ONE - large.change) : dearer)
 }
 
 /** What `owner` pays `offer`'s seller for a unit this month, and what its buyer pays `owner` for it. */

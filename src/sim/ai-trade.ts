@@ -1,3 +1,4 @@
+import { middlemanMove } from './ai-middleman'
 import { dealPrice } from './deals'
 import { equipmentInSurplus, shortOfEquipment, shortOfFood } from './market'
 import {
@@ -45,7 +46,7 @@ function bestOf(
   country: string,
   candidates: readonly Candidate[],
   kept: Kept = NOTHING_KEPT,
-): Command | null {
+): Candidate | null {
   const gold = state.countries[country]!.stock.gold
   const keeps = (command: Command) => {
     if (kept.gold <= 0) return true
@@ -58,13 +59,15 @@ function bestOf(
   }
   // Stable: a tie keeps the candidates' order. Only the winners need the (costlier) refusal check.
   const sorted = candidates.filter((c) => c.worth > 0).sort((a, b) => b.worth - a.worth)
-  for (const { command } of sorted)
+  for (const candidate of sorted) {
+    const { command } = candidate
     if (
       isTradeCommand(command) &&
       keeps(command) &&
       tradeRefusal(state, rules, country, command) === null
     )
-      return command
+      return candidate
+  }
   return null
 }
 
@@ -122,7 +125,8 @@ function workshopGold(state: GameState, rules: GameRules, country: string): Kept
 }
 
 /**
- * Where a merchant of `country` goes at its think: of every route abroad with a partner that isn't a rival, one
+ * Where a merchant of `country` goes at its think. A middleman route that earned nothing all last month closes, and a
+ * new one comes first when it pays well enough (`middlemanMove`). Otherwise, of every route abroad with a partner that isn't a rival, one
  * more merchant on a route it has, and a domestic route in each of its provinces, what is worth most. Ties go
  * abroad first, then by partner, then by good. With no merchant free, it closes the first route abroad that moved
  * nothing all last month, unless its ships are being built. Else its domestic route worth least gives way to the best abroad, when that is
@@ -133,30 +137,49 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
   if (!state.countries[country]) return []
   const memo = newRouteMemo()
   const kept = workshopGold(state, rules, country)
-  const abroad = () => [
-    ...valued(state, rules, country, offersAbroad(state, rules, country, memo), memo),
-    ...moreMerchants(state, rules, country, memo),
-  ]
-  if (hasFreeMerchant(state, rules, country)) {
-    const home = ownedBy(state, rules, country).map((p): OpenCommand => ({
-      type: 'openDomesticRoute',
-      province: p.key,
-    }))
-    const all = [...abroad(), ...valued(state, rules, country, home, memo)]
-    const best = bestOf(state, rules, country, all, kept)
-    return best === null ? [] : [best]
-  }
+  let found: Candidate[] | undefined
+  const abroad = () =>
+    (found ??= [
+      ...valued(state, rules, country, offersAbroad(state, rules, country, memo), memo),
+      ...moreMerchants(state, rules, country, memo),
+    ])
+  let valuedHome: Candidate[] | undefined
+  const home = () =>
+    (valuedHome ??= valued(
+      state,
+      rules,
+      country,
+      ownedBy(state, rules, country).map((p): OpenCommand => ({
+        type: 'openDomesticRoute',
+        province: p.key,
+      })),
+      memo,
+    ))
   const mine = state.trade.routes.filter((r) => r.owner === country)
   // A route abroad that moved nothing all last month, or since, frees its merchant for a better one. One that waits
   // for ships being built, or that came since it last ran, stays.
   const ships = () => cargoOf(state, rules, country) + cargoOnOrder(state, rules, country) > 0
-  const idle = mine.find(
-    (r) =>
-      r.kind === 'international' &&
-      r.lastMonth?.moved === 0 &&
-      r.month.moved === 0 &&
-      !(r.limit === 'cargo' && ships()),
+  const isIdle = (r: Route) =>
+    r.kind !== 'domestic' &&
+    r.lastMonth?.moved === 0 &&
+    r.month.moved === 0 &&
+    !(r.limit === 'cargo' && ships())
+  const done = mine.find((r) => r.kind === 'middleman' && isIdle(r))
+  if (done) return [closeRoute(done)]
+  const between = middlemanMove(
+    state,
+    rules,
+    country,
+    memo,
+    kept.gold,
+    (s) => bestOf(s, rules, country, [...abroad(), ...home()], kept)?.worth ?? 0,
   )
+  if (between.length > 0) return between
+  if (hasFreeMerchant(state, rules, country)) {
+    const best = bestOf(state, rules, country, [...abroad(), ...home()], kept)
+    return best === null ? [] : [best.command]
+  }
+  const idle = mine.find(isIdle)
   if (idle) return [closeRoute(idle)]
   let least: { route: Route; worth: Fixed } | null = null
   for (const route of mine) {
@@ -173,7 +196,7 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
   const closed = applyCommand(state, rules, country, close)
   if (!closed.ok) return []
   const best = bestOf(closed.state, rules, country, better, kept)
-  return best === null ? [] : [close, best]
+  return best === null ? [] : [close, best.command]
 }
 
 /**
@@ -243,7 +266,7 @@ function crisisRoute(
   }))
   if (hasFreeMerchant(state, rules, country)) {
     const open = bestOf(state, rules, country, valued(state, rules, country, buying))
-    return open === null ? [] : [open]
+    return open === null ? [] : [open.command]
   }
   if (!valued(state, rules, country, buying).some((c) => c.worth > 0)) return []
   const closing = leastRoute(state, country, good)
@@ -252,7 +275,7 @@ function crisisRoute(
   const closed = applyCommand(state, rules, country, close)
   if (!closed.ok) return []
   const open = bestOf(closed.state, rules, country, valued(closed.state, rules, country, buying))
-  return open === null ? [] : [close, open]
+  return open === null ? [] : [close, open.command]
 }
 
 /**

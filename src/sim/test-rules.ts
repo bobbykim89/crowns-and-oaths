@@ -1354,8 +1354,9 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
   })
 }
 
-/** The same, as `base` makes them: 30 gold a merchant, and a guild with no bonus to growth or tariffs. */
+/** The base game's 30 gold a merchant, a guild with no bonus to growth or tariffs, and no AI with a rival. */
 const plainTrade = (r: Mutable<GameRules>) => {
+  r.ai = { ...r.ai, profiles: r.ai.profiles.map((p) => ({ ...p, rivals: [] })) }
   r.trade.merchantGoldPerMonth = fixed(30)
   r.buildings = r.buildings.map((b) =>
     b.id === 'merchant_guild'
@@ -1814,6 +1815,8 @@ export const TEST_AI_RULES: AiRules = {
     shipMonths: 24,
     shipsAtOnce: 2,
     luxuryBudget: percent(25),
+    middleman: percent(125),
+    middlemanChoices: 3,
   },
   navy: { ready: percent(50), splitFrom: 6 },
   choices: {

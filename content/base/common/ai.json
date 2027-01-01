@@ -48,7 +48,9 @@
     "goodsFloor": 1000,
     "shipMonths": 24,
     "shipsAtOnce": 2,
-    "luxuryBudgetPercent": 50
+    "luxuryBudgetPercent": 50,
+    "middlemanPercent": 125,
+    "middlemanChoices": 3
   },
   "navy": {
     "readyPercent": 50,

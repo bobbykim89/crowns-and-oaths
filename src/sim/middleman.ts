@@ -34,7 +34,7 @@ export interface MiddlemanForecast {
 }
 
 /** The route `offer` would open: `pairs` of merchants at the starting relationship. */
-function newMiddleman(
+export function newMiddleman(
   state: GameState,
   rules: GameRules,
   owner: string,
