@@ -21,9 +21,13 @@ export type PanelId =
 
 export type Speed = 1 | 2 | 3 | 4 | 5
 
-/** The Trade panel's new route, as chosen so far: a partner, good and direction, or a home province. */
+/**
+ * The Trade panel's new route, as chosen so far: a partner, good and direction; a seller, a buyer and a good to carry
+ * between them; or a home province.
+ */
 export type TradeDraft =
   | { kind: 'international'; partner: string | null; good: TradeGood; direction: 'buy' | 'sell' }
+  | { kind: 'middleman'; seller: string | null; buyer: string | null; good: TradeGood }
   | { kind: 'domestic'; province: string }
 
 /** The province panel's tabs; Overview is the only one for a province not the player's. */
@@ -75,10 +79,10 @@ export interface UiState {
   picking: Picking | null
 }
 
-/** The Trade panel's best deals narrowed to a good, to buying or selling, or neither (null). */
+/** The Trade panel's best deals narrowed to a good; to buying, selling or middleman routes; or neither (null). */
 export interface DealFilter {
   good: TradeGood | null
-  direction: 'buy' | 'sell' | null
+  direction: 'buy' | 'sell' | 'middleman' | null
 }
 
 export type MenuScreen = 'main' | 'save' | 'load' | 'settings'

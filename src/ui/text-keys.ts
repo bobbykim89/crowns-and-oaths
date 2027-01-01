@@ -995,6 +995,12 @@ export const UI_TEXT = {
   tradeGood: 'ui.trade.good',
   tradeBuy: 'ui.trade.buy',
   tradeSell: 'ui.trade.sell',
+  tradeMiddleman: 'ui.trade.middleman',
+  tradeMiddlemanTooltip: 'ui.trade.middlemanTooltip',
+  tradeSeller: 'ui.trade.seller',
+  tradeBuyer: 'ui.trade.buyer',
+  tradeEnds: 'ui.trade.ends',
+  tradeEndPrices: 'ui.trade.endPrices',
   tradeRelationship: 'ui.trade.relationship',
   tradeLastMonth: 'ui.trade.lastMonth',
   tradeDomesticTax: 'ui.trade.domesticTax',
@@ -1003,6 +1009,7 @@ export const UI_TEXT = {
   tradeOurNoSpare: 'ui.trade.note.ourNoSpare',
   tradeCantPay: 'ui.trade.note.cantPay',
   tradeNotEnoughGold: 'ui.trade.note.notEnoughGold',
+  tradeNoGain: 'ui.trade.note.noGain',
   tradeNoCargo: 'ui.trade.note.noCargo',
   tradeCargo: 'ui.trade.cargo',
   tradeStopped: 'ui.trade.note.stopped',
@@ -1011,6 +1018,8 @@ export const UI_TEXT = {
   tradeClose: 'ui.trade.close',
   tradeAddMerchant: 'ui.trade.addMerchant',
   tradeRemoveMerchant: 'ui.trade.removeMerchant',
+  tradeAddPair: 'ui.trade.addPair',
+  tradeRemovePair: 'ui.trade.removePair',
   tradeOpen: 'ui.trade.open',
   tradeEdit: 'ui.trade.edit',
   tradeEditApply: 'ui.trade.editApply',
@@ -1021,6 +1030,8 @@ export const UI_TEXT = {
   tradeCloseTooltip: 'ui.trade.closeTooltip',
   tradeAddMerchantTooltip: 'ui.trade.addMerchantTooltip',
   tradeRemoveMerchantTooltip: 'ui.trade.removeMerchantTooltip',
+  tradeAddPairTooltip: 'ui.trade.addPairTooltip',
+  tradeRemovePairTooltip: 'ui.trade.removePairTooltip',
   tradeOpenTooltip: 'ui.trade.openTooltip',
   // Refusals of the trade commands.
   tradeUnknownGood: 'ui.trade.unknownGood',
@@ -1068,6 +1079,10 @@ export const UI_TEXT = {
   tradeLargeUntilFriends: 'ui.trade.forecast.largeUntilFriends',
   tradeLargeUntilFirst: 'ui.trade.forecast.largeUntilFirst',
   tradeLanding: 'ui.trade.forecast.landing',
+  tradeForecastEndPrices: 'ui.trade.forecast.endPrices',
+  tradeSellerMakes: 'ui.trade.forecast.sellerMakes',
+  tradeRareIn: 'ui.trade.forecast.rareIn',
+  tradeLandingFor: 'ui.trade.forecast.landingFor',
   tradeFirstMonth: 'ui.trade.forecast.firstMonth',
   tradeOnceGrown: 'ui.trade.forecast.onceGrown',
   tradeOwnWorth: 'ui.trade.forecast.ownWorth',
@@ -1431,8 +1446,8 @@ export const LUXURY_VARIETY = 'ui.stability.variety'
 export const EFFECT_METER_LEAN = 'ui.event.effect.meterLean'
 /** Plural by months: a lean alone, "Balance of Power +0.5 a month for 24 months". */
 export const EFFECT_LEAN = 'ui.event.effect.lean'
-/** A route's goods and direction, e.g. "Buy luxuries". */
-export const routeWhatKey = (direction: 'buy' | 'sell', good: TradeGood) =>
+/** A route's goods and direction, e.g. "Buy luxuries" or "Middleman: luxuries". */
+export const routeWhatKey = (direction: 'buy' | 'sell' | 'middleman', good: TradeGood) =>
   `ui.trade.what.${direction}.${good}`
 /** A partner that needs no more of a good: "Leon has all the food it needs". */
 export const routeFullKey = (good: TradeGood) => `ui.trade.note.full.${good}`
@@ -1682,6 +1697,7 @@ export function allCodeKeys(): string[] {
     ...TRADE_GOODS.flatMap((good) => [
       routeWhatKey('buy', good),
       routeWhatKey('sell', good),
+      routeWhatKey('middleman', good),
       routeFullKey(good),
     ]),
     ...TREATY_KINDS.flatMap((kind) => [proposeKey(kind), breakKey(kind)]),

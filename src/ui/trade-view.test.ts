@@ -7,6 +7,9 @@ import {
   fixed,
   newGame,
   editCost,
+  fullStaff,
+  middlemanPrices,
+  monthlyCapacity,
   openingCost,
   percent,
   routeNeed,
@@ -16,9 +19,18 @@ import {
   type Route,
   type TradeGood,
 } from '../sim'
-import { setStock, withFinishedResearch, withMeter } from '../sim/test-rules'
+import {
+  setStock,
+  treaty,
+  withFinishedResearch,
+  withMeter,
+  withMiddleman,
+  withTreaty,
+  withWar,
+} from '../sim/test-rules'
 import { provinceEconomyView, topBarView } from './economy-view'
 import { stabilityView } from './stability-view'
+import { priceText } from './trade-deals'
 import { tradeLinePoints, tradeLines, tradeView } from './trade-view'
 import type { TradeDraft } from './ui-state'
 
@@ -306,7 +318,7 @@ test("a route by a landing port says so, and its line runs on to the partner's c
   }
   const row = (g: GameState) => tradeView(g, rules, 'mercia', text, buyLuxuries).routes[0]!
   const g = open('himesh')
-  expect(row(g).landing).toBe('Lands at Paschimar, then overland')
+  expect(row(g).landing).toEqual(['Lands at Paschimar, then overland'])
   const [route] = tradeLines(g, rules, 'mercia').routes
   expect(route!.sea).toMatchObject({ to: 'paschimar', overland: true })
   const centre = (key: string) => ({ x: key.length, y: key.charCodeAt(0) })
@@ -315,7 +327,7 @@ test("a route by a landing port says so, and its line runs on to the partner's c
   )
   // One to the partner's own port ends there.
   const direct = open('kanthira')
-  expect(row(direct).landing).toBeNull()
+  expect(row(direct).landing).toEqual([])
   expect(
     tradeLinePoints(direct, 'mercia', tradeLines(direct, rules, 'mercia').routes[0]!, centre).at(
       -1,
@@ -441,4 +453,148 @@ test('the panel redraws quickly before the first month closes', () => {
   for (const g of [first, later])
     for (let i = 0; i < 20; i++) tradeView(g, rules, 'leon', text, buyLuxuries)
   expect(performance.now() - from).toBeLessThan(1000)
+})
+
+// A middleman route of Seirone's, its merchants given to it.
+const middle = (change: Parameters<typeof withMiddleman>[2] = {}) =>
+  withMiddleman(start(), [player, 'leon', 'dagoria'], { good: 'food', ...change })
+const middleRow = (g: GameState) => view(g).routes[0]!
+
+test('a middleman route names both its ends and prices, and what it carried and earned', () => {
+  const g = middle({
+    relationship: fixed(34),
+    lastMonth: { moved: fixed(62), gold: fixed(12), tariff: fixed(1.5) },
+  })
+  const { buys, sells } = middlemanPrices(g, rules, player, {
+    seller: 'leon',
+    buyer: 'dagoria',
+    good: 'food',
+  })
+  const price = (p: number) => priceText(rules, text, 'food', p).split(' ')[0]
+  const need = routeNeed(g, rules, g.trade.routes[0]!)
+  expect(need).toBeGreaterThan(0)
+  expect(middleRow(g)).toMatchObject({
+    name: 'Leon → Dagoria',
+    what: 'Middleman: food',
+    merchants: '2 merchants',
+    price: `Price ${price(buys)} → ${price(sells)}`,
+    lastMonth: 'Food 62, Gold +12.0, Tariff +1.5',
+    cargo: `Needs ${need} cargo ship${need === 1 ? '' : 's'}`,
+    edit: null,
+    editor: null,
+  })
+  // What its capacity could earn it: the difference in price on the units it could carry.
+  const units =
+    toNumber(monthlyCapacity(g, rules, g.trade.routes[0]!)) / toNumber(rules.trade.values.food)
+  const gold = Math.round(units * Math.max(0, toNumber(sells - buys)))
+  expect(middleRow(g).relationship).toBe(`Trade relationship 34 → ${gold} gold a month`)
+  expect(middleRow(middle()).lastMonth).toBe('')
+})
+
+test('a middleman route says why it moved less, and which end blocks it', () => {
+  const why = (limit: Route['limit']) => middleRow(middle({ limit })).note
+  expect(why('price')).toBe('Dagoria pays no more than Leon asks')
+  expect(why('spare')).toBe('Leon has none to spare')
+  expect(why('wants')).toBe('Dagoria has all the food it needs')
+  expect(why('gold')).toBe("Dagoria can't pay")
+  expect(why('cargo')).toBe('Not enough cargo ships')
+  expect(why(null)).toBeNull()
+  expect(middleRow(middle({ stopped: true })).note).toBe('Stopped')
+  for (const [end, name] of [
+    ['leon', 'Leon'],
+    ['dagoria', 'Dagoria'],
+  ] as const)
+    expect(middleRow(withWar(middle(), [player], [end])).note).toBe(`At war with ${name}`)
+})
+
+test('a middleman route takes and frees merchants two at a time', () => {
+  const g = middle()
+  const { actions } = middleRow(g)
+  expect(actions.map((a) => a.label)).toEqual(['Stop', 'Close', '+ 2 Merchants', '- 2 Merchants'])
+  expect(actions[2]!.tooltip).toContain('Two more merchants')
+  expect(actions[2]!.disabled).toBe('Needs two free merchants')
+  expect(actions[3]!.tooltip).toContain('Frees two merchants')
+  expect(actions[3]!.disabled).toBe('It needs its two merchants; close it instead')
+})
+
+test('the new middleman route fills in its ends, and greys with the reason', () => {
+  const draft: TradeDraft = { kind: 'middleman', seller: null, buyer: null, good: 'food' }
+  const shown = (d: TradeDraft, g = start()) => view(g, d).newRoute
+  const filled = shown(draft).draft
+  const [first, second] = shown(draft).countries.map((c) => c.value)
+  expect(filled).toEqual({ ...draft, seller: first, buyer: second })
+  // The one chosen isn't filled in for the other.
+  expect(shown({ ...draft, buyer: first! }).draft).toEqual({
+    ...draft,
+    seller: second,
+    buyer: first,
+  })
+  expect(shown(draft).countries.some((c) => c.value.startsWith('province:'))).toBe(false)
+  const ends = { ...draft, seller: 'leon', buyer: 'dagoria' }
+  const open = shown(ends).open
+  const cost = text.number(toNumber(openingCost(start(), rules, player, 'middleman')), {
+    decimals: 0,
+  })
+  expect(open.label).toBe(`Open (-${cost} gold)`)
+  expect(open.command).toEqual({
+    type: 'openMiddleman',
+    seller: 'leon',
+    buyer: 'dagoria',
+    good: 'food',
+  })
+  // Seirone has one merchant.
+  expect(open.disabled).toBe('Needs two free merchants')
+  expect(shown(ends).forecast.length).toBeGreaterThan(0)
+  expect(shown({ ...ends, buyer: 'leon' }).open.disabled).toBe('Choose two different countries')
+  expect(shown({ ...ends, buyer: 'leon' }).forecast).toEqual([])
+})
+
+test('a middleman route refused names the end that blocks it', () => {
+  const ends: TradeDraft = { kind: 'middleman', seller: 'leon', buyer: 'dagoria', good: 'food' }
+  const capital = start().countries[player]!.capital!
+  const here = start().provinces[capital]!
+  const staffed: GameState = {
+    ...start(),
+    provinces: {
+      ...start().provinces,
+      [capital]: {
+        ...here,
+        buildings: [...here.buildings, 'merchant_guild'],
+        staff: [...here.staff, fullStaff(rules, 'merchant_guild', 0)],
+      },
+    },
+  }
+  const rich = setStock(staffed, player, 'gold', fixed(1_000))
+  const why = (g: GameState) => view(g, ends).newRoute.open.disabled
+  expect(why(rich)).toBeNull()
+  for (const [end, name] of [
+    ['leon', 'Leon'],
+    ['dagoria', 'Dagoria'],
+  ] as const) {
+    expect(why(withWar(rich, [player], [end]))).toBe(`At war with ${name}`)
+    expect(why(withTreaty(rich, treaty('embargo', end, player, rich.day)))).toBe(
+      `An embargo stands between us and ${name}`,
+    )
+  }
+})
+
+test('the map draws a middleman route to each end', () => {
+  const g = middle()
+  expect(tradeLines(g, rules, player).routes).toEqual([
+    { partner: 'leon', active: true, sea: null },
+    {
+      partner: 'dagoria',
+      active: true,
+      sea: { from: 'torvik', zones: ['grey_reach'], to: 'dagor', overland: false },
+    },
+  ])
+  const stopped = tradeLines(middle({ stopped: true }), rules, player).routes
+  expect(stopped.map((r) => r.active)).toEqual([false, false])
+})
+
+test('a middleman route that goes on overland says for which end', () => {
+  const g = withMiddleman(newGame(rules, 1, 'mercia'), ['mercia', 'kanthira', 'himesh'])
+  expect(tradeView(g, rules, 'mercia', text, buyLuxuries).routes[0]!.landing).toEqual([
+    'For Himesh it lands at Paschimar, then overland',
+  ])
 })

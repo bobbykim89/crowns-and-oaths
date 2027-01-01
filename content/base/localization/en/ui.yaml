@@ -1035,6 +1035,13 @@ ui:
     good: Good
     buy: Buy
     sell: Sell
+    # A route that buys from one country and sells to another.
+    middleman: Middleman
+    middlemanTooltip: Buy from one country, sell to another and keep the difference. Takes two merchants.
+    seller: Buy from
+    buyer: Sell to
+    ends: '{seller} → {buyer}'
+    endPrices: '{buys} → {sells}'
     relationship: 'Trade relationship {value} → {gold} gold a month'
     lastMonth: '{good} {moved}, Gold {gold}, Tariff {tariff}'
     domesticTax: 'Tax +{value}%'
@@ -1043,8 +1050,8 @@ ui:
     deals:
       title: Best deals
       note: >-
-        Gold a month, tariff included. A purchase ranks by what it is worth to us, less its cost. Choose one to fill
-        in the form below.
+        Gold a month, tariff included. A purchase ranks by what it is worth to us, less its cost, and a middleman
+        route by its gold for each merchant. Choose one to fill in the form below.
       none: No deals open to us now
       allGoods: All goods
       deal: Deal
@@ -1067,13 +1074,18 @@ ui:
       rareThere: '{name} (rare there)'
       plainOnes: plain ones
       # A large country trades on worse terms with whoever isn't its friend; {until} is one of the two below.
-      largeWeBuy: "We're a large country: we pay {percent}% more until {until}"
-      largeWeSell: "We're a large country: we sell for {percent}% less until {until}"
+      largeWeBuy: "We're a large country: we pay {country} {percent}% more until {until}"
+      largeWeSell: "We're a large country: we sell to {country} for {percent}% less until {until}"
       largeTheyBuy: '{country} is a large country: it pays {percent}% more until {until}'
       largeTheySell: '{country} is a large country: it sells for {percent}% less until {until}'
       largeUntilFriends: our relationship is {needed} (now {now})
       largeUntilFirst: the 1st (our relationship is now {now})
       landing: 'Lands at {port}, then overland'
+      # A middleman route's: its two prices, what its seller makes, and where its goods land for one of its ends.
+      endPrices: '{seller} sells at {buys}, {buyer} pays {sells}'
+      sellerMakes: '{country} makes: {list}'
+      rareIn: '{name} (rare in {country})'
+      landingFor: 'For {country} it lands at {port}, then overland'
       firstMonth: 'First month: {good} {units}, Gold {gold}, Tariff {tariff}'
       onceGrown: 'Once grown, a month: {good} {units}, Gold {gold}, Tariff {tariff}'
       ownWorth: 'What we can use of it is worth {gold} gold a month at our own price'
@@ -1101,12 +1113,20 @@ ui:
         equipment: Sell equipment
         luxuries: Sell luxuries
         coal: Sell coal
+      middleman:
+        food: 'Middleman: food'
+        goods: 'Middleman: consumer goods'
+        minerals: 'Middleman: minerals'
+        equipment: 'Middleman: equipment'
+        luxuries: 'Middleman: luxuries'
+        coal: 'Middleman: coal'
     # Why a route moved less than it could.
     note:
       noSpare: '{country} has none to spare'
       ourNoSpare: We have none to spare
       cantPay: "{country} can't pay"
       notEnoughGold: Not enough gold
+      noGain: '{buyer} pays no more than {seller} asks'
       noCargo: Not enough cargo ships
       stopped: Stopped
       full:
@@ -1121,6 +1141,8 @@ ui:
     close: Close
     addMerchant: '+ Merchant'
     removeMerchant: '- Merchant'
+    addPair: '+ 2 Merchants'
+    removePair: '- 2 Merchants'
     open: 'Open (-{cost} gold)'
     edit: Edit
     editApply: 'Change: {cost} gold'
@@ -1131,12 +1153,14 @@ ui:
     closeTooltip: Closing frees its merchants. Opening it again costs gold again.
     addMerchantTooltip: Another merchant carries more and grows the relationship faster.
     removeMerchantTooltip: Frees a merchant for another route.
+    addPairTooltip: Two more merchants, one for each end, carry more and grow the relationship faster.
+    removePairTooltip: Frees two merchants for other routes.
     openTooltip: 'Costs {cost} gold, once.'
     # Refusals of the trade commands.
     unknownGood: No such good
     alreadyOpen: Already trading this
     noMerchant: No free merchant
-    embargo: An embargo stands between us
+    embargo: 'An embargo stands between us and {country}'
     atWar: 'At war with {country}'
     refuses: "{country} won't trade: relationship must be {value} or more"
     noPath: 'No land or sea path to {country}'

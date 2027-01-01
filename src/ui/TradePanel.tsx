@@ -31,6 +31,71 @@ function withPartner(draft: TradeDraft, value: string): TradeDraft {
     : { kind: 'international', partner: value, good: 'food', direction: 'buy' }
 }
 
+/** What a route does: buy from a partner, sell to it, or carry from one to another. */
+const DIRECTIONS = ['buy', 'sell', 'middleman'] as const
+type Direction = (typeof DIRECTIONS)[number]
+const DIRECTION_TEXT: Readonly<Record<Direction, { label: string; tooltip: string }>> = {
+  buy: { label: UI_TEXT.tradeBuy, tooltip: UI_TEXT.tradeBuy },
+  sell: { label: UI_TEXT.tradeSell, tooltip: UI_TEXT.tradeSell },
+  middleman: { label: UI_TEXT.tradeMiddleman, tooltip: UI_TEXT.tradeMiddlemanTooltip },
+}
+
+/** The draft turned to `direction`, its good kept: a country bought from is the seller, one sold to the buyer. */
+function withDirection(
+  draft: Exclude<TradeDraft, { kind: 'domestic' }>,
+  direction: Direction,
+): TradeDraft {
+  const { good } = draft
+  if (direction === 'middleman') {
+    if (draft.kind === 'middleman') return draft
+    const buys = draft.direction === 'buy'
+    return {
+      kind: 'middleman',
+      seller: buys ? draft.partner : null,
+      buyer: buys ? null : draft.partner,
+      good,
+    }
+  }
+  if (draft.kind === 'international') return { ...draft, direction }
+  const partner = direction === 'buy' ? draft.seller : draft.buyer
+  return { kind: 'international', partner, good, direction }
+}
+
+/** A labelled list to choose from, which lets go of the keyboard, so the next letter typed isn't a new choice. */
+function Choice({
+  label,
+  testId,
+  value,
+  options,
+  onChoose,
+}: {
+  label: string
+  testId: string
+  value: string
+  options: readonly { value: string; label: string }[]
+  onChoose: (value: string) => void
+}) {
+  return (
+    <label className="trade-field">
+      <span>{label}</span>
+      <select
+        data-testid={testId}
+        value={value}
+        onChange={(e) => {
+          e.currentTarget.blur()
+          onChoose(e.target.value)
+        }}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 /** A route's editor: the good, buy or sell, and Change with its cost, greyed with why. */
 function RouteEditorView({
   id,
@@ -122,11 +187,11 @@ function BestDeals({
             </option>
           ))}
         </select>
-        {(['buy', 'sell'] as const).map((d) => (
+        {DIRECTIONS.map((d) => (
           <GameButton
             key={d}
-            label={t(d === 'buy' ? UI_TEXT.tradeBuy : UI_TEXT.tradeSell)}
-            tooltip={t(d === 'buy' ? UI_TEXT.tradeBuy : UI_TEXT.tradeSell)}
+            label={t(DIRECTION_TEXT[d].label)}
+            tooltip={t(DIRECTION_TEXT[d].tooltip)}
             pressed={filter.direction === d}
             testId={`trade-deals-${d}`}
             onPress={() => onFilter({ ...filter, direction: filter.direction === d ? null : d })}
@@ -153,7 +218,13 @@ function BestDeals({
                 <tr
                   key={d.testId}
                   data-testid={d.testId}
-                  onClick={() => onDraft({ kind: 'international', ...d.offer })}
+                  onClick={() =>
+                    onDraft(
+                      'seller' in d.offer
+                        ? { kind: 'middleman', ...d.offer }
+                        : { kind: 'international', ...d.offer },
+                    )
+                  }
                 >
                   <td>
                     <button
@@ -193,7 +264,6 @@ export function TradePanel({
 }: TradePanelProps) {
   const { t } = useText()
   const { draft, open } = view.newRoute
-  const partner = draft.kind === 'domestic' ? `${DOMESTIC}${draft.province}` : (draft.partner ?? '')
   return (
     <aside
       className="panel side-panel trade-panel"
@@ -237,7 +307,11 @@ export function TradePanel({
               {route.price !== null && <div className="trade-route-line">{route.price}</div>}
               {route.lastMonth !== '' && <div className="trade-route-line">{route.lastMonth}</div>}
               {route.cargo !== null && <div className="trade-route-line">{route.cargo}</div>}
-              {route.landing !== null && <div className="trade-route-line">{route.landing}</div>}
+              {route.landing.map((line) => (
+                <div key={line} className="trade-route-line">
+                  {line}
+                </div>
+              ))}
               {route.note !== null && <div className="trade-route-note">{route.note}</div>}
               <div className="trade-route-actions">
                 {route.actions.map((action) => (
@@ -279,52 +353,52 @@ export function TradePanel({
         <h3>
           {t(UI_TEXT.tradeNewRoute)} <WikiLink article="trade-routes" />
         </h3>
-        <label className="trade-field">
-          <span>{t(UI_TEXT.tradePartner)}</span>
-          <select
-            data-testid="trade-partner"
-            value={partner}
-            onChange={(e) => {
-              // Let go of the keyboard, so the next letter typed isn't taken as a new choice.
-              e.currentTarget.blur()
-              onDraft(withPartner(draft, e.target.value))
-            }}
-          >
-            {view.newRoute.partners.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {draft.kind === 'international' && (
+        {draft.kind === 'middleman' ? (
           <>
-            <label className="trade-field">
-              <span>{t(UI_TEXT.tradeGood)}</span>
-              <select
-                data-testid="trade-good"
-                value={draft.good}
-                onChange={(e) => {
-                  e.currentTarget.blur()
-                  onDraft({ ...draft, good: e.target.value as TradeGood })
-                }}
-              >
-                {view.newRoute.goods.map((g) => (
-                  <option key={g.value} value={g.value}>
-                    {g.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Choice
+              label={t(UI_TEXT.tradeSeller)}
+              testId="trade-seller"
+              value={draft.seller ?? ''}
+              options={view.newRoute.countries}
+              onChoose={(seller) => onDraft({ ...draft, seller })}
+            />
+            <Choice
+              label={t(UI_TEXT.tradeBuyer)}
+              testId="trade-buyer"
+              value={draft.buyer ?? ''}
+              options={view.newRoute.countries}
+              onChoose={(buyer) => onDraft({ ...draft, buyer })}
+            />
+          </>
+        ) : (
+          <Choice
+            label={t(UI_TEXT.tradePartner)}
+            testId="trade-partner"
+            value={
+              draft.kind === 'domestic' ? `${DOMESTIC}${draft.province}` : (draft.partner ?? '')
+            }
+            options={view.newRoute.partners}
+            onChoose={(value) => onDraft(withPartner(draft, value))}
+          />
+        )}
+        {draft.kind !== 'domestic' && (
+          <>
+            <Choice
+              label={t(UI_TEXT.tradeGood)}
+              testId="trade-good"
+              value={draft.good}
+              options={view.newRoute.goods}
+              onChoose={(good) => onDraft({ ...draft, good: good as TradeGood })}
+            />
             <div className="trade-direction">
-              {(['buy', 'sell'] as const).map((direction) => (
+              {DIRECTIONS.map((d) => (
                 <GameButton
-                  key={direction}
-                  label={t(direction === 'buy' ? UI_TEXT.tradeBuy : UI_TEXT.tradeSell)}
-                  tooltip={t(direction === 'buy' ? UI_TEXT.tradeBuy : UI_TEXT.tradeSell)}
-                  pressed={draft.direction === direction}
-                  testId={`trade-direction-${direction}`}
-                  onPress={() => onDraft({ ...draft, direction })}
+                  key={d}
+                  label={t(DIRECTION_TEXT[d].label)}
+                  tooltip={t(DIRECTION_TEXT[d].tooltip)}
+                  pressed={(draft.kind === 'middleman' ? 'middleman' : draft.direction) === d}
+                  testId={`trade-direction-${d}`}
+                  onPress={() => onDraft(withDirection(draft, d))}
                 />
               ))}
             </div>
