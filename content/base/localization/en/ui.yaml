@@ -1145,7 +1145,11 @@ ui:
     alreadyStopped: Already stopped
     notStopped: Not stopped
     lastMerchant: A route needs a merchant; close it instead
+    needTwoMerchants: Needs two free merchants
+    lastPair: It needs its two merchants; close it instead
+    sameEnds: Choose two different countries
     editDomestic: A domestic route trades no good
+    editMiddleman: Close it and open another instead
     importsOff: '{country} accepts no imports of it'
     unchanged: No change
   military:

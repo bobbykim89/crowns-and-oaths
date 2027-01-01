@@ -6,6 +6,7 @@ import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { moveMeter } from './meters'
 import { notify } from './succession'
+import { routeEnds } from './trade'
 import { withoutTreaty } from './treaties'
 import { withLog, withNews } from './world-log'
 import {
@@ -211,7 +212,7 @@ function withWarStart(state: GameState, a: readonly string[], b: readonly string
     },
     trade: {
       ...s.trade,
-      routes: s.trade.routes.filter((r) => r.kind === 'domestic' || !across(r.owner, r.partner)),
+      routes: s.trade.routes.filter((r) => !routeEnds(r).some((end) => across(r.owner, end))),
     },
   }
   return withoutTrucesAcross(s, a, b)

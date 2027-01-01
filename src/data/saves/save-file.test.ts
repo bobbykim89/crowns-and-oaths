@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../../tests/support/base-content'
 import {
   advanceDay,
+  applyCommand,
   bonusesOf,
   fireEvent,
   headline,
@@ -10,6 +11,8 @@ import {
   researchBonus,
   type GameState,
 } from '../../sim'
+import { fixed } from '../../sim/fixed'
+import { setStock, withWorkingBuildings } from '../../sim/test-rules'
 import {
   decodeSave,
   encodeState,
@@ -49,6 +52,29 @@ test('a game played a year, saved, loaded and played another year equals one pla
   // JSON keeps no -0 and no undefined properties, and neither changes play.
   expect(JSON.stringify(loaded)).toBe(JSON.stringify(straight))
 }, 120_000)
+
+test('a middleman route survives a save, and its next days run the same', () => {
+  // No country starts with two merchants.
+  const begun = newGame(rules, 3, 'aidmir')
+  const capital = begun.countries.aidmir!.capital!
+  const { buildings } = begun.provinces[capital]!
+  const s = setStock(
+    withWorkingBuildings(begun, rules, capital, [...buildings, 'merchant_guild']),
+    'aidmir',
+    'gold',
+    fixed(500),
+  )
+  const opened = applyCommand(s, rules, 'aidmir', {
+    type: 'openMiddleman',
+    seller: 'leon',
+    buyer: 'kanthira',
+    good: 'luxuries',
+  })
+  if (!opened.ok) throw new Error(opened.refusal.reason)
+  const game = days(opened.state, 10)
+  expect(game.trade.routes).toHaveLength(1)
+  expect(JSON.stringify(days(roundTrip(game), 40))).toBe(JSON.stringify(days(game, 40)))
+})
 
 test('a save made while an event waits loads with it waiting', () => {
   const game = fireEvent(newGame(rules, 3, 'seirone'), rules, 'seirone', 'famine', 'koskenmaa')

@@ -1033,7 +1033,11 @@ export const UI_TEXT = {
   tradeAlreadyStopped: 'ui.trade.alreadyStopped',
   tradeNotStopped: 'ui.trade.notStopped',
   tradeLastMerchant: 'ui.trade.lastMerchant',
+  tradeNeedTwoMerchants: 'ui.trade.needTwoMerchants',
+  tradeLastPair: 'ui.trade.lastPair',
+  tradeSameEnds: 'ui.trade.sameEnds',
   tradeEditDomestic: 'ui.trade.editDomestic',
+  tradeEditMiddleman: 'ui.trade.editMiddleman',
   tradeImportsOff: 'ui.trade.importsOff',
   tradeUnchanged: 'ui.trade.unchanged',
   // The best deals, a new route's forecast, and the goods others may sell us.

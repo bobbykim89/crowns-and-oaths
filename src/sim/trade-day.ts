@@ -18,7 +18,9 @@ import {
   EMPTY_MONTH,
   fitMerchants,
   isActive,
+  merchantsPerLoad,
   monthlyCapacity,
+  routeEnds,
   routePath,
   type Route,
   type RouteLimit,
@@ -81,19 +83,21 @@ export function dailyCapacity(state: GameState, rules: GameRules, route: Route):
   return roundDiv(monthlyCapacity(state, rules, route), days)
 }
 
-/** Next month's growth of a route while it runs (Fixed points), with its owner's Harbor Expansion by sea. */
+/**
+ * Next month's growth of a route while it runs (Fixed points), with its owner's customs union and, by sea, its Harbor
+ * Expansion; a middleman route counts either end's.
+ */
 export function routeGrowth(state: GameState, rules: GameRules, route: Route): Fixed {
   const { relationship } = rules.trade
-  const base = relationship.growth + relationship.growthPerMore * (route.merchants - 1)
-  const union =
-    route.kind === 'international' &&
-    hasTreaty(state, rules, 'customsUnion', route.owner, route.partner)
-      ? relationship.customsUnion
-      : 0
-  const sea =
-    route.kind === 'international' && routePath(state, rules, route.owner, route.partner) === 'sea'
-      ? researchBonus(state, rules, route.owner, 'seaTrade.growth')
-      : 0
+  const loads = route.merchants / merchantsPerLoad(route.kind)
+  const base = relationship.growth + relationship.growthPerMore * (loads - 1)
+  const ends = routeEnds(route)
+  const union = ends.some((end) => hasTreaty(state, rules, 'customsUnion', route.owner, end))
+    ? relationship.customsUnion
+    : 0
+  const sea = ends.some((end) => routePath(state, rules, route.owner, end) === 'sea')
+    ? researchBonus(state, rules, route.owner, 'seaTrade.growth')
+    : 0
   return mul(base, ONE + buildingsTotal(state, rules, route.owner, 'growthBonus') + union + sea)
 }
 
@@ -322,7 +326,7 @@ export function tradeDay(state: GameState, rules: GameRules): GameState {
   // What each AI's imports have cost each of its budgets this month, today's earlier routes included.
   const spent = new Map<string, Fixed>()
   const routes = fitted.trade.routes.map((route): Route => {
-    if (route.kind === 'domestic') return route
+    if (route.kind !== 'international') return route
     if (!isActive(fitted, rules, route)) return { ...route, limit: null }
     const sea = routePath(fitted, rules, route.owner, route.partner) === 'sea'
     const cargo = sea ? shareOf(route.owner) : ONE

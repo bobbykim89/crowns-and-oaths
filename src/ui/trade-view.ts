@@ -25,8 +25,9 @@ import {
   type Fixed,
   type GameRules,
   type GameState,
+  type MiddlemanRoute,
   type Refusal,
-  type Route,
+  type Route as AnyRoute,
   type TradeGood,
 } from '../sim'
 import { refusalText } from './event-view'
@@ -38,6 +39,9 @@ import type { DealFilter, RouteEdit, TradeDraft } from './ui-state'
 import { countryName as styledName } from './country-name'
 
 // The Trade panel and the map's trade lines, worked out from the game state as plain strings.
+
+/** Middleman routes get their rows in Task 6. */
+type Route = Exclude<AnyRoute, MiddlemanRoute>
 
 export interface TradeAction {
   label: string
@@ -167,6 +171,8 @@ export function tradeView(
         return sells ? t(UI_TEXT.tradeOurNoSpare) : t(UI_TEXT.tradeNoSpare, { country })
       case 'wants':
         return t(routeFullKey(route.good), { country })
+      case 'price':
+        return null
       case 'gold':
         return sells ? t(UI_TEXT.tradeCantPay, { country }) : t(UI_TEXT.tradeNotEnoughGold)
       case null:
@@ -227,7 +233,7 @@ export function tradeView(
   }
 
   const routes = game.trade.routes
-    .filter((r) => r.owner === player)
+    .filter((r): r is Route => r.owner === player && r.kind !== 'middleman')
     .map((r): RouteRow => ({
       id: r.id,
       name: r.kind === 'domestic' ? provinceName(r.province) : countryName(r.partner),

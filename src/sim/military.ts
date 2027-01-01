@@ -10,7 +10,7 @@ import { isCore } from './ownership'
 import { staffedEffects, workingBuildings } from './classes'
 import { heritageBonus, unitTagStat } from './heritage-rules'
 import { researchBonus } from './research'
-import { isActive } from './trade'
+import { isActive, routeEnds } from './trade'
 import { inAnyWar } from './war'
 
 // Armies, the regiments training for them, and commanders: the military's state, and the rules every
@@ -268,7 +268,7 @@ export function unitUpkeep(rules: GameRules, country: string, unit: string): Fix
 /** Soldiers (Fixed) as whole people. */
 const toPeople = (soldiers: Fixed): number => Math.round(soldiers / ONE)
 
-/** True when `country` and a country of `roster` share an active international route, either's. */
+/** True when `country` and a country of `roster` share an active route abroad, either's. */
 export function hasRouteWithRoster(
   state: GameState,
   rules: GameRules,
@@ -278,10 +278,9 @@ export function hasRouteWithRoster(
   const ofRoster = (id: string) => rules.military.countryRoster[id] === roster
   return state.trade.routes.some(
     (r) =>
-      r.kind === 'international' &&
-      ((r.owner === country && ofRoster(r.partner)) ||
-        (r.partner === country && ofRoster(r.owner))) &&
-      isActive(state, rules, r),
+      routeEnds(r).some(
+        (end) => (r.owner === country && ofRoster(end)) || (end === country && ofRoster(r.owner)),
+      ) && isActive(state, rules, r),
   )
 }
 
