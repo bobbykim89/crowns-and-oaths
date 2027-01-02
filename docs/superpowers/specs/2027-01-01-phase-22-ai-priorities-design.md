@@ -200,7 +200,8 @@ In the developer's save Muberk has 6, 15, 21, 24 and 22 regiments after one to f
   without an army for at most 12 months; and Muberk reaches Expand. Mercia is held to the first too, since rule 9.
 - **Two existing soak checks change,** approved by the developer on 2027-01-01. Routes bring countries without mines at
   least 10% of the minerals they use on average, with no minimum for a world (it was 33%, and 25% in each). The Steppe
-  has at least 8 regiments of cataphracts in year 40 (it was 20). Every other check stays; if one fails, the developer
+  has at least 8 regiments of cataphracts in year 40 (it was 20), as the median of the ten worlds (since 2027-01-02,
+  approved by the developer: single worlds range from 3 to 57). Every other check stays; if one fails, the developer
   decides.
 - **40 worlds** on the figures above, with small kingdoms' trade at 0 or more and at least 31 wars. 20 are too few: their
   average for trade moves by about half a gold.

@@ -1316,13 +1316,19 @@ mostSeeds('in year 20 the world makes no more than 1.5 times the luxuries it wan
 })
 
 // At least 20 until the developer lowered it (Phase 22, 2027-01-01): what the small kingdoms paid the Steppe for
-// minerals had made it rich, and they no longer buy any for equipment nobody uses.
-mostSeeds('in year 40 the Steppe fields at least 8 regiments of cataphracts', (seed) => {
+// minerals had made it rich, and they no longer buy any for equipment nobody uses. The median over the seeds, not 8 of
+// 10 of them (the developer, 2027-01-02): worlds range from 3 to 57, and about one in seven falls short of 8.
+test('in year 40 the Steppe fields a median of at least 8 regiments of cataphracts', () => {
   if (YEARS < 40) return
-  const { cataphracts } = soak(seed)
-  console.log(`seed ${seed}: year 40: the Steppe fields ${cataphracts} regiments of cataphracts`)
-  expect(cataphracts).toBeGreaterThanOrEqual(8)
-})
+  const fielded = SEEDS.map((seed) => {
+    const { cataphracts } = soak(seed)
+    console.log(`seed ${seed}: year 40: the Steppe fields ${cataphracts} regiments of cataphracts`)
+    return cataphracts
+  }).sort((a, b) => a - b)
+  const upper = Math.floor(fielded.length / 2)
+  const lower = Math.ceil(fielded.length / 2) - 1
+  expect((fielded[lower]! + fielded[upper]!) / 2).toBeGreaterThanOrEqual(8)
+}, 1_800_000)
 
 mostSeeds(
   'in its first 20 years no great power goes without an army for over 12 months',
