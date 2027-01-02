@@ -1,5 +1,6 @@
 import { startingSupport, type WarSupport } from './war-support'
 import type { Advisor } from './advisors'
+import type { ByArea } from './ai-rules'
 import type { Dynasty, Person } from './dynasty'
 import type { StockId } from './economy-rules'
 import type { Notice, PersonSnapshot } from './succession'
@@ -537,6 +538,15 @@ export interface LuxuriesToday {
   kinds: Readonly<Record<string, Fixed>>
 }
 
+/** What an AI country keeps for its army, navy, buildings and trade (see `ai-savings.ts`). */
+export interface Savings {
+  /** Each area's share of free income this month, set at the think. */
+  shares: ByArea
+  saved: ByArea
+  /** What of this month's spending is already off `saved`. */
+  counted: ByArea
+}
+
 export interface CountryState {
   /** Its capital province; null when it has none. */
   capital: string | null
@@ -603,6 +613,8 @@ export interface CountryState {
   flows: DayFlows | null
   /** Today's luxuries: made and wanted (set by the day's economy), then sold and bought on routes. */
   luxuriesToday: LuxuriesToday
+  /** An AI country's gold by area, set at its think; null for the player, and before its first think. */
+  savings: Savings | null
 }
 
 /** One province's daily food demand. */
@@ -731,6 +743,7 @@ export function startingCountries(
         prices: null,
         largeFriends: null,
         luxuriesToday: { made: 0, wanted: 0, sold: 0, bought: 0, worth: 0, kinds: {} },
+        savings: null,
       },
     ]),
   )

@@ -1,0 +1,165 @@
+import { incomeOf, otherBills, peaceThreat } from './ai-armies'
+import { AREAS, profileOf, type Area, type ByArea } from './ai-rules'
+import { strengthOf } from './ai-strength'
+import type { Ledger, Savings } from './economy-state'
+import { mul, mulWide, type Fixed } from './fixed'
+import type { GameRules, GameState } from './game'
+import type { TradeGood } from './trade-rules'
+import { inAnyWar } from './war'
+
+// An AI country's money, split between four areas with savings of their own: its army, its navy, its buildings and
+// its trade. Each month an area saves its share of the free income and pays for its own spending, so none can spend
+// what another has saved. The shares are its stage's priorities, shifted by its situation.
+
+const each = (amount: (area: Area) => Fixed): ByArea => ({
+  army: amount('army'),
+  navy: amount('navy'),
+  building: amount('building'),
+  trade: amount('trade'),
+})
+
+const total = (amounts: ByArea): Fixed => AREAS.reduce((sum, a) => sum + amounts[a], 0)
+
+/** What each area paid in `month`, by its gold lines; what trade's routes bought isn't a line of its own (`importsLast`). */
+function spending({ gold }: Ledger): ByArea {
+  return {
+    army: -(gold.armies + gold.commanders + gold.recruiting + gold.mercenaries),
+    navy: -(gold.navy + gold.admirals + gold.shipbuilding + gold.repairs),
+    building: -gold.construction,
+    trade: -gold.routes,
+  }
+}
+
+/** Whether trade's savings pay for `good` from abroad; food and equipment are bought in a crisis, from any savings. */
+export const isImport = (good: TradeGood): boolean => good !== 'food' && good !== 'equipment'
+
+/** What `country`'s own routes paid last month for minerals, goods, coal and luxuries (≥ 0). */
+export function importsLast(state: GameState, country: string): Fixed {
+  let paid = 0
+  for (const r of state.trade.routes) {
+    if (r.kind !== 'international' || r.owner !== country || r.direction !== 'buy') continue
+    if (isImport(r.good)) paid -= r.lastMonth?.gold ?? 0
+  }
+  return paid
+}
+
+/**
+ * The gold a month `country` shares out: last month's income with what it paid for imports added back, less the
+ * bills of no area (buildings, advisors, cargo ships, reparations paid). Never below 0, and 0 before a month closes.
+ */
+export function freeIncome(state: GameState, country: string): Fixed {
+  const gold = state.countries[country]?.lastMonth?.gold
+  if (!gold) return 0
+  const bills = otherBills(state, country) - gold.navy - gold.admirals
+  return Math.max(0, incomeOf(state, country) + importsLast(state, country) + bills)
+}
+
+/**
+ * `country`'s shares as things stand: its stage's priorities, with part of them moved by the first of these that
+ * holds: a war (to the army), a rival far stronger than it (to the army), its people short of luxuries (to trade).
+ */
+export function sharesNow(state: GameState, rules: GameRules, country: string): ByArea {
+  const { priorities } = profileOf(state, rules, country)
+  const { war, threat, threatRatio, luxuriesBelow, unhappy } = rules.ai.savings
+  const { army, building, trade } = priorities
+  if (inAnyWar(state, country)) {
+    const fromBuilding = mul(building, war)
+    const fromTrade = mul(trade, war)
+    return {
+      ...priorities,
+      army: army + fromBuilding + fromTrade,
+      building: building - fromBuilding,
+      trade: trade - fromTrade,
+    }
+  }
+  const rival = mulWide(peaceThreat(state, rules, country), threatRatio)
+  if (strengthOf(state, rules, [country]) < rival) {
+    const moved = mul(building, threat)
+    return { ...priorities, army: army + moved, building: building - moved }
+  }
+  const last = state.countries[country]?.lastMonth
+  if (last && last.luxuriesOwn + last.luxuriesWorth < mulWide(last.luxuriesWanted, luxuriesBelow)) {
+    const moved = mul(building, unhappy)
+    return { ...priorities, building: building - moved, trade: trade + moved }
+  }
+  return priorities
+}
+
+/** `country`'s shares this month, set at its think; its profile's own priorities before its first. */
+export function sharesOf(state: GameState, rules: GameRules, country: string): ByArea {
+  return state.countries[country]?.savings?.shares ?? profileOf(state, rules, country).priorities
+}
+
+/** What `savings` have left of an area's gold: what it saved, less what it has paid since the think, `month` so far. */
+const left = (savings: Savings, month: Ledger): ByArea => {
+  const paid = spending(month)
+  return each((a) => Math.max(0, savings.saved[a] - (paid[a] - savings.counted[a])))
+}
+
+/**
+ * `state` with `country`'s savings as its think starts: each area's share of its free income added and what it has
+ * paid since the last think taken off, then held to the area's limit and, all together, to the treasury. The first
+ * time, its treasury split by its shares.
+ */
+export function withSavings(state: GameState, rules: GameRules, country: string): GameState {
+  const here = state.countries[country]
+  if (!here) return state
+  const { limits } = rules.ai.savings
+  const gold = Math.max(0, here.stock.gold)
+  const shares = sharesNow(state, rules, country)
+  const counted = spending(here.month)
+  const { savings: old, lastMonth } = here
+  let saved: ByArea
+  if (old === null || lastMonth === null) {
+    saved = each((a) => mulWide(gold, shares[a]))
+  } else {
+    const free = freeIncome(state, country)
+    const last = spending(lastMonth)
+    const imports = importsLast(state, country)
+    saved = each((a) => {
+      const paid = last[a] - old.counted[a] + counted[a] + (a === 'trade' ? imports : 0)
+      return Math.max(0, old.saved[a] + mul(free, shares[a]) - paid)
+    })
+  }
+  saved = each((a) => Math.min(saved[a], limits[a]))
+  const sum = total(saved)
+  if (sum > gold) {
+    const held = saved
+    saved = each((a) => Math.floor((held[a] / sum) * gold))
+  }
+  const savings: Savings = { shares, saved, counted }
+  return { ...state, countries: { ...state.countries, [country]: { ...here, savings } } }
+}
+
+/**
+ * What `areas` of `country` may spend together at its think: its treasury less what the other areas have left of
+ * their savings, never below 0. Its whole treasury before its first think.
+ */
+export function available(state: GameState, country: string, ...areas: readonly Area[]): Fixed {
+  const here = state.countries[country]
+  if (!here) return 0
+  const gold = Math.max(0, here.stock.gold)
+  if (here.savings === null) return gold
+  const rest = left(here.savings, here.month)
+  const others = AREAS.reduce((sum, a) => (areas.includes(a) ? sum : sum + rest[a]), 0)
+  return Math.max(0, gold - others)
+}
+
+/**
+ * `state` with `fee`, which `country` has just paid to open a route that earns, charged to trade's savings as far as
+ * they went and the rest to building's: such a route is an investment, as a building is.
+ */
+export function investFee(state: GameState, country: string, fee: Fixed): GameState {
+  const here = state.countries[country]
+  if (!here?.savings || fee <= 0) return state
+  const { saved, counted } = here.savings
+  const before = saved.trade - (spending(here.month).trade - fee - counted.trade)
+  const rest = Math.max(0, fee - Math.max(0, before))
+  if (rest === 0) return state
+  const savings: Savings = {
+    ...here.savings,
+    saved: { ...saved, building: Math.max(0, saved.building - rest) },
+    counted: { ...counted, trade: counted.trade + rest },
+  }
+  return { ...state, countries: { ...state.countries, [country]: { ...here, savings } } }
+}

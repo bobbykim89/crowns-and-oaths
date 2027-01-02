@@ -10,6 +10,7 @@ import { fleetMoves } from './ai-fleets'
 import { advisorMove, buildMove, settingMoves } from './ai-economy'
 import { admiralMove, navyCrisisMoves, navySettingMoves, portMove, shipMove } from './ai-navy'
 import { equipmentRouteMove, foodRouteMove, importStops, routeMove } from './ai-trade'
+import { withSavings } from './ai-savings'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
@@ -163,12 +164,12 @@ const BEFORE_TRADE: readonly OneStep[] = [
 const AFTER_TRADE: readonly OneStep[] = [portMove, buildMove, advisorMove, shipMove, admiralMove]
 
 /**
- * One think of `country`: the crisis first, all of it (the army's, the navy's, then its meter's decision), then
+ * One think of `country`: its savings brought up to date, then the crisis first, all of it (the army's, the navy's, then its meter's decision), then
  * its settings (tax level, research and the navy's targets), then its goals, at most `actionsPerMonth` commands
  * issued, then its fleets' jobs, then each one-a-think step once.
  */
 export function think(state: GameState, rules: GameRules, country: string): GameState {
-  let s = stageStep(state, rules, country)
+  let s = withSavings(stageStep(state, rules, country), rules, country)
   for (const command of crisisMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
   for (const command of navyCrisisMoves(s, rules, country))

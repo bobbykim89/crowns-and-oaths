@@ -192,6 +192,13 @@ function withFieldsAdded(game: GameState): GameState {
     )
     g = { ...g, countries }
   }
+  // Phase 22 added the AI's savings: each country's next think splits its treasury.
+  if (!Object.values(g.countries).every((c) => c.savings !== undefined)) {
+    const countries = Object.fromEntries(
+      Object.entries(g.countries).map(([id, c]) => [id, { ...c, savings: c.savings ?? null }]),
+    )
+    g = { ...g, countries }
+  }
   // Phase 20a added the player's import switches.
   if (g.trade.imports === undefined) g = { ...g, trade: { ...g.trade, imports: STARTING_IMPORTS } }
   // Phase 18h added equipment upkeep and guilds' minerals to the ledgers, and the guilds' share.

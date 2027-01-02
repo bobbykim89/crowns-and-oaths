@@ -586,7 +586,7 @@ export function armyBudget(state: GameState, rules: GameRules, country: string):
  * Last month's running costs of `country` other than its army (buildings, advisors, warships, admirals, cargo
  * ships, reparations paid), ≤ 0; 0 before the first month ends.
  */
-function otherBills(state: GameState, country: string): Fixed {
+export function otherBills(state: GameState, country: string): Fixed {
   const gold = state.countries[country]?.lastMonth?.gold
   if (!gold) return 0
   return (
