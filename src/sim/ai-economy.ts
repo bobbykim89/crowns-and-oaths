@@ -7,7 +7,7 @@ import { AREAS, profileOf, rivalOf } from './ai-rules'
 import { available, importRoom, importsLast } from './ai-savings'
 import { strengthOf } from './ai-strength'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
-import { ledgerChange, outsideEconomy } from './economy-state'
+import { type CountryState, ledgerChange, outsideEconomy } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
 import { fixed, mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import { needsMet } from './needs'
@@ -500,6 +500,13 @@ function makesEquipment(state: GameState, rules: GameRules, command: BuildComman
   return (effectsIn(state, rules, building, province).workshop?.equipmentPerDay ?? 0) > 0
 }
 
+/** What `here`'s advisors cost a month. */
+export const wagesOf = (rules: GameRules, here: CountryState): Fixed =>
+  Object.values(here.advisors).reduce(
+    (sum, a) => sum + (a ? rules.advisors.salaryPerStat * a.stat : 0),
+    0,
+  )
+
 /**
  * How much more a month `country`'s advisors may cost: `share` of last month's income, with what it paid for imports
  * added back, after every running bill but its army's and their own, less their wages. Below 0 when they cost
@@ -510,11 +517,7 @@ export function wageRoom(state: GameState, rules: GameRules, country: string, sh
   if (!here?.lastMonth) return 0
   const bills = otherBills(state, country) - here.lastMonth.gold.advisors
   const left = incomeOf(state, country) + importsLast(state, country) + bills
-  const wages = Object.values(here.advisors).reduce(
-    (sum, a) => sum + (a ? rules.advisors.salaryPerStat * a.stat : 0),
-    0,
-  )
-  return mulWide(Math.max(0, left), share) - wages
+  return mulWide(Math.max(0, left), share) - wagesOf(rules, here)
 }
 
 /**

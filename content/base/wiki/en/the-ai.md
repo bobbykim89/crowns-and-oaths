@@ -16,7 +16,7 @@ actions at a time. Its crisis: its armies and commanders cost more than its shar
 can't carry them for 6 months (in debt it never can). Then it cuts them back to its share at once: commanders
 leading no army go first, then mercenaries, then its weakest regiments. In debt, it also fires its costliest
 advisor and dismisses every commander leading no army. It lets its costliest advisor go, too, while its advisors
-cost more than a third of its income after its other bills. Short of food, it opens a route buying food from a country with food to spare, closing one of its
+cost more than a third of its income after its other bills and its gold can't carry their pay for 6 months. Short of food, it opens a route buying food from a country with food to spare, closing one of its
 routes first if every merchant is at work. Short of equipment (below a year of its armies' upkeep, with its
 repairs and refills), it opens a route buying equipment the same way, from a country with more than three years
 of its own, and adds merchants to it while one can't carry enough, or buys from another country too when the seller runs dry; it closes it once its own stock reaches that, or once it is stocked and its workshops make its

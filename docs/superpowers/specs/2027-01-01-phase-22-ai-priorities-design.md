@@ -125,9 +125,10 @@ what each stage puts first: "Repairing: building up its towns and trade, and kee
 
 **9. No army or advisor it can't afford.**
 
-- **Advisors:** when their wages pass 33% of last month's income after the other bills, the costliest goes, one a month.
-  None is hired whose wage would take them past 25%, so the same post isn't filled and emptied over and over (the
-  developer, 2027-01-02; first it was 33% too). In the trial a Mercia that had lost half its land paid 6 of its 7 gold a month
+- **Advisors:** when their wages pass 33% of last month's income after the other bills, the costliest goes, one a month,
+  while the gold can't carry six months of their pay. None is hired whose wage would take them past 25%. Both keep the
+  same post from being filled and emptied over and over (the developer asked for that fix on 2027-01-02; 25% alone didn't
+  bring it). In the trial a Mercia that had lost half its land paid 6 of its 7 gold a month
   to one advisor, and had no army for eight years.
 - **No income, no army budget:** a country where no province earns, all its land being in revolt, budgets nothing for its
   army. Until now it went by last month's income and kept paying for a month.

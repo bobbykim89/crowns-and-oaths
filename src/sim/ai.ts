@@ -7,7 +7,7 @@ import { integrationMove } from './ai-integration'
 import { diplomacyMove } from './ai-diplomacy'
 import { decisionMove, meterCrisisMove } from './ai-factions'
 import { fleetMoves } from './ai-fleets'
-import { advisorMove, buildMove, settingMoves, wageRoom } from './ai-economy'
+import { advisorMove, buildMove, settingMoves, wageRoom, wagesOf } from './ai-economy'
 import { admiralMove, navyCrisisMoves, navySettingMoves, portMove, shipMove } from './ai-navy'
 import { equipmentRouteMove, foodRouteMove, importStops, isInvestment, routeMove } from './ai-trade'
 import { investFee, withSavings } from './ai-savings'
@@ -53,8 +53,8 @@ function tryCommand(
 }
 
 /**
- * The crisis a think handles first. In debt, or paying its advisors more than it may (`wageRoom`), it fires the
- * costliest (ties by type), one a think. In debt it dismisses every commander leading no army. Then spending
+ * The crisis a think handles first. In debt, or paying its advisors more than it may (`wageRoom`) while the gold can't
+ * carry `reserveMonths` of their pay, it fires the costliest (ties by type), one a think. In debt it dismisses every commander leading no army. Then spending
  * (regiments and commanders' salaries) over its army budget while the gold can't carry `reserveMonths` of it, in debt
  * included. It sheds down to the budget at once: commanders leading no army (the costliest first), then mercenary
  * regiments, then the weakest regiments, a commander whose army is gone dismissed with it. Only what can go counts: a
@@ -64,7 +64,11 @@ function crisisMoves(state: GameState, rules: GameRules, country: string): Comma
   const here = state.countries[country]!
   const gold = here.stock.gold
   const moves: Command[] = []
-  if (gold < 0 || wageRoom(state, rules, country, rules.ai.economy.advisorShare) < 0) {
+  const { reserveMonths, economy } = rules.ai
+  const overpaid =
+    gold < reserveMonths * wagesOf(rules, here) &&
+    wageRoom(state, rules, country, economy.advisorShare) < 0
+  if (gold < 0 || overpaid) {
     let costliest: { type: string; stat: number } | null = null
     for (const type of rules.advisors.types) {
       const advisor = here.advisors[type.id]

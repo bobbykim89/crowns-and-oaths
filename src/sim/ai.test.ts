@@ -114,6 +114,17 @@ test('a country that lost its land lets its costliest advisor go', () => {
   expect(posts(think(early, rules, 'south'))).toHaveLength(2)
 })
 
+test('one poor month costs no advisor while the gold can carry their pay', () => {
+  // 33% of 7 is 2.31, far under their 6; six months of that are 36.
+  const left = (gold: number) => {
+    let s = setStock(earning(onlyArmies(game(), []), 'south', 7), 'south', 'gold', fixed(gold))
+    s = withAdvisor(withAdvisor(s, 'south', 'treasury', 4), 'south', 'marshal', 2)
+    return Object.values(think(s, rules, 'south').countries.south!.advisors).filter(Boolean).length
+  }
+  expect(left(36)).toBe(2)
+  expect(left(35)).toBe(1)
+})
+
 test('a beaten country rearms', () => {
   // South's one province earns about 7 a month, and its advisor takes 6. North's knights stand next door.
   const taxed = withRules((r) => {
