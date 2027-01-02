@@ -16,6 +16,7 @@ import { fixed, percent } from './fixed'
 import { newGame, type GameState } from './game'
 import type { Commander } from './military'
 import { orderCost } from './navy-commands'
+import { replacementsDay } from './navy-day'
 import { dockWarship, fleetsOf, withFleets } from './navy'
 import type { ShipType } from './navy-rules'
 import {
@@ -159,21 +160,34 @@ test('over its budget, or short of gold, it orders no ship', () => {
   expect(shipMove(broke, rules, 'south')).toBeNull()
 })
 
-test('a warship is paid from the navy’s savings', () => {
-  const saving = (saved: number) => {
-    // Nothing is free: the others saved all the rest.
-    const s = apply(navy(['caravel', 'caravel'], 100, saved + 600), target('caravel', 2))
-    const south = s.countries.south!
-    const savings = {
-      shares: rules.ai.profiles.find((p) => p.id === 'southern')!.priorities,
-      saved: { army: fixed(200), navy: fixed(saved), building: fixed(200), trade: fixed(200) },
-      counted: { army: 0, navy: 0, building: 0, trade: 0 },
-    }
-    return { ...s, countries: { ...s.countries, south: { ...south, savings } } }
+/** South wanting `carracks` beside its two caravels, its navy having saved `saved` and the others 600. */
+const saving = (saved: number, carracks = 0) => {
+  // Nothing is free: the others saved all the rest.
+  const s = apply(navy(['caravel', 'caravel'], 100, saved + 600), target('caravel', 2))
+  const south = s.countries.south!
+  const savings = {
+    shares: rules.ai.profiles.find((p) => p.id === 'southern')!.priorities,
+    saved: { army: fixed(200), navy: fixed(saved), building: fixed(200), trade: fixed(200) },
+    counted: { army: 0, navy: 0, building: 0, trade: 0 },
   }
+  const t = { ...s, countries: { ...s.countries, south: { ...south, savings } } }
+  return carracks === 0 ? t : apply(t, target('carrack', carracks))
+}
+
+test('a warship is paid from the navy’s savings', () => {
   const cost = orderCost(rules, 'south', 'carrack', true).gold / 1e6
   expect(shipMove(saving(cost), rules, 'south')).toEqual(target('carrack', 1))
   expect(shipMove(saving(cost - 1), rules, 'south')).toBeNull()
+})
+
+test('a replacement is paid from the navy’s savings too, but the player’s from its treasury', () => {
+  const cost = orderCost(rules, 'south', 'carrack', true).gold / 1e6
+  const ordered = (s: GameState) => replacementsDay(s, rules).navy.orders.length
+  expect(ordered(saving(cost, 1))).toBe(1)
+  expect(ordered(saving(cost - 1, 1))).toBe(0)
+  const south = { ...saving(cost - 1, 1).countries.south!, savings: null }
+  const played = saving(cost - 1, 1)
+  expect(ordered({ ...played, player: 'south', countries: { ...played.countries, south } })).toBe(1)
 })
 
 test('it hires the best admiral it can afford for its largest fleet, and assigns an idle one first', () => {

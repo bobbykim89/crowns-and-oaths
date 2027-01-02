@@ -112,10 +112,15 @@ export function orderCost(
   }
 }
 
-/** Why `country` can't afford `cost`, or null. */
-export function costProblem(state: GameState, country: string, cost: Paid): Refusal | null {
+/** Why `country` can't afford `cost` with `gold` of its treasury to spend (all of it), or null. */
+export function costProblem(
+  state: GameState,
+  country: string,
+  cost: Paid,
+  gold: Fixed = state.countries[country]!.stock.gold,
+): Refusal | null {
   const here = state.countries[country]!
-  if (here.stock.gold < cost.gold) return refuse('ui.navy.refusal.gold')
+  if (gold < cost.gold) return refuse('ui.navy.refusal.gold')
   if (here.stock.goods < cost.goods) return refuse('ui.navy.refusal.goods')
   if (here.manpowerPool < cost.manpower) return refuse('ui.navy.refusal.manpower')
   if (here.stock.equipment < cost.equipment) return refuse('ui.navy.refusal.equipment')

@@ -259,6 +259,22 @@ test('with less gold than the savings add up to, imports have trade’s part of 
   for (const gold of left.slice(1)) expect(gold).toBeCloseTo(100 / 3, 4)
 })
 
+test('with less gold than the savings add up to, a fee takes trade’s part, then building’s, and no other’s', () => {
+  // 400 saved and 80 left: 20 each. Opening a route for 25 takes trade's 20 and 5 of building's.
+  const s = saving(south(55, 100), [100, 100, 100, 100])
+  const paid = investFee(
+    country(s, 'south', { month: ledger({ routes: -25 }) }),
+    'south',
+    fixed(25),
+  )
+  const left = (t: GameState) => AREAS.map((a) => available(t, 'south', a) / 1e6)
+  for (const [i, gold] of [20, 20, 15, 0].entries()) expect(left(paid)[i]).toBeCloseTo(gold, 4)
+  // The next think charges building the 5 and trade the 20.
+  const month = ledger({ tax: 100, routes: -25 })
+  const rich = setStock(country(paid, 'south', { month }), 'south', 'gold', fixed(1000))
+  expect(saved(withSavings(closeMonth(rich, rules), rules, 'south'))).toEqual([140, 110, 125, 100])
+})
+
 test('the player never has savings, nor anyone with the AI off', () => {
   let s = newGame(rules, 1, 'north', { ai: true })
   let off = newGame(rules, 1, null, { ai: false })

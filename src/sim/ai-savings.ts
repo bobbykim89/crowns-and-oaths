@@ -182,20 +182,26 @@ export function importRoom(state: GameState, rules: GameRules, country: string):
 }
 
 /**
- * `state` with `fee`, which `country` has just paid to open a route that earns, charged to trade's savings as far as
- * they went and the rest to building's: such a route is an investment, as a building is.
+ * `state` with `fee`, which `country` has just paid to open a route that earns, charged to trade as far as what it might
+ * spend went and the rest to building: such a route is an investment, as a building is.
  */
 export function investFee(state: GameState, country: string, fee: Fixed): GameState {
   const here = state.countries[country]
   if (!here?.savings || fee <= 0) return state
-  const { saved, counted } = here.savings
-  const before = saved.trade - (spending(here.month).trade - fee - counted.trade)
-  const rest = Math.max(0, fee - Math.max(0, before))
-  if (rest === 0) return state
-  const savings: Savings = {
-    ...here.savings,
-    saved: { ...saved, building: Math.max(0, saved.building - rest) },
-    counted: { ...counted, trade: counted.trade + rest },
+  const { stock, month, savings } = here
+  const unpaid: CountryState = {
+    ...here,
+    stock: { ...stock, gold: stock.gold + fee },
+    month: { ...month, gold: { ...month.gold, routes: month.gold.routes + fee } },
   }
-  return { ...state, countries: { ...state.countries, [country]: { ...here, savings } } }
+  const rest = Math.max(0, fee - parts(unpaid, savings).trade)
+  if (rest === 0) return state
+  const { counted } = savings
+  const charged: ByArea = {
+    ...counted,
+    building: counted.building - Math.min(rest, left(savings, month).building),
+    trade: counted.trade + rest,
+  }
+  const paid: CountryState = { ...here, savings: { ...savings, counted: charged } }
+  return { ...state, countries: { ...state.countries, [country]: paid } }
 }

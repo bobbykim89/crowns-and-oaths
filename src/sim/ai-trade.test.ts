@@ -708,7 +708,10 @@ test('a think charges the fee to trade, then building', () => {
   before.countries.south = { ...before.countries.south!, lastMonth: emptyLedger() }
   const after = think(before, priced, 'south')
   expect(after.trade.routes).toMatchObject([{ owner: 'south', good: 'equipment' }])
-  expect(after.countries.south!.savings!.saved.building).toBe(fixed(35))
+  // The think also paid 30 for an event, which each area bears by its savings of 160: trade had 8.125 of its 10 left
+  // for the fee of 25, and building, with 40.625 of its 50, paid the other 16.875. The army paid none of the fee.
+  expect(available(after, 'south', 'building')).toBe(fixed(23.75))
+  expect(available(after, 'south', 'army')).toBe(fixed(81.25))
   expect(available(after, 'south', 'trade')).toBe(0)
 })
 
