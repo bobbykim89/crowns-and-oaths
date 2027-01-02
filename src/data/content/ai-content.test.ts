@@ -101,7 +101,10 @@ test('a stage exit to an unknown stage is refused', () => {
 test('stage numbers are read as fixed, and what a stage leaves out stays unset', () => {
   const file = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
   ;(file.profiles[0] as Record<string, unknown>).stages = [
-    { id: 'calm', next: [{ to: 'bold', months: 2, when: [{ kind: 'goldMonths', months: 12 }] }] },
+    {
+      id: 'calm',
+      next: [{ to: 'bold', months: 2, when: [{ kind: 'builtPerProvince', atLeast: 2.5 }] }],
+    },
     {
       id: 'bold',
       ratio: 1.2,
@@ -118,7 +121,7 @@ test('stage numbers are read as fixed, and what a stage leaves out stays unset',
     id: 'calm',
     claims: [],
     targets: { only: null, busyOnly: false, first: [] },
-    next: [{ to: 'bold', months: 2, when: [{ kind: 'goldMonths', months: 12 }] }],
+    next: [{ to: 'bold', months: 2, when: [{ kind: 'builtPerProvince', atLeast: fixed(2.5) }] }],
   })
   expect(bold).toEqual({
     id: 'bold',

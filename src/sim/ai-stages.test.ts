@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest'
 import { aiDay } from './ai'
-import { upkeepOf } from './ai-armies'
 import type { AiProfile, AiStage, StageCondition } from './ai-rules'
 import { stageOf } from './ai-rules'
 import { stageConditionHolds, stageStep } from './ai-stages'
@@ -8,10 +7,7 @@ import { fixed } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import {
-  addArmy,
-  onlyArmies,
   setStability,
-  setStock,
   testProfile,
   testRules,
   TEST_AI_RULES,
@@ -121,14 +117,21 @@ test('of with ifGone: a country gone or landless reads as that value', () => {
   expect(holds(s, r, { ...northAtPeace, country: 'atlantis' })).toBe(true)
 })
 
-test('goldMonths: gold for that many months of the army’s upkeep', () => {
-  let s = onlyArmies(newGame(r, 1, null), [])
-  s = addArmy(s, r, 'army-1', 'south', 'c', ['knight'])
-  const upkeep = upkeepOf(s, r, 'south')
-  expect(upkeep).toBeGreaterThan(0)
-  const twelve: StageCondition = { kind: 'goldMonths', months: 12 }
-  expect(holds(setStock(s, 'south', 'gold', 12 * upkeep), r, twelve)).toBe(true)
-  expect(holds(setStock(s, 'south', 'gold', 12 * upkeep - 1), r, twelve)).toBe(false)
+test('builtPerProvince: buildings and infrastructure levels, averaged over its land', () => {
+  const condition: StageCondition = { kind: 'builtPerProvince', atLeast: fixed(2.5) }
+  const built = (c: string[], infrastructure: number) => {
+    let s = withProvince(newGame(r, 1, null), 'd', {
+      owner: 'south',
+      buildings: [],
+      infrastructure: 0,
+    })
+    s = withProvince(s, 'c', { buildings: c, infrastructure })
+    return holds(s, r, condition)
+  }
+  expect(built(['royal_palace', 'farm', 'market'], 2)).toBe(true)
+  expect(built(['royal_palace', 'farm', 'market'], 1)).toBe(false)
+  const landless = withProvince(newGame(r, 1, null), 'c', { owner: 'north' })
+  expect(holds(landless, r, condition)).toBe(false)
 })
 
 test('lostWar: a peace within the months that the other side won', () => {

@@ -171,9 +171,10 @@ function toStageCondition(c: StageFile['next'][number]['when'][number]): StageCo
         conditions: c.conditions.map(toCondition),
         ifGone: c.ifGone,
       }
-    case 'goldMonths':
+    case 'builtPerProvince':
+      return { kind: 'builtPerProvince', atLeast: fixed(c.atLeast) }
     case 'lostWar':
-      return { kind: c.kind, months: c.months }
+      return { kind: 'lostWar', months: c.months }
     case 'federationAtWar':
       return { kind: 'federationAtWar', is: c.is }
     case 'ownsHomeRegion':
@@ -353,7 +354,7 @@ export function checkAiStages(
               report(AI_FILE, path, `unknown country "${c.country}"`)
             checkConditions(c.conditions, known, AI_FILE, path, report)
           } else if (
-            c.kind !== 'goldMonths' &&
+            c.kind !== 'builtPerProvince' &&
             c.kind !== 'lostWar' &&
             c.kind !== 'federationAtWar' &&
             c.kind !== 'ownsHomeRegion'

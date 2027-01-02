@@ -62,15 +62,15 @@ export interface AiProfile {
 
 /**
  * What a stage's exit asks: an event condition (for the country itself, with no province), every listed
- * condition of another country (`of`; never met by a country gone or holding no land), gold for `months` of
- * its army's upkeep, a war lost within `months`, any federation member at war (`is`), or every province of the
+ * condition of another country (`of`; never met by a country gone or holding no land), its land built
+ * up to `atLeast` buildings and infrastructure levels a province, a war lost within `months`, any federation member at war (`is`), or every province of the
  * region its starting capital stands in held.
  */
 export type StageCondition =
   | Condition
   /** `ifGone` is what it reads when the country is gone or holds no land (false when left out). */
   | { kind: 'of'; country: string; conditions: readonly Condition[]; ifGone?: boolean }
-  | { kind: 'goldMonths'; months: number }
+  | { kind: 'builtPerProvince'; atLeast: Fixed }
   | { kind: 'lostWar'; months: number }
   | { kind: 'federationAtWar'; is: boolean }
   | { kind: 'ownsHomeRegion' }

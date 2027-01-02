@@ -1,6 +1,6 @@
-import { upkeepOf } from './ai-armies'
 import { baseProfileOf, stageOf, type StageCondition } from './ai-rules'
 import { conditionHolds } from './event-effects'
+import { ONE } from './fixed'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { ownedBy } from './ownership'
@@ -27,10 +27,11 @@ export function stageConditionHolds(
         return c.ifGone ?? false
       }
       return c.conditions.every((inner) => conditionHolds(state, rules, c.country, null, inner))
-    case 'goldMonths':
-      return (
-        (state.countries[country]?.stock.gold ?? 0) >= c.months * upkeepOf(state, rules, country)
-      )
+    case 'builtPerProvince': {
+      const land = ownedBy(state, rules, country).map((p) => state.provinces[p.key]!)
+      const built = land.reduce((sum, p) => sum + p.buildings.length + p.infrastructure, 0)
+      return land.length > 0 && built * ONE >= land.length * c.atLeast
+    }
     case 'lostWar': {
       const since = state.day - monthsToDays(rules, c.months)
       return state.log.some((e) => {

@@ -4251,7 +4251,13 @@ test("every faction's stages are the spec's, and each has an English name and de
   const back = stages('mercia').find((s) => s.id === 'opportunist')!.next[0]!.when
   expect(back.map((c) => (c.kind === 'of' ? c.ifGone : null))).toEqual([true, true, true, true])
   const muberk = stages('muberk').find((s) => s.id === 'repair')!.next[0]!.when
-  expect(muberk).toContainEqual({ kind: 'goldMonths', months: 6 })
+  // It has repaired once its land is built up, calm and balanced for two years.
+  expect(stages('muberk').find((s) => s.id === 'repair')!.next[0]!.months).toBe(24)
+  expect(muberk).toEqual([
+    { kind: 'stabilityAtLeast', points: fixed(50) },
+    { kind: 'builtPerProvince', atLeast: fixed(2.5) },
+    { kind: 'meter', meter: 'balanceOfPower', atLeast: fixed(15), below: fixed(85) },
+  ])
   const seirone = Object.fromEntries(stages('seirone').map((s) => [s.id, s]))
   expect(seirone.reclaim!.claims).toEqual(['aravell'])
   expect(seirone.reclaim!.targets.only).toEqual(['aidmir'])

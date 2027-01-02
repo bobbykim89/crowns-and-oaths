@@ -609,8 +609,8 @@
                   "points": 50
                 },
                 {
-                  "kind": "goldMonths",
-                  "months": 6
+                  "kind": "builtPerProvince",
+                  "atLeast": 2.5
                 },
                 {
                   "kind": "meter",
