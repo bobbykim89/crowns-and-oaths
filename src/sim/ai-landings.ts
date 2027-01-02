@@ -2,7 +2,7 @@ import { armyStrength, hostileStrengths } from './ai-armies'
 import { mayEnter } from './army-paths'
 import type { Command } from './commands'
 import type { GameRules, GameState } from './game'
-import { cargoNeeded, landingOf, landingPath, landingProblem } from './landings'
+import { cargoNeeded, isFriendlyShore, landingOf, landingPath, landingProblem } from './landings'
 import { inBattle, type Army } from './military'
 import { cargoOf } from './navy'
 import { controllerOf, isCapital, ownedBy, provinceWeight } from './ownership'
@@ -99,7 +99,21 @@ export function landingOrder(
     }
   }
   if (best === null) return undefined
+  return embark(state, rules, army, best.from, best.target.key)
+}
 
+/**
+ * `army`'s next step toward sailing from `from` to `to`: split when too big for the free cargo ships (undefined
+ * when not one regiment would fit), march to `from` (null: on its way), then land.
+ */
+function embark(
+  state: GameState,
+  rules: GameRules,
+  army: Army,
+  from: string,
+  to: string,
+): Command | null | undefined {
+  const country = army.country
   const free = cargoOf(state, rules, country)
   if (cargoNeeded(rules, army) > free) {
     if (army.regiments.length > 1 && oneRegimentCargo(rules, army) <= free) {
@@ -107,11 +121,48 @@ export function landingOrder(
     }
     return undefined
   }
-  if (army.province !== best.from) {
-    if (army.path.at(-1) === best.from) return null
-    return { type: 'moveArmy', army: army.id, to: best.from }
+  if (army.province !== from) {
+    if (army.path.at(-1) === from) return null
+    return { type: 'moveArmy', army: army.id, to: from }
   }
-  const to = best.target.key
   if (landingProblem(state, rules, country, army, to) !== null) return undefined
   return { type: 'landArmy', army: army.id, to }
+}
+
+/**
+ * How `army`, abroad with no land path to its country's land (a peace can leave it in an ally's), sails home:
+ * from the nearest friendly shore it can march to (`steps`; ties to map order) with a voyage no hostile fleet
+ * stands in, by the shortest to a shore its country holds with no hostile army. Undefined: it can walk
+ * home, or has no such voyage today. Null: on its way to the voyage's start.
+ */
+export function homeOrder(
+  state: GameState,
+  rules: GameRules,
+  army: Army,
+  steps: Map<string, number>,
+): Command | null | undefined {
+  if (army.retreating || inBattle(state, army.id) || landingOf(state, army.id)) return undefined
+  const country = army.country
+  const own = ownedBy(state, rules, country).map((p) => p.key)
+  if (own.some((p) => steps.has(p))) return undefined
+  const shores = shoresOf(rules)
+  // No hostile army at all, rather than no stronger one: halves too weak to land would merge back and split again.
+  const threat = hostileStrengths(state, rules, country)
+  const homes = own.filter(
+    (p) => shores.has(p) && controllerOf(state, p) === country && !threat.has(p),
+  )
+  const starts = rules.provinces
+    .map((p) => p.key)
+    .filter((p) => steps.has(p) && isFriendlyShore(state, rules, country, p))
+    .sort((x, y) => steps.get(x)! - steps.get(y)!)
+  for (const from of starts) {
+    let best: { to: string; zones: number } | null = null
+    for (const to of homes) {
+      const path = landingPath(state, rules, country, from, to)
+      if (path === null || hostileIn(state, country, path)) continue
+      if (best === null || path.length < best.zones) best = { to, zones: path.length }
+    }
+    if (best !== null) return embark(state, rules, army, from, best.to)
+  }
+  return undefined
 }

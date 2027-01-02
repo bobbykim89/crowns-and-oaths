@@ -174,8 +174,42 @@ export function findPath(
 }
 
 /**
+ * The provinces `country`'s armies can reach from its capital, over land they may enter and by sea between
+ * friendly shores (any but an enemy's), whatever its ships.
+ */
+function linkedToCapital(state: GameState, rules: GameRules, country: string): Set<string> {
+  const capital = capitalOf(state, country)
+  const index = indexOf(rules)
+  const linked = new Set(capital === null ? [] : [capital])
+  const waters = new Set<string>()
+  const enemy = (key: string) => {
+    const owner = state.provinces[key]?.owner ?? null
+    return owner !== null && atWar(state, country, owner)
+  }
+  // The set grows while it is walked: every province reached is looked at once.
+  for (const at of linked) {
+    for (const next of index.get(at)?.province.neighbors ?? []) {
+      if (mayEnter(state, rules, country, next)) linked.add(next)
+    }
+    if (enemy(at)) continue
+    for (const { water, touches } of rules.seas) {
+      if (waters.has(water) || !touches.includes(at)) continue
+      waters.add(water)
+      for (const zone of rules.seas) {
+        if (zone.water !== water) continue
+        for (const shore of zone.touches) {
+          if (mayEnter(state, rules, country, shore) && !enemy(shore)) linked.add(shore)
+        }
+      }
+    }
+  }
+  return linked
+}
+
+/**
  * The province `country`'s army in `start` goes home to: the nearest of its own by land steps (ties to the
- * first in map order), else its capital; null when it has no land at all.
+ * first in map order) that isn't cut off from its capital, where the army would be stuck, else its capital;
+ * null when it has no land at all.
  */
 export function nearestOwnProvince(
   state: GameState,
@@ -183,8 +217,11 @@ export function nearestOwnProvince(
   country: string,
   start: string,
 ): string | null {
-  const own = ownedBy(state, rules, country)
-  if (own.length === 0) return null
+  const all = ownedBy(state, rules, country)
+  if (all.length === 0) return null
+  const linked = linkedToCapital(state, rules, country)
+  const joined = all.filter((p) => linked.has(p.key))
+  const own = joined.length > 0 ? joined : all
   const neighbors = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
   const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
   const seen = new Set([start])

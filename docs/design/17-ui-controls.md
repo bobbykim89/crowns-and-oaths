@@ -189,8 +189,8 @@ the right.
   Whale Road · landing at Quinara in 9 days" with a link to the Landings article, every order greyed "At sea",
   and the Military panel says "Landing at Quinara, 9 days". The Operation menu gains **Landing support…** (one
   click on a zone, like Raid, with a link to Landings); the battle's power tooltip gains a Landing line, and the
-  power links Landings when it carries one; the Navy panel's merchant fleet says "3 away as transports". Three
-  notices tell of an army landed, transports sunk and an army lost at sea.
+  power links Landings when it carries one; the Navy panel's merchant fleet says "3 away as transports". Four
+  notices tell of an army landed, transports sunk, an army lost at sea and a stranded army gone home.
 - **Battles:** built in Phase 9b, a battle shows on the map as a 22-pixel marker ("⚔") between its attackers'
   counters and its defenders', in the counters' row; rebels' counters have a near-black stripe. Hovering the
   marker shows the battle, its day and each side's soldiers and morale; clicking it shows the battle on the

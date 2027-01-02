@@ -30,7 +30,8 @@ An army marches the fastest path over land: your own provinces, your allies' and
 [war](wiki:war) your enemies' land too, where it [besieges](wiki:sieges) what it stands in. Sea and
 wasteland block it, so an island is reached only by a [landing](wiki:landings). A move that can't be made says why
 above the bottom bar. When a [peace](wiki:peace) leaves an army on land it may no longer enter, it goes home
-at once. When your last war ends, your base regiments go home and an army left with none is gone:
+at once. One left in an ally's country across the sea can [sail home](wiki:landings) from a shore there, and one
+with no way home at all goes straight there. When your last war ends, your base regiments go home and an army left with none is gone:
 see [Recruiting](wiki:recruiting). While it marches, its path shows on the map with the days it will take.
 
 ## How fast

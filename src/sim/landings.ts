@@ -4,6 +4,7 @@ import { dominanceOf } from './dominance'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, type Army } from './military'
+import { atWar } from './war'
 import { cargoOf } from './navy'
 import {
   cargoIn,
@@ -72,6 +73,24 @@ export function armiesAtSea(state: GameState): Set<string> {
 /** Whether `province` touches a sea zone. */
 export function isShore(rules: GameRules, province: string): boolean {
   return rules.seas.some((z) => z.touches.includes(province))
+}
+
+/**
+ * Whether `country`'s armies board ships in `province`: a shore they may enter that isn't an enemy's, so its own,
+ * an ally's or one no one owns.
+ */
+export function isFriendlyShore(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+): boolean {
+  const owner = state.provinces[province]?.owner ?? null
+  return (
+    isShore(rules, province) &&
+    mayEnter(state, rules, country, province) &&
+    (owner === null || !atWar(state, country, owner))
+  )
 }
 
 /** The fewest-zones path over zones `ok` lets through, from any of `sources` to any of `targets`. */
@@ -159,8 +178,8 @@ export function cargoNeeded(rules: GameRules, army: Army): number {
 }
 
 /**
- * Why `country` can't land `army` in `to`: it must stand on its country's own shore, the target be a shore it
- * may enter, a sea join them, and the merchant fleet hold the cargo.
+ * Why `country` can't land `army` in `to`: it must stand on a friendly shore (its own, an ally's or one no one
+ * owns), the target be a shore it may enter, a sea join them, and the merchant fleet hold the cargo.
  */
 export function landingProblem(
   state: GameState,
@@ -169,9 +188,7 @@ export function landingProblem(
   army: Army,
   to: string,
 ): Refusal | null {
-  if (state.provinces[army.province]?.owner !== country || !isShore(rules, army.province)) {
-    return refuse('notOwnShore')
-  }
+  if (!isFriendlyShore(state, rules, country, army.province)) return refuse('notFriendlyShore')
   if (!state.provinces[to] || !isShore(rules, to)) return refuse('notShore')
   if (to === army.province) return refuse('alreadyThere')
   if (!mayEnter(state, rules, country, to)) return refuse('closed', { province: to })

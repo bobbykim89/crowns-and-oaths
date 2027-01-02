@@ -8,6 +8,7 @@ import type { CountryState } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armiesAtSea } from './landings'
+import { isStranded } from './stranded'
 import { voyageDay } from './landings-day'
 import { withArmies } from './military-commands'
 import { greatRevoltDay } from './great-revolts'
@@ -65,6 +66,8 @@ function marchDay(state: GameState, rules: GameRules): GameState {
   const { attackMorale } = rules.military.battle
   let changed = false
   const armies: Record<string, Army> = {}
+  /** The player's stranded armies sent home today. */
+  const rescued: Army[] = []
   const enemyAhead = (army: Army, province: string) =>
     Object.values(state.military.armies).some(
       (a) => a.province === province && !a.retreating && hostile(state, a.country, army.country),
@@ -78,6 +81,9 @@ function marchDay(state: GameState, rules: GameRules): GameState {
     }
     if (!mayEnter(state, rules, army.country, army.province)) {
       next = homeward(state, rules, army)
+    } else if (isStranded(state, rules, army)) {
+      next = homeward(state, rules, army)
+      if (army.country === state.player) rescued.push(next)
     } else if (army.path.length > 0) {
       const to = army.path[0]!
       const progress = army.progress + 1
@@ -92,7 +98,19 @@ function marchDay(state: GameState, rules: GameRules): GameState {
     if (next !== army) changed = true
     armies[id] = next
   }
-  return changed ? { ...state, military: { ...state.military, armies } } : state
+  if (!changed) return state
+  return rescued.reduce<GameState>(
+    (s, army) =>
+      notify(s, {
+        notice: 'broughtHome',
+        country: army.country,
+        army: army.id,
+        number: army.number,
+        from: state.military.armies[army.id]!.province,
+        province: army.province,
+      }),
+    { ...state, military: { ...state.military, armies } },
+  )
 }
 
 /** `army` moved to its country's nearest own province, stopped; as it is when it has none. */

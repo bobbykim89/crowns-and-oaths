@@ -10,7 +10,7 @@ import type { CountryState } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
 import { mul, mulWide, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { landingOrder } from './ai-landings'
+import { homeOrder, landingOrder } from './ai-landings'
 import { cargoNeeded, landingOf } from './landings'
 import {
   armySoldiers,
@@ -244,7 +244,8 @@ function retreat(state: GameState, rules: GameRules, army: Army): Command | null
  * nearby (to a safe province with supply to spare, if any); fight rebels or an enemy in its own land it is at least
  * `attackRatio` times as strong as; retake its own occupied land, nearest first; besiege the most valuable
  * enemy province it can reach (capital first, then weight, then the nearest) not held by a stronger army; at
- * war with nothing to besiege by land, sail for an enemy shore (`landingOrder`); in peace, or at war with
+ * war with nothing to besiege by land, sail for an enemy shore (`landingOrder`); abroad with no land path home,
+ * sail home (`homeOrder`); in peace, or at war with
  * neither, stand at its own province nearest its strongest rival, or at its
  * capital. Besieging and standing, it takes the best place whose supply feeds it beside the armies of its
  * country numbered before it; when none does and it doesn't fit where it stands idle, it splits if a place it
@@ -280,6 +281,13 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
       ? besiege
       : (besiege = atWarNow ? siegeTarget(state, rules, army, reached(), claimed, threat) : null)
 
+  // Abroad with nothing to besiege and no land path home, it sails home; on an enemy's land it holds what it took.
+  const homebound = () => {
+    const owner = state.provinces[army.province]?.owner ?? null
+    if (owner === country || (owner !== null && atWar(state, country, owner))) return undefined
+    return target() === null ? homeOrder(state, rules, army, reached()) : undefined
+  }
+
   // Merging comes first: a small army beside its own under a stronger enemy's threat would otherwise hold
   // where it stands (the retreat rule) and never merge. A small army merges even past the supply limit: it adds
   // no regiment to the province.
@@ -287,10 +295,13 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
   if (idle && companions.length > 0 && (merged <= limit || small)) {
     // It doesn't merge back into an army too big for the transports when it is bound for a landing.
     const all = [army, ...companions].flatMap((a) => a.regiments)
-    const tooBig =
-      atWarNow && cargoNeeded(rules, { ...army, regiments: all }) > cargoOf(state, rules, country)
+    const tooBig = cargoNeeded(rules, { ...army, regiments: all }) > cargoOf(state, rules, country)
     const sails =
-      tooBig && target() === null && landingOrder(state, rules, army, reached()) !== undefined
+      tooBig &&
+      ((atWarNow &&
+        target() === null &&
+        landingOrder(state, rules, army, reached()) !== undefined) ||
+        homebound() !== undefined)
     // They merge into the army with a commander, else the largest, else the lowest number: the main army keeps
     // its commander, its number and its first call on supply.
     const led = (a: Army) => (a.commander === null ? 0 : 1)
@@ -317,6 +328,9 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
   })
   const retake = occupied.length > 0 ? nearest(rules, reached(), occupied) : null
   if (retake !== null) return goTo(army, retake)
+
+  const sailsHome = homebound()
+  if (sailsHome !== undefined) return sailsHome
 
   // A small army that runs no siege where it stands and holds no region down joins a bigger army of its own
   // nearby.

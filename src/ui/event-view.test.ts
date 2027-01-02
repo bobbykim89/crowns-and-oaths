@@ -1023,6 +1023,28 @@ test('a landing notice reads where the army landed', () => {
   expect(view.body).toContain(`Army 2 landed at ${name(province)}.`)
 })
 
+test('a notice reads where a stranded army went home from, and to', () => {
+  const [from, province] = [rules.provinces[0]!.key, rules.provinces[1]!.key]
+  const view = eventPopupView(
+    notify(start(), {
+      notice: 'broughtHome',
+      country: player,
+      army: 'army-1',
+      number: 2,
+      from,
+      province,
+    }),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(view.title).toBe('Army 2 went home')
+  expect(view.body).toContain(
+    `Army 2 had no way home from ${name(from)} by land or sea, so it went straight to ${name(province)}.`,
+  )
+})
+
 test('the landing notices read what sank and who was lost', () => {
   const zone = rules.seas[0]!.key
   const popup = (n: Parameters<typeof notify>[1]) =>
