@@ -132,8 +132,9 @@ export function withSavings(state: GameState, rules: GameRules, country: string)
 }
 
 /**
- * What `areas` of `country` may spend together at its think: its treasury less what the other areas have left of
- * their savings, never below 0. Its whole treasury before its first think.
+ * What `areas` of `country` may spend together at its think: what they have left of their savings and the gold no area
+ * saved; or, when its treasury holds less than all four have left, their part of it. Its whole treasury before its
+ * first think.
  */
 export function available(state: GameState, country: string, ...areas: readonly Area[]): Fixed {
   const here = state.countries[country]
@@ -141,8 +142,9 @@ export function available(state: GameState, country: string, ...areas: readonly 
   const gold = Math.max(0, here.stock.gold)
   if (here.savings === null) return gold
   const rest = left(here.savings, here.month)
-  const others = AREAS.reduce((sum, a) => (areas.includes(a) ? sum : sum + rest[a]), 0)
-  return Math.max(0, gold - others)
+  const all = total(rest)
+  const own = areas.reduce((sum, a) => sum + rest[a], 0)
+  return all > gold ? Math.floor((own / all) * gold) : own + gold - all
 }
 
 /**

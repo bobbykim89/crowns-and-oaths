@@ -82,15 +82,12 @@ const profileSchema = z.strictObject({
   ratio,
   withoutClaim: z.boolean(),
   priorities: prioritiesSchema,
-  armySharePercent: share,
-  warArmySharePercent: share,
   actionsPerMonth: z.number().int().min(0),
   prefers: z.enum(['provinces', 'trade']),
   tradeMinded: z.boolean(),
   research: z.array(z.enum(['production', 'military', 'government', 'commerce'])),
   advisors: z.array(id),
   embargoRivals: z.boolean(),
-  navySharePercent: share,
   guardsColonialLanes: z.boolean(),
   habits: z
     .strictObject({

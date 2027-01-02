@@ -146,8 +146,11 @@ test('with less gold than the savings add up to, all shrink in proportion; in de
   const owing = withSavings(setStock(even, 'south', 'gold', -fixed(20)), rules, 'south')
   expect(saved(owing)).toEqual([0, 0, 0, 0])
   for (const area of AREAS) expect(available(owing, 'south', area)).toBe(0)
-  // Gold spent since the think: an area isn't offered what the others saved.
-  expect(available(setStock(even, 'south', 'gold', fixed(120)), 'south', 'army')).toBe(0)
+  // A decision has taken 80 of the 200 since: each area may spend its part of what is left.
+  const drained = setStock(even, 'south', 'gold', fixed(120))
+  for (const area of AREAS) expect(available(drained, 'south', area)).toBe(fixed(30))
+  expect(available(drained, 'south', 'trade', 'building')).toBe(fixed(60))
+  expect(available(drained, 'south')).toBe(0)
 })
 
 test('before its first think every area may use the treasury, by the profile’s own shares', () => {

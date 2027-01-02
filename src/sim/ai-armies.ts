@@ -6,7 +6,8 @@ import { hostile } from './battles'
 import { coalShort } from './coal'
 import { commanderSalary } from './commanders'
 import type { Command } from './commands'
-import type { CountryState } from './economy-state'
+import { available, freeIncome, sharesOf } from './ai-savings'
+import { outsideEconomy, type CountryState } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
 import { mul, mulWide, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -568,18 +569,21 @@ export function upkeepOf(state: GameState, rules: GameRules, country: string): F
 }
 
 /**
- * What `country` may spend a month on its armies and commanders: its profile's share of last month's income
- * (the war share while at war), but no more than the income leaves after last month's other running bills
- * (buildings, advisors, warships, admirals, cargo ships, reparations paid) and, in debt, a `reserveMonths`th of
- * the debt to pay back; never below 0.
+ * What `country` may spend a month on its armies and commanders: the army's share of its free income
+ * (`ai-savings.ts`), but no more than its income leaves after last month's other running bills (buildings, advisors,
+ * warships, admirals, cargo ships, reparations paid) and, in debt, a `reserveMonths`th of the debt to pay back; never
+ * below 0. Nothing when none of its provinces earns: last month's income is gone.
  */
 export function armyBudget(state: GameState, rules: GameRules, country: string): Fixed {
-  const profile = profileOf(state, rules, country)
-  const share = inAnyWar(state, country) ? profile.warArmyShare : profile.armyShare
+  const earning = ownedBy(state, rules, country).some(
+    (p) => !outsideEconomy(state.provinces[p.key]!),
+  )
+  if (!earning) return 0
+  const share = mul(sharesOf(state, rules, country).army, freeIncome(state, country))
   const income = Math.max(0, incomeOf(state, country))
   const debt = Math.min(0, state.countries[country]?.stock.gold ?? 0)
   const left = income + otherBills(state, country) + Math.trunc(debt / rules.ai.reserveMonths)
-  return Math.max(0, Math.min(mul(share, income), left)) + idleDrawdown(state, rules, country)
+  return Math.max(0, Math.min(share, left)) + idleDrawdown(state, rules, country)
 }
 
 /**
@@ -611,13 +615,15 @@ function idleExcess(state: GameState, rules: GameRules, country: string): Fixed 
 }
 
 /**
- * Whether `country` is rich: its gold is above `idleGold.months` of its monthly bills, its army counted at no
- * less than its profile's peacetime share of its income, so a country isn't rich for having lost its army. Never
- * before its first month ends, when its bills aren't known yet.
+ * Whether `country` is rich: its army's savings are full, or its gold is above `idleGold.months` of its monthly
+ * bills, its army counted at no less than its profile's peacetime share of its free income, so a country isn't rich
+ * for having lost its army. Never before its first month ends, when its bills aren't known yet.
  */
 export function isRich(state: GameState, rules: GameRules, country: string): boolean {
-  if (!state.countries[country]?.lastMonth || rules.ai.idleGold === null) return false
-  const usual = mul(profileOf(state, rules, country).armyShare, incomeOf(state, country))
+  const here = state.countries[country]
+  if (!here?.lastMonth || rules.ai.idleGold === null) return false
+  if (here.savings && here.savings.saved.army >= rules.ai.savings.limits.army) return true
+  const usual = mul(profileOf(state, rules, country).priorities.army, freeIncome(state, country))
   const missing = Math.max(0, usual - upkeepOf(state, rules, country))
   return idleExcess(state, rules, country) > rules.ai.idleGold.months * missing
 }
@@ -747,13 +753,13 @@ const byValue = (a: UnitRules, b: UnitRules) =>
   (b.attack + b.defense) / b.gold - (a.attack + a.defense) / a.gold
 
 /**
- * What `country` recruits at its think: while a unit's upkeep keeps its upkeep within its army budget, its
- * gold stays above `reserveMonths` of upkeep after the cost, and its equipment upkeep stays within its supply
+ * What `country` recruits at its think: while a unit's upkeep keeps its upkeep within its army budget, the gold its
+ * army may spend (`available`) covers the cost and a month of upkeep, and its equipment upkeep stays within its supply
  * (`equipmentSupply`), the unit giving the most attack and defense for its gold that it may recruit, or while
  * it is rich (`isRich`) the best one, and with none to recruit in peace a swap (`swapFor`); then the best
  * candidate commander, by offense and defense, hired for its
- * largest army without one while the upkeep (salaries included) stays within the share and its gold covers the
- * reserve. Upkeep here counts commanders' salaries.
+ * largest army without one while the upkeep (salaries included) stays within the share and the army's gold covers
+ * `reserveMonths` of it. Upkeep here counts commanders' salaries.
  */
 export function recruitMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const here = state.countries[country]
@@ -762,7 +768,7 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
   const cap = armyBudget(state, rules, country)
   const moves: Command[] = []
   let upkeep = upkeepOf(state, rules, country)
-  let gold = here.stock.gold
+  let gold = available(state, country, 'army')
   // Equipment upkeep counts regiments in training, as gold upkeep does.
   let equipment = equipmentUpkeepOf(state, rules, country)
   for (const t of state.military.training)
@@ -811,7 +817,7 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     const freed = old ? unitEquipmentUpkeep(rules, country, old.id) : 0
     return (
       pay <= cap &&
-      gold - recruitCost(rules, country, u.id).gold >= rules.ai.reserveMonths * pay &&
+      gold - recruitCost(rules, country, u.id).gold >= pay &&
       (gear === 0 || equipment + gear - freed <= supply)
     )
   }

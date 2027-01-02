@@ -24,7 +24,6 @@ test('the base pack loads ai.json: a profile per faction and the generic ones', 
   expect(baseProfileOf(rules, 'free_aravell').id).toBe('rebel_state')
   const mercia = baseProfileOf(rules, 'mercia')
   expect(mercia).toMatchObject({ prefers: 'trade', attacks: 'rivals', ratio: fixed(1.3) })
-  expect(mercia.armyShare).toBe(percent(40))
   expect(rules.ai).toMatchObject({
     armyEveryDays: 5,
     retreatWithin: 2,
@@ -219,16 +218,14 @@ test('ai.json names only known advisor types and tax levels', () => {
   ])
 })
 
-test('ai.json gives each profile its navy share, lanes and habits', async () => {
+test('ai.json gives each profile its lanes and habits', async () => {
   const { rules } = await loadBaseContent()
   expect(baseProfileOf(rules, 'leon')).toMatchObject({
-    navyShare: percent(15),
     guardsColonialLanes: true,
     habits: {},
   })
   expect(baseProfileOf(rules, 'mercia').habits).toEqual({ raids: { months: [4, 5, 6] } })
   expect(baseProfileOf(rules, 'aidmir')).toMatchObject({
-    navyShare: percent(8),
     guardsColonialLanes: false,
   })
   expect(rules.ai.navy).toEqual({ ready: percent(50), splitFrom: 6 })

@@ -15,6 +15,7 @@ import { emptyLedger } from './economy-state'
 import { fixed, percent } from './fixed'
 import { newGame, type GameState } from './game'
 import type { Commander } from './military'
+import { orderCost } from './navy-commands'
 import { dockWarship, fleetsOf, withFleets } from './navy'
 import type { ShipType } from './navy-rules'
 import {
@@ -149,13 +150,30 @@ test('a galleon target it cannot build, taken with the port, does not stop its s
   expect(shipMove(inherited, rules, 'south')).toEqual(target('carrack', 1))
 })
 
-test('over its budget, or short of its reserve, it orders no ship', () => {
+test('over its budget, or short of gold, it orders no ship', () => {
   // Income 20: a budget of 2, spent 1 on two caravels; a carrack's 1.5 would pass it.
   const poor = apply(navy(['caravel', 'caravel'], 20), target('caravel', 2))
   expect(shipMove(poor, rules, 'south')).toBeNull()
   // Gold 10 doesn't pay a carrack's 60.
   const broke = apply(navy(['caravel', 'caravel'], 100, 10), target('caravel', 2))
   expect(shipMove(broke, rules, 'south')).toBeNull()
+})
+
+test('a warship is paid from the navy’s savings', () => {
+  const saving = (saved: number) => {
+    // Nothing is free: the others saved all the rest.
+    const s = apply(navy(['caravel', 'caravel'], 100, saved + 600), target('caravel', 2))
+    const south = s.countries.south!
+    const savings = {
+      shares: rules.ai.profiles.find((p) => p.id === 'southern')!.priorities,
+      saved: { army: fixed(200), navy: fixed(saved), building: fixed(200), trade: fixed(200) },
+      counted: { army: 0, navy: 0, building: 0, trade: 0 },
+    }
+    return { ...s, countries: { ...s.countries, south: { ...south, savings } } }
+  }
+  const cost = orderCost(rules, 'south', 'carrack', true).gold / 1e6
+  expect(shipMove(saving(cost), rules, 'south')).toEqual(target('carrack', 1))
+  expect(shipMove(saving(cost - 1), rules, 'south')).toBeNull()
 })
 
 test('it hires the best admiral it can afford for its largest fleet, and assigns an idle one first', () => {

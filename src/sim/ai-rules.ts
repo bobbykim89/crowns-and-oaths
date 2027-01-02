@@ -27,9 +27,6 @@ export interface AiProfile {
   withoutClaim: boolean
   /** Each area's share of its free income, ONE in all. */
   priorities: ByArea
-  /** Upkeep it keeps its army under, as a share of income: in peace, and at war. */
-  armyShare: Fixed
-  warArmyShare: Fixed
   /** The most commands a think issues. */
   actionsPerMonth: number
   /** What its peace offers ask for first: provinces, or trade terms. */
@@ -42,8 +39,6 @@ export interface AiProfile {
   advisors: readonly string[]
   /** Whether it embargoes its rivals. */
   embargoRivals: boolean
-  /** The share of income its warships' gold and its admirals' salaries stay within. */
-  navyShare: Fixed
   /** Whether its fleets' patrol adds the scenario's colonial lanes. */
   guardsColonialLanes: boolean
   /**
