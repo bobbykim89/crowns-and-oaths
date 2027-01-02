@@ -30,8 +30,9 @@ import {
 } from './test-rules'
 import { closeTrade, dailyCapacity, routeGrowth, tradeBonus, tradeDay } from './trade-day'
 import { priceOf, stockLevels } from './market'
+import { closeMonth } from './month'
 import { routePath, type Route, type TradeState } from './trade'
-import { TRADE_GOODS } from './trade-rules'
+import { TRADE_GOODS, type TradeGood } from './trade-rules'
 
 const rules = testRules()
 const YEAR = daysInYear(rules.calendar)
@@ -619,12 +620,34 @@ test("an AI's imports share trade's savings", () => {
   })
   expect(paid(after(fee, 0))).toBeCloseTo(10, 3)
   // A new month, and trade's share again.
-  expect(route(tradeDay(closeTrade(saved, roomy), roomy)).month.moved).toBeGreaterThan(0)
+  const closed = country(closeTrade(closeMonth(saved, roomy), roomy), 'north', { lastMonth })
+  expect(route(tradeDay(closed, roomy)).month.moved).toBeGreaterThan(0)
+  // A route that closes is still paid for: what it bought stays off the savings.
+  const shut: GameState = { ...saved, trade: { ...saved.trade, routes: [luxuries] } }
+  expect(tradeDay(shut, roomy).trade.routes[0]!.month.moved).toBe(0)
   // The player isn't limited, nor an AI before its first think.
   expect(paid(after({ ...s, player: 'north' }, 10))).toBeGreaterThan(100)
   let early = s
   for (let i = 0; i < 3; i++) early = tradeDay(early, roomy)
   expect(paid(early)).toBeGreaterThan(100)
+})
+
+test("a month's imports are what a country's own routes bought for its workshops and people", () => {
+  const traded = (offer: typeof buy, good: TradeGood) => {
+    const [from, to] = offer === buy ? ['south', 'north'] : ['north', 'south']
+    let s = open(guilded(roomy), offer('south', good), roomy)
+    s = setStock(setStock(s, 'north', 'gold', fixed(1e6)), 'south', 'gold', fixed(1e6))
+    s = setStock(setStock(s, from!, 'minerals', 1e12), to!, 'minerals', 0)
+    s = setStock(setStock(s, from!, 'food', 1e12), to!, 'food', 0)
+    s = tradeDay(using(s, to!, { minerals: 1e6 }), roomy)
+    expect(route(s).month.moved).toBeGreaterThan(0)
+    return { s, imports: [s.countries.north!.month.imports, s.countries.south!.month.imports] }
+  }
+  const ore = traded(buy, 'minerals')
+  expect(ore.imports).toEqual([-route(ore.s).month.gold, 0])
+  // Food is bought in a crisis, from any savings; and what another's route brings isn't its own import.
+  expect(traded(buy, 'food').imports).toEqual([0, 0])
+  expect(traded(sell, 'minerals').imports).toEqual([0, 0])
 })
 
 // Luxuries of a kind the buyer doesn't make (Phase 20b).

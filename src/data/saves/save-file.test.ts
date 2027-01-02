@@ -370,13 +370,21 @@ test("a save from before the AI's savings (Phase 22) loads, and its first think 
     Object.entries(game.countries).map(([id, c]) => {
       const copy: Partial<typeof c> = { ...c }
       delete copy.savings
-      return [id, copy]
+      const without = (l: typeof c.lastMonth) => {
+        const old: Partial<typeof c.month> = { ...l }
+        delete old.imports
+        return l && old
+      }
+      return [id, { ...copy, month: without(c.month), lastMonth: without(c.lastMonth) }]
     }),
   )
   const header = newSaveHeader(game, stamp, 'manual', 'A Phase 21 save', 1_000)
   const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp, rules)
   if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
-  for (const c of Object.values(loaded.game.countries)) expect(c.savings).toBeNull()
+  for (const c of Object.values(loaded.game.countries)) {
+    expect(c.savings).toBeNull()
+    expect([c.month.imports, c.lastMonth!.imports]).toEqual([0, 0])
+  }
   const played = days(loaded.game, 31)
   for (const c of Object.values(played.countries)) expect(Number.isFinite(c.stock.gold)).toBe(true)
   expect(played.countries.seirone!.savings).toBeNull()

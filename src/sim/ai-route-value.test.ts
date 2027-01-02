@@ -7,6 +7,7 @@ import {
   sellsNow,
   shipsMonthly,
 } from './ai-route-value'
+import { emptyLedger } from './economy-state'
 import { fixed, mul, mulWide, percent, ratio } from './fixed'
 import { newRoute, routeForecast, type RouteOffer } from './forecast'
 import { newGame, type GameRules, type GameState } from './game'
@@ -457,15 +458,9 @@ test("with its month's imports spent, a route buying is worth nothing", () => {
   const none = { army: 0, navy: 0, building: 0, trade: 0 }
   const savings = { shares: none, saved: { ...none, trade: fixed(30) }, counted: none }
   const bought = (gold: number): GameState => {
-    const o = offer('buy', 'minerals', 'north')
-    const lastMonth = { moved: fixed(1), gold: fixed(-gold), tariff: 0 }
-    const route = { ...newRoute(s, rules, 'south', o, 1), id: 'ore', lastMonth }
-    const south = { ...s.countries.south!, savings }
-    return {
-      ...s,
-      countries: { ...s.countries, south },
-      trade: { ...s.trade, routes: [route] },
-    }
+    const here = s.countries.south!
+    const lastMonth = { ...(here.lastMonth ?? emptyLedger()), imports: fixed(gold) }
+    return { ...s, countries: { ...s.countries, south: { ...here, savings, lastMonth } } }
   }
   expect(offerWorth(bought(29), rules, 'south', buying)).toBeGreaterThan(0)
   expect(offerWorth(bought(30), rules, 'south', buying)).toBe(0)

@@ -3,6 +3,7 @@ import { AREAS, type Area, type ByArea } from './ai-rules'
 import {
   available,
   freeIncome,
+  importRoom,
   importsLast,
   investFee,
   sharesNow,
@@ -12,8 +13,8 @@ import {
 import { emptyLedger, type Ledger, type Savings } from './economy-state'
 import { fixed } from './fixed'
 import { advanceDay, newGame, type GameState } from './game'
+import { closeMonth } from './month'
 import { addArmy, onlyArmies, setStock, testRules, withWar } from './test-rules'
-import type { Route } from './trade'
 
 const rules = testRules()
 
@@ -55,38 +56,20 @@ const saving = (s: GameState, amounts: readonly number[], edit: Partial<Savings>
       ...edit,
     },
   })
-/** A route of south's abroad that took (< 0) or brought (> 0) `gold` last month. */
-const route = (id: string, good: string, direction: 'buy' | 'sell', gold: number) =>
-  ({
-    id,
-    owner: 'south',
-    kind: 'international',
-    partner: 'north',
-    good,
-    direction,
-    merchants: 1,
-    relationship: 0,
-    stopped: false,
-    since: 0,
-    month: { moved: 0, gold: 0, tariff: 0 },
-    lastMonth: { moved: fixed(1), gold: fixed(gold), tariff: 0 },
-    limit: null,
-  }) as Route
+/** South having saved `amounts` before last month began, which it then spent as its ledger says. */
+const since = (s: GameState, amounts: readonly number[]) =>
+  closeMonth(country(saving(s, amounts), 'south', { month: s.countries.south!.lastMonth! }), rules)
 
 test('free income adds last month’s imports back and takes off the bills of no area', () => {
   const bills = { upkeep: -5, advisors: -4, merchantFleet: -1, navy: -7, admirals: -2, armies: -20 }
-  const s = south(100, 100, { ...bills, trade: -30 })
-  const routes = [
-    route('route-1', 'minerals', 'buy', -18),
-    route('route-2', 'luxuries', 'buy', -12),
-    // Crisis goods and sales are no imports of trade's.
-    route('route-3', 'food', 'buy', -3),
-    route('route-4', 'goods', 'sell', 3),
-  ]
-  const trading = { ...s, trade: { ...s.trade, routes } }
+  const s = south(100, 100, { ...bills, trade: -33 })
+  const trading = country(s, 'south', {
+    // 3 more went on food, which trade's savings don't pay for.
+    lastMonth: { ...s.countries.south!.lastMonth!, imports: fixed(30) },
+  })
   expect(importsLast(trading, 'south')).toBe(fixed(30))
-  // 100 − 30 + 30, less 5, 4 and 1. Warships, admirals and regiments are areas' own.
-  expect(freeIncome(trading, 'south')).toBe(fixed(90))
+  // 100 − 33 + 30, less 5, 4 and 1. Warships, admirals and regiments are areas' own.
+  expect(freeIncome(trading, 'south')).toBe(fixed(87))
   expect(freeIncome(south(100, 5, bills), 'south')).toBe(0)
   // Before a month has closed there is none.
   expect(freeIncome(newGame(rules, 1, null, { ai: true }), 'south')).toBe(0)
@@ -101,7 +84,7 @@ test('the first think splits the treasury by the shares, within the limits', () 
 test('each area saves its share and pays for its own', () => {
   const s = south(1000, 100, { armies: -10, construction: -80, routes: -15 })
   // 40, 10, 30 and 20 come in; building can't go below 0.
-  expect(saved(withSavings(saving(s, [50, 50, 50, 50]), rules, 'south'))).toEqual([80, 60, 0, 55])
+  expect(saved(withSavings(since(s, [50, 50, 50, 50]), rules, 'south'))).toEqual([80, 60, 0, 55])
   const all = south(1000, 0, {
     commanders: -1,
     recruiting: -2,
@@ -110,25 +93,23 @@ test('each area saves its share and pays for its own', () => {
     shipbuilding: -5,
     repairs: -6,
   })
-  expect(saved(withSavings(saving(all, [50, 50, 50, 50]), rules, 'south'))).toEqual([
-    44, 35, 50, 50,
-  ])
+  expect(saved(withSavings(since(all, [50, 50, 50, 50]), rules, 'south'))).toEqual([44, 35, 50, 50])
 })
 
 test('trade pays for what its routes bought', () => {
   const s = south(1000, 100, { trade: -30 })
-  const routes = [route('route-1', 'minerals', 'buy', -30)]
-  const buying = saving({ ...s, trade: { ...s.trade, routes } }, [50, 50, 50, 50])
-  expect(saved(withSavings(buying, rules, 'south'))).toEqual([90, 60, 80, 40])
+  const lastMonth = { ...s.countries.south!.lastMonth!, imports: fixed(30) }
+  const bought = since(country(s, 'south', { lastMonth }), [50, 50, 50, 50])
+  expect(saved(withSavings(bought, rules, 'south'))).toEqual([90, 60, 80, 40])
 })
 
 test('spending on both sides of a month’s end is charged once', () => {
-  let s = saving(south(1000, 100, { armies: -10 }), [50, 50, 50, 50])
+  let s = since(south(1000, 100, { armies: -10 }), [50, 50, 50, 50])
   s = country(s, 'south', { month: ledger({ armies: -6 }) })
   s = withSavings(s, rules, 'south')
   expect(saved(s)[0]).toBe(50 + 40 - 10 - 6)
   // By the month's end the 6 had grown to 14; only 8 are new.
-  s = country(s, 'south', { lastMonth: ledger({ tax: 100, armies: -14 }), month: ledger({}) })
+  s = closeMonth(country(s, 'south', { month: ledger({ tax: 100, armies: -14 }) }), rules)
   expect(saved(withSavings(s, rules, 'south'))[0]).toBe(74 + 40 - 8)
 })
 
@@ -216,10 +197,8 @@ test('a fee for a route that earns takes trade’s savings first, then building�
   const paid = after([50, 50, 50, 10])
   expect([left(paid, 'building'), left(paid, 'trade')]).toEqual([35, 0])
   // The next think sees the whole 25 in the ledger, and trade isn't charged building's 15.
-  const next = country(paid, 'south', {
-    lastMonth: ledger({ tax: 100, routes: -25 }),
-    month: ledger({}),
-  })
+  const month = ledger({ tax: 100, routes: -25 })
+  const next = closeMonth(country(paid, 'south', { month }), rules)
   expect(saved(withSavings(next, rules, 'south'))).toEqual([90, 60, 65, 20])
   // Trade's savings cover it: building pays nothing.
   const covered = after([0, 0, 50, 30])
@@ -229,6 +208,33 @@ test('a fee for a route that earns takes trade’s savings first, then building�
   expect([left(broke, 'building'), left(broke, 'trade')]).toEqual([0, 0])
   const fresh = south(100, 50)
   expect(investFee(fresh, 'south', fixed(25))).toBe(fresh)
+})
+
+test('what trade paid since the think stays off its savings when the month closes', () => {
+  const room = (s: GameState) => importRoom(s, rules, 'south')
+  const own = (s: GameState, area: Area) => available(s, 'south', area) - available(s, 'south')
+  // All 200 of its savings spent on imports: on the 1st only the month's share, 20 of 100, is left.
+  const month = ledger({ tax: 100, trade: -200 }, { imports: fixed(200) })
+  const spent = country(saving(south(1000, 100), [0, 0, 0, 200]), 'south', { month })
+  expect(own(spent, 'trade')).toBe(0)
+  const closed = country(closeMonth(spent, rules), 'south', { lastMonth: ledger({ tax: 100 }) })
+  expect(own(closed, 'trade')).toBe(0)
+  expect(room(closed)).toBe(fixed(20))
+  // The next think charges the 200 once.
+  expect(saved(withSavings(closed, rules, 'south'))[3]).toBe(200 + 20 - 200)
+
+  // A fee of 60, 10 of it paid by trade and 50 by building, leaves neither any on either side of the 1st.
+  const fee = country(saving(south(1000, 100), [0, 0, 50, 10]), 'south', {
+    month: ledger({ routes: -60 }),
+  })
+  const shared = investFee(fee, 'south', fixed(60))
+  for (const s of [shared, closeMonth(shared, rules)]) {
+    expect([own(s, 'building'), own(s, 'trade'), room(s)]).toEqual([
+      0,
+      0,
+      s === shared ? fixed(20) : 0,
+    ])
+  }
 })
 
 test('the player never has savings, nor anyone with the AI off', () => {

@@ -20,13 +20,13 @@ const each = (amount: (area: Area) => Fixed): ByArea => ({
 
 const total = (amounts: ByArea): Fixed => AREAS.reduce((sum, a) => sum + amounts[a], 0)
 
-/** What each area paid in `month`, by its gold lines; what trade's routes bought isn't a line of its own (`importsLast`). */
-function spending({ gold }: Ledger): ByArea {
+/** What each area paid in `month`: its gold lines, and for trade what its routes bought. */
+function spending({ gold, imports }: Ledger): ByArea {
   return {
     army: -(gold.armies + gold.commanders + gold.recruiting + gold.mercenaries),
     navy: -(gold.navy + gold.admirals + gold.shipbuilding + gold.repairs),
     building: -gold.construction,
-    trade: -gold.routes,
+    trade: imports - gold.routes,
   }
 }
 
@@ -34,14 +34,8 @@ function spending({ gold }: Ledger): ByArea {
 export const isImport = (good: TradeGood): boolean => good !== 'food' && good !== 'equipment'
 
 /** What `country`'s own routes paid last month for minerals, goods, coal and luxuries (≥ 0). */
-export function importsLast(state: GameState, country: string): Fixed {
-  let paid = 0
-  for (const r of state.trade.routes) {
-    if (r.kind !== 'international' || r.owner !== country || r.direction !== 'buy') continue
-    if (isImport(r.good)) paid -= r.lastMonth?.gold ?? 0
-  }
-  return paid
-}
+export const importsLast = (state: GameState, country: string): Fixed =>
+  state.countries[country]?.lastMonth?.imports ?? 0
 
 /**
  * The gold a month `country` shares out: last month's income with what it paid for imports added back, less the
@@ -90,10 +84,16 @@ export function sharesOf(state: GameState, rules: GameRules, country: string): B
   return state.countries[country]?.savings?.shares ?? profileOf(state, rules, country).priorities
 }
 
-/** What `savings` have left of an area's gold: what it saved, less what it has paid since the think, `month` so far. */
+/** What each area has left of its `savings`, `month` being the month so far: what it saved less what it has paid since. */
 const left = (savings: Savings, month: Ledger): ByArea => {
   const paid = spending(month)
   return each((a) => Math.max(0, savings.saved[a] - (paid[a] - savings.counted[a])))
+}
+
+/** `savings` as `closed`, the month so far, ends: what each area paid in it since the think is still to come off. */
+export function savingsAfter(savings: Savings, closed: Ledger): Savings {
+  const paid = spending(closed)
+  return { ...savings, counted: each((a) => savings.counted[a] - paid[a]) }
 }
 
 /**
@@ -114,12 +114,9 @@ export function withSavings(state: GameState, rules: GameRules, country: string)
     saved = each((a) => mulWide(gold, shares[a]))
   } else {
     const free = freeIncome(state, country)
-    const last = spending(lastMonth)
-    const imports = importsLast(state, country)
-    saved = each((a) => {
-      const paid = last[a] - old.counted[a] + counted[a] + (a === 'trade' ? imports : 0)
-      return Math.max(0, old.saved[a] + mul(free, shares[a]) - paid)
-    })
+    saved = each((a) =>
+      Math.max(0, old.saved[a] + mul(free, shares[a]) - (counted[a] - old.counted[a])),
+    )
   }
   saved = each((a) => Math.min(saved[a], limits[a]))
   const sum = total(saved)
@@ -148,15 +145,17 @@ export function available(state: GameState, country: string, ...areas: readonly 
 }
 
 /**
- * The gold `country` may pay this month for minerals, goods, coal and luxuries from abroad: trade's share of its free
- * income or what trade has left of its savings, whichever is more. Its treasury before its first think.
+ * The gold `country` may pay this month, in all, for minerals, goods, coal and luxuries from abroad: trade's share of
+ * its free income, or what it has paid and what trade has left of its savings, whichever is more. Its treasury before
+ * its first think.
  */
 export function importRoom(state: GameState, rules: GameRules, country: string): Fixed {
   const here = state.countries[country]
   if (!here) return 0
-  if (here.savings === null) return Math.max(0, here.stock.gold)
+  const { savings, month } = here
+  if (savings === null) return Math.max(0, here.stock.gold)
   const share = mul(freeIncome(state, country), sharesOf(state, rules, country).trade)
-  return Math.max(share, left(here.savings, here.month).trade)
+  return Math.max(share, month.imports + left(savings, month).trade)
 }
 
 /**

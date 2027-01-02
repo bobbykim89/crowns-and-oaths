@@ -77,6 +77,8 @@ export interface Ledger {
     /** Earned by markets from what their provinces consumed (≥ 0). */
     markets: Fixed
   }
+  /** Of the gold paid on trade routes, what its own paid for goods that count as imports (`isImport`) (≥ 0). */
+  imports: Fixed
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
   food: {
     farming: Fixed
@@ -242,6 +244,7 @@ export function emptyLedger(): Ledger {
       newSlaves: 0,
       markets: 0,
     },
+    imports: 0,
     food: {
       farming: 0,
       eaten: 0,
@@ -543,7 +546,7 @@ export interface Savings {
   /** Each area's share of free income this month, set at the think. */
   shares: ByArea
   saved: ByArea
-  /** What of this month's spending is already off `saved`. */
+  /** What of this month's spending is already off `saved`; below 0, what of earlier months' isn't yet. */
   counted: ByArea
 }
 

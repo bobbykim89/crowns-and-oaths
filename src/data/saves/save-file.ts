@@ -199,6 +199,17 @@ function withFieldsAdded(game: GameState): GameState {
     )
     g = { ...g, countries }
   }
+  // It also added to the ledgers what a country's own routes paid for imports.
+  if (!Object.values(g.countries).every((c) => typeof c.month.imports === 'number')) {
+    const upgraded = <L extends Ledger | null>(l: L): L => l && { ...l, imports: l.imports ?? 0 }
+    const countries = Object.fromEntries(
+      Object.entries(g.countries).map(([id, c]) => [
+        id,
+        { ...c, month: upgraded(c.month), lastMonth: upgraded(c.lastMonth) },
+      ]),
+    )
+    g = { ...g, countries }
+  }
   // Phase 20a added the player's import switches.
   if (g.trade.imports === undefined) g = { ...g, trade: { ...g.trade, imports: STARTING_IMPORTS } }
   // Phase 18h added equipment upkeep and guilds' minerals to the ledgers, and the guilds' share.

@@ -758,8 +758,8 @@ const byValue = (a: UnitRules, b: UnitRules) =>
  * (`equipmentSupply`), the unit giving the most attack and defense for its gold that it may recruit, or while
  * it is rich (`isRich`) the best one, and with none to recruit in peace a swap (`swapFor`); then the best
  * candidate commander, by offense and defense, hired for its
- * largest army without one while the upkeep (salaries included) stays within the share and the army's gold covers
- * `reserveMonths` of it. Upkeep here counts commanders' salaries.
+ * largest army without one while the upkeep stays within the share and the army's gold covers a month of it.
+ * Upkeep here counts commanders' salaries.
  */
 export function recruitMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const here = state.countries[country]
@@ -910,7 +910,7 @@ function equipmentSupply(here: CountryState, rules: GameRules, upkeep: Fixed): F
 
 /**
  * The best candidate hired for the largest army without a commander, among those whose salary keeps `upkeep`
- * (salaries included) within `cap` with the gold covering the reserve.
+ * (salaries included) within `cap` with the army's `gold` covering a month of it, as a recruit's must.
  */
 function commanderMoves(
   state: GameState,
@@ -929,7 +929,7 @@ function commanderMoves(
   if (idle) return [{ type: 'assignCommander', commander: idle.id, army: army.id }]
   const affordable = (c: Commander) => {
     const after = upkeep + commanderSalary(rules, c)
-    return after <= cap && gold >= rules.ai.reserveMonths * after
+    return after <= cap && gold >= after
   }
   const best = (state.military.candidates[country] ?? [])
     .filter(affordable)

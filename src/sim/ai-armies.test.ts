@@ -7,7 +7,6 @@ import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { placeRegiment, REBELS, supplyLimit } from './military'
 import { applyMilitaryCommand, militaryCommandRefusal } from './military-commands'
 import { ownedBy } from './ownership'
-import type { Route } from './trade'
 import {
   addArmy,
   addBattle,
@@ -92,19 +91,10 @@ test('the army’s share is of the income before imports, and is the month’s, 
   const s = setStock(earning(empty(), 'south', 100), 'south', 'gold', fixed(100))
   const here = s.countries.south!
   const gold = { ...here.lastMonth!.gold, trade: -fixed(30) }
-  const route = {
-    id: 'route-1',
-    owner: 'south',
-    kind: 'international',
-    partner: 'north',
-    good: 'minerals',
-    direction: 'buy',
-    lastMonth: { moved: fixed(1), gold: -fixed(30), tariff: 0 },
-  } as Route
+  const lastMonth = { ...here.lastMonth!, gold, imports: fixed(30) }
   const buying = {
     ...s,
-    countries: { ...s.countries, south: { ...here, lastMonth: { ...here.lastMonth!, gold } } },
-    trade: { ...s.trade, routes: [route] },
+    countries: { ...s.countries, south: { ...here, lastMonth } },
   }
   expect(armyBudget(buying, rules, 'south')).toBe(fixed(40))
   const thought = saving(s, [0, 0, 0, 0])
@@ -707,6 +697,35 @@ test('the AI hires the best candidate it can afford, passing over one it cannot'
     { type: 'hireCommander', candidate: 'commander-cheap' },
     { type: 'assignCommander', commander: 'commander-cheap', army: 'army-1' },
   ])
+})
+
+test('the army’s savings pay for a commander once they cover a month of the army’s upkeep', () => {
+  // Income 200: share 80. Forty knights cost 60 a month, six months of which are past the savings' limit of 300.
+  const knights = Array<string>(40).fill('knight')
+  let s = addArmy(earning(empty(), 'south', 200), rules, 'army-1', 'south', 'c', knights)
+  const cheap = {
+    ...s.military.candidates.south![0]!,
+    id: 'commander-cheap',
+    offense: 1,
+    defense: 1,
+  }
+  s = {
+    ...s,
+    military: { ...s.military, candidates: { ...s.military.candidates, south: [cheap] } },
+  }
+  expect(upkeepOf(s, rules, 'south')).toBe(fixed(60))
+  const hires = (army: number) => {
+    // Nothing is free: the others saved all the rest.
+    const gold = setStock(s, 'south', 'gold', fixed(army + 600))
+    return recruitMoves(saving(gold, [army, 200, 200, 200]), rules, 'south').filter(
+      (m) => m.type === 'hireCommander',
+    )
+  }
+  const hired = [{ type: 'hireCommander', candidate: 'commander-cheap' }]
+  expect(hires(300)).toEqual(hired)
+  // 60 and the commander's own 1.
+  expect(hires(61)).toEqual(hired)
+  expect(hires(60)).toEqual([])
 })
 
 test('an army is reconsidered every few days by its number, and when it arrives', () => {
