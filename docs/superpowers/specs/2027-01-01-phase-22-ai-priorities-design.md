@@ -58,6 +58,12 @@ recruits can't spend the gold for a workshop, and a new route can't spend the go
 | Building | buildings and infrastructure | 400 |
 | Trade | ore, goods, coal and luxuries bought abroad, and fees for opening routes | 250 |
 
+- **Imports may use all of trade's savings,** not only the month's share. They stop for the month once they have cost that.
+- **A route that earns is an investment.** The fee for a route that sells, a middleman route or a domestic route comes
+  from trade's savings first, then from building's. A route that buys has only trade's.
+- **Elite units with full army savings.** A country whose army savings are full counts as rich, and trains its best units
+  (Phase 21). Today that takes two years of bills in the treasury, which a country that spends its income never has.
+
 - Gold past these limits is free for any area, so money one area can't use goes to the others.
 - The savings replace the army's 40% and 60% shares, the navy's share and the two 50% import budgets. Building and
   recruiting no longer wait for six months of expenses in the treasury.
@@ -91,8 +97,9 @@ recruits can't spend the gold for a workshop, and a new route can't spend the go
 - **At war:** half of building's share and half of trade's go to the army.
 - **Threatened** (at peace, and under half as strong as the strongest rival it arms against): a third of building's
   share goes to the army.
-- **Unhappy** (stability below 40, and its people get under half the luxuries they want): a third of building's share
-  goes to trade. War and threat come first. This one wasn't in the trial.
+- **Unhappy** (its people got under 75% of the luxuries they wanted last month): a third of building's share goes to
+  trade. War and threat come first. The first draft waited for stability below 40 and under half the luxuries, which
+  left small kingdoms with no one to sell luxuries to.
 
 **5. A stage that attacks no one makes friends.** Muberk's Repair joins Seirone's Dominate and the Federation's
 Defensive in starting no wars. In such a stage a country:
@@ -106,16 +113,28 @@ that spends its income never has. Instead it asks for an average of **2.5 buildi
 province**. Muberk has about 1.6 in the save. Its stability and balance of power conditions stay, and all must still hold
 for 24 months. The ways back to Repair stay: a lost war, or stability below 20.
 
-**7. No ore for equipment nobody uses.** When the AI weighs buying ore, equipment it doesn't want counts only if one of
-its own routes sold some abroad last month.
+**7. Nothing made that nobody uses.**
+
+- When the AI weighs buying ore or building a workshop, equipment it doesn't want counts only if one of its own routes
+  sold some abroad last month.
+- A workshop or guild counts on ore from a new route only if trade's savings can pay for one more merchant's worth.
+- No new guild for luxuries to sell abroad while the country has luxuries of its own left unsold.
 
 **8. The player sees it.** The description shown on a country's aims, and the wiki's articles on AI aims and the AI, say
 what each stage puts first: "Repairing: building up its towns and trade, and keeping the peace".
 
-## What the trial showed
+**9. No army or advisor it can't afford.**
 
-I tried rules 1 to 7, without the unhappy rule, in a throwaway copy: the same ten AI-only worlds of 20 years before and
-after. Muberk's rows by stage come from 6 worlds before and 5 after.
+- **Advisors:** when their wages pass 33% of last month's income after the other bills, the costliest goes, one a month.
+  None is hired whose wage would pass it. In the trial a Mercia that had lost half its land paid 6 of its 7 gold a month
+  to one advisor, and had no army for eight years.
+- **No income, no army budget:** a country where no province earns, all its land being in revolt, budgets nothing for its
+  army. Until now it went by last month's income and kept paying for a month.
+
+## What the first trial showed
+
+I tried rules 1 to 7 as first written, without the unhappy rule, in a throwaway copy: the same ten
+AI-only worlds of 20 years before and after. Muberk's rows by stage come from 6 worlds before and 5 after.
 
 | Average | Now | Trial |
 |---|---|---|
@@ -133,35 +152,49 @@ after. Muberk's rows by stage come from 6 worlds before and 5 after.
 **In the developer's save** Muberk has no regiments after three years as the game is now. In the trial it loses five
 provinces to Aidmir in the peace, then has 7 regiments after one year, 20 after three and 28 after five.
 
-## Two problems left to solve
+## What tuning changed
 
-The trial misses two targets, so tuning them comes before the rest of the work:
+The first trial missed two targets: small kingdoms lost money on trade, and wars fell by a third. The shares stayed as
+they are in rule 3. What fixed both was the later rules: routes that earn paid from building's savings, imports paid from
+all of trade's savings, a wider unhappy rule, nothing made that nobody uses, and the limit on advisors. The final trial
+has rules 1 to 4, 6, 7 and 9:
 
-1. **Small kingdoms lose money on trade.** Phase 20 wants them to live by it, and the soak requires no loss on average. A
-   larger trade share didn't help when I tried it on an earlier version. The likely causes are that Muberk now makes what
-   it used to buy, and that fees leave small kingdoms fewer routes to sell on. First idea: a route that sells may also
-   draw on the building savings, since it is an investment like a building.
-2. **A third fewer wars.** Some of that is intended, as Repair now keeps the peace. But armies are larger everywhere, so
-   fewer countries hold the lead they need to attack. First idea: smaller army shares in the home-minded stages.
+| Average of AI-only worlds, 20 years | Now (20 worlds) | Final trial (40 worlds) |
+|---|---|---|
+| Small kingdoms' trade, gold a month (years 11–20) | +1.14 ± 0.77 | +0.53 ± 0.32 |
+| Wars in the world | 39.1 ± 1.5 | 33.7 ± 1.1 |
+| Buildings added in the world | 450 | 596 |
+| Worlds where Muberk / Seirone / Aidmir had no army for over a year | 10 / 7 / 4 of 20 | 0 / 0 / 0 of 40 |
+| The same for Leon / Mercia | 5 / 1 of 20 | 2 / 2 of 40 |
+| Worlds where Muberk reached Expand | 7 of 20 | 39 of 40 |
 
-If tuning the shares and these ideas can't bring small kingdoms' trade to 0 or more and wars to at least 31 (three
-quarters of today's), I stop and bring the developer the choices.
+- **In the developer's save** Muberk has 6, 21, 15, 24 and 29 regiments after one to five years.
+- **The soak** passes but for the two checks below. Small kingdoms used to buy minerals for equipment nobody used, and
+  that made the Steppe rich: both figures came from that waste.
+- **Giving the rules to the great powers only** was tried too: small kingdoms then lost about 3.8 gold a month, because
+  the great powers stopped buying their luxuries.
+- **The second PR will have fewer wars:** an earlier trial with its peace rules had 30.3, a little under the target of
+  31, so it may need tuning of its own.
 
 ## Checks
 
 - **Unit tests** for each rule, including: each area spending only its own savings, each shift, debt, a country's first
   month, an older save, and the player unaffected.
 - **New soak checks,** each in at least 8 of 10 worlds over the first 20 years: Seirone, Aidmir, Leon and Muberk each go
-  without an army for at most 12 months; and Muberk reaches Expand. Existing checks stay as they are; if one fails, the
-  developer decides.
-- **20 worlds before and after,** on the figures above.
+  without an army for at most 12 months; and Muberk reaches Expand. Mercia is held to the first too, since rule 9.
+- **Two existing soak checks change,** approved by the developer on 2027-01-01. Routes bring countries without mines at
+  least 10% of the minerals they use on average, with no minimum for a world (it was 33%, and 25% in each). The Steppe
+  has at least 8 regiments of cataphracts in year 40 (it was 20). Every other check stays; if one fails, the developer
+  decides.
+- **40 worlds** on the figures above, with small kingdoms' trade at 0 or more and at least 31 wars. 20 are too few: their
+  average for trade moves by about half a gold.
 - **The difficulty stars** measured again over 42 worlds, as Phase 20c asks after a large balance change. No star changes
   without the developer's approval.
 - **The developer's save** replayed at the end.
 
 ## Two PRs
 
-1. **Money:** rules 1 to 4, 6 and 7, with the tuning and new soak checks.
+1. **Money:** rules 1 to 4, 6, 7 and 9, with the tuning and new soak checks.
 2. **Peace and aims:** rule 5, rule 8 and the difficulty stars.
 
 Each updates [AI](../../design/16-ai.md), [Trade](../../design/09-trade.md), the wiki and the
@@ -170,4 +203,3 @@ Each updates [AI](../../design/16-ai.md), [Trade](../../design/09-trade.md), the
 ## Left to the builder
 
 - Where the savings live in the state, and how they follow what was spent since the last think.
-- The final shares, tuned from the table above. The developer sees the final table in the PR.
