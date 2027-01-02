@@ -182,15 +182,15 @@ has rules 1 to 4, 6, 7 and 9:
 
 | Average of 40 AI-only worlds, 20 years | Final trial | As built |
 |---|---|---|
-| Small kingdoms' trade, gold a month (years 11–20) | +0.53 ± 0.32 | +0.74 ± 0.26 |
-| Wars in the world | 33.7 ± 1.1 | 34.2 ± 1.3 |
-| Buildings added in the world | 596 | 605 |
+| Small kingdoms' trade, gold a month (years 11–20) | +0.53 ± 0.32 | +0.95 ± 0.29 |
+| Wars in the world | 33.7 ± 1.1 | 32.6 ± 1.4 |
+| Buildings added in the world | 596 | 615 |
 | Worlds where Muberk / Seirone / Aidmir had no army for over a year | 0 / 0 / 0 | 0 / 0 / 0 |
-| The same for Leon / Mercia | 2 / 2 | 1 / 1 |
+| The same for Leon / Mercia | 2 / 2 | 2 / 2 |
 | Worlds where Muberk reached Expand | 39 | 40 |
 
-In the developer's save Muberk has 6, 15, 21, 24 and 22 regiments after one to five years, and Seirone
-6, 15, 20, 20 and 10.
+In the developer's save Muberk has 6, 15, 26, 21 and 28 regiments after one to five years, and Seirone
+6, 15, 20, 24 and 14.
 
 ## Checks
 
