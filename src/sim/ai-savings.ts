@@ -148,6 +148,18 @@ export function available(state: GameState, country: string, ...areas: readonly 
 }
 
 /**
+ * The gold `country` may pay this month for minerals, goods, coal and luxuries from abroad: trade's share of its free
+ * income or what trade has left of its savings, whichever is more. Its treasury before its first think.
+ */
+export function importRoom(state: GameState, rules: GameRules, country: string): Fixed {
+  const here = state.countries[country]
+  if (!here) return 0
+  if (here.savings === null) return Math.max(0, here.stock.gold)
+  const share = mul(freeIncome(state, country), sharesOf(state, rules, country).trade)
+  return Math.max(share, left(here.savings, here.month).trade)
+}
+
+/**
  * `state` with `fee`, which `country` has just paid to open a route that earns, charged to trade's savings as far as
  * they went and the rest to building's: such a route is an investment, as a building is.
  */

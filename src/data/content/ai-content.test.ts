@@ -193,7 +193,6 @@ test('ai.json gives each profile its trade-mindedness, research, advisors and em
     equipmentShortWeight: fixed(3),
     mineralsYears: 2,
     equipmentDrawdownMonths: 24,
-    importBudget: percent(50),
     importBelow: percent(33),
     routePaybackMonths: 60,
     swap: percent(150),
@@ -201,7 +200,6 @@ test('ai.json gives each profile its trade-mindedness, research, advisors and em
     goodsFloor: fixed(1000),
     shipMonths: 24,
     shipsAtOnce: 2,
-    luxuryBudget: percent(50),
     middleman: percent(125),
     middlemanChoices: 3,
   })

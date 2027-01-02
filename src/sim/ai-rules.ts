@@ -172,8 +172,6 @@ export interface AiEconomyRules {
   mineralsYears: number
   /** Recruiting may draw the stock above the trade rules' `stocks.equipment.wantMonths` of upkeep down over this many months. */
   equipmentDrawdownMonths: number
-  /** The share of a month's tax the AI may spend a month on minerals, goods and coal from abroad. */
-  importBudget: Fixed
   /** The AI buys goods or coal from abroad while its stock is below this share of its want. */
   importBelow: Fixed
   /** The AI opens no route to sell that takes over this many months to pay back its opening. */
@@ -188,8 +186,6 @@ export interface AiEconomyRules {
   shipMonths: number
   /** The most cargo ships the AI has on order at once. */
   shipsAtOnce: number
-  /** The share of a month's tax the AI may spend a month on luxuries from abroad. */
-  luxuryBudget: Fixed
   /** A middleman route brings each merchant at least this many times what the best other new route would. */
   middleman: Fixed
   /** For each good it weighs middleman routes from this many cheapest sellers to as many best buyers. */

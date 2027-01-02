@@ -9,8 +9,8 @@ import { decisionMove, meterCrisisMove } from './ai-factions'
 import { fleetMoves } from './ai-fleets'
 import { advisorMove, buildMove, settingMoves } from './ai-economy'
 import { admiralMove, navyCrisisMoves, navySettingMoves, portMove, shipMove } from './ai-navy'
-import { equipmentRouteMove, foodRouteMove, importStops, routeMove } from './ai-trade'
-import { withSavings } from './ai-savings'
+import { equipmentRouteMove, foodRouteMove, importStops, isInvestment, routeMove } from './ai-trade'
+import { investFee, withSavings } from './ai-savings'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
@@ -206,7 +206,11 @@ export function think(state: GameState, rules: GameRules, country: string): Game
     }
   }
   oneEach(BEFORE_TRADE)
-  s = tryAll(s, rules, country, routeMove(s, rules, country)).state
+  const routes = routeMove(s, rules, country)
+  const feesBefore = s.countries[country]!.month.gold.routes
+  s = tryAll(s, rules, country, routes).state
+  if (routes.some(isInvestment))
+    s = investFee(s, country, feesBefore - s.countries[country]!.month.gold.routes)
   for (const command of cargoMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
   oneEach(AFTER_TRADE)

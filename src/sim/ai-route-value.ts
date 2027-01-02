@@ -1,5 +1,6 @@
 import { canBuildCargo, cargoShipCost } from './ai-cargo'
 import { rivalOf } from './ai-rules'
+import { importRoom, importsLast } from './ai-savings'
 import { outsideEconomy } from './economy-state'
 import { fixed, mul, mulWide, ratio, roundDiv, type Fixed } from './fixed'
 import {
@@ -44,6 +45,8 @@ export interface RouteMemo {
   partners?: readonly string[]
   foodShort?: boolean
   equipmentShort?: boolean
+  /** Whether its imports last month cost all it may pay for them a month. */
+  importsSpent?: boolean
   mineralWorth?: Fixed
   /** Whether it can build a cargo ship, and whether it still can once it has opened a route. */
   builds?: boolean
@@ -88,17 +91,32 @@ function buyersPrice(
   return best
 }
 
-/** What a unit more of `good` is worth to `country`: its value while it wants some itself, else a buyer's price. */
-const outputWorth = (
+/** Whether a route of `country`'s own sold some `good` abroad last month. */
+export const sellsNow = (state: GameState, country: string, good: TradeGood): boolean =>
+  state.trade.routes.some(
+    (r) =>
+      r.owner === country &&
+      r.kind === 'international' &&
+      r.good === good &&
+      r.direction === 'sell' &&
+      (r.lastMonth?.moved ?? 0) > 0,
+  )
+
+/**
+ * What a unit more of `good` is worth to `country`: its value while it wants some itself, else a buyer's price.
+ * Equipment it doesn't want counts only while it sells some: it may make far more than anyone buys.
+ */
+function outputWorth(
   state: GameState,
   rules: GameRules,
   country: string,
   good: 'goods' | 'equipment',
   memo: RouteMemo,
-): Fixed =>
-  wantOf(state, rules, country, good) > 0
-    ? rules.trade.values[good]
-    : buyersPrice(state, rules, country, good, memo)
+): Fixed {
+  if (wantOf(state, rules, country, good) > 0) return rules.trade.values[good]
+  if (good === 'equipment' && !sellsNow(state, country, good)) return 0
+  return buyersPrice(state, rules, country, good, memo)
+}
 
 /**
  * The luxuries a day `country` could be selling, what it sells already included: no more than its merchants would
@@ -321,7 +339,8 @@ function crisisWorth(
  * its forecast; for a new route, nothing when its opening takes over `routePaybackMonths` to pay back. Buying
  * minerals: what they'd make less their price. Luxuries: what its people lack, at its own price and by what they
  * count for (`luxuryWorth`), less their price. Goods and coal: their worth at home less their price, while the
- * stock is below `importBelow` of the want. Food and equipment: only in a crisis. By sea, a country that can build
+ * stock is below `importBelow` of the want. Nothing, for any of these, once its imports cost all trade may pay a month.
+ * Food and equipment: only in a crisis. By sea, a country that can build
  * ships counts on those the route needs and pays for them (`shipsMonthly`), and a new route through waters where
  * pirates sail is worth nothing, or in a crisis what the ships it has would carry. The cheap checks come first.
  */
@@ -360,6 +379,8 @@ export function offerWorth(
   }
   if (good === 'food' || good === 'equipment')
     return crisisWorth(state, rules, country, offer, memo, merchants, isNew)
+  memo.importsSpent ??= importsLast(state, country) >= importRoom(state, rules, country)
+  if (memo.importsSpent) return 0
   if (good === 'luxuries') {
     const today = withLuxuries(state, rules, country)
     if (wantOf(state, rules, country, good, today, partner) <= 0) return 0

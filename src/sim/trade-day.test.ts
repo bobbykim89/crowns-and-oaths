@@ -28,14 +28,7 @@ import {
   withFaction,
   withMeter,
 } from './test-rules'
-import {
-  closeTrade,
-  dailyCapacity,
-  importBudget,
-  routeGrowth,
-  tradeBonus,
-  tradeDay,
-} from './trade-day'
+import { closeTrade, dailyCapacity, routeGrowth, tradeBonus, tradeDay } from './trade-day'
 import { priceOf, stockLevels } from './market'
 import { routePath, type Route, type TradeState } from './trade'
 import { TRADE_GOODS } from './trade-rules'
@@ -582,81 +575,56 @@ test('a partner keeps months of its tax by what it buys: more for food than for 
   }
 })
 
-test("an AI's imports stop at its month's budget, all such routes together", () => {
-  // The least month of tax there is: 30% of it a month.
-  const s = using(grown(buy('south', 'minerals'), 'south'), 'north', { minerals: 1000 })
-  const twice = {
-    ...s,
-    trade: { ...s.trade, routes: [route(s), { ...route(s), id: 'route-9' }] },
-  }
-  let g = setStock(setStock(twice, 'south', 'minerals', 1e12), 'north', 'minerals', 0)
-  const taxed = { ...emptyLedger(), gold: { ...emptyLedger().gold, tax: fixed(20) } }
-  g = country(g, 'north', { lastMonth: taxed })
-  expect(importBudget(g, rules, 'north', 'minerals')).toBe(fixed(6))
-  for (let i = 0; i < 28; i++) g = tradeDay(g, rules)
-  const paid = g.trade.routes.map((x) => -x.month.gold)
-  expect(paid[0]! + paid[1]!).toBe(fixed(6))
-  expect(g.trade.routes.map((x) => x.limit)).toEqual(['gold', 'gold'])
-  // A new month, a new budget.
-  const next = tradeDay(closeTrade(g, rules), rules)
-  expect(route(next).month.moved).toBeGreaterThan(0)
-  // The player has none.
-  const mine = tradeDay({ ...g, player: 'north' }, rules)
-  expect(route(mine).month.moved).toBeGreaterThan(route(g).month.moved)
-})
-
-test("last month's sales add to the import budget", () => {
-  const s = grown(sell('south', 'minerals'), 'south')
-  const month = { moved: fixed(10), gold: fixed(4), tariff: 0 }
-  const sold = {
-    ...s,
-    trade: { ...s.trade, routes: s.trade.routes.map((x) => ({ ...x, lastMonth: month })) },
-  }
-  expect(importBudget(sold, rules, 'north', 'minerals')).toBe(
-    importBudget(s, rules, 'north', 'minerals') + fixed(4),
-  )
-})
-
 /** Merchants that carry all there is, so only what is made, wanted and paid for limits a route. */
 const roomy = withRules((r) => {
   r.trade.merchantGoldPerMonth = fixed(30_000)
 })
 
-test('an AI pays for luxuries from a budget of their own', () => {
-  const month = (tax: number) => ({
-    ...emptyLedger(),
-    gold: { ...emptyLedger().gold, tax: fixed(tax) },
-  })
+test("an AI's imports share trade's savings", () => {
   // North, an AI with 100 gold of tax, buys minerals and luxuries of a south that has plenty of both.
   let s = using(open(guilded(roomy), buy('south', 'minerals'), roomy), 'north', { minerals: 1e6 })
   s = { ...s, player: 'south' }
   const ore = { ...route(s), lastMonth: { moved: 0, gold: 0, tariff: 0 } } as Route
   const luxuries = { ...ore, id: 'route-9', good: 'luxuries' } as Route
-  const sales = {
-    ...ore,
-    id: 'route-10',
-    good: 'food',
-    direction: 'sell',
-    stopped: true,
-    lastMonth: { moved: 0, gold: fixed(7), tariff: 0 },
-  } as Route
-  s = { ...s, trade: { ...s.trade, routes: [ore, luxuries, sales] } }
-  s = country(s, 'north', { lastMonth: month(100) })
+  s = { ...s, trade: { ...s.trade, routes: [ore, luxuries] } }
+  const lastMonth = { ...emptyLedger(), gold: { ...emptyLedger().gold, tax: fixed(100) } }
+  // Without the fees of opening them.
+  s = country(s, 'north', { lastMonth, month: emptyLedger() })
   s = setStock(setStock(s, 'north', 'gold', fixed(1e6)), 'south', 'minerals', 1e12)
   s = setStock(s, 'north', 'minerals', 0)
   s = withLuxuriesToday(withLuxuriesToday(s, 'north', { wanted: 1e5 }), 'south', { made: 1e5 })
-  const oreBudget = mul(fixed(100), roomy.ai.economy.importBudget) + fixed(7)
-  expect(importBudget(s, roomy, 'north', 'minerals')).toBe(oreBudget)
-  expect(importBudget(s, roomy, 'north', 'coal')).toBe(oreBudget)
-  // A quarter of the tax, with nothing from sales.
-  expect(importBudget(s, roomy, 'north', 'luxuries')).toBe(fixed(25))
-  // Its two merchants buy both: each stops at its own budget.
-  s = { ...s, trade: { ...s.trade, routes: [ore, luxuries] } }
-  for (let i = 0; i < 3; i++) s = tradeDay(s, roomy)
-  const paid = s.trade.routes.map((x) => -x.month.gold)
-  expect(paid[0]! / ONE).toBeCloseTo((oreBudget - fixed(7)) / ONE, 3)
-  expect(paid[1]! / ONE).toBeCloseTo(25, 3)
-  expect(s.trade.routes[1]!.limit).toBe('gold')
+  const none = { army: 0, navy: 0, building: 0, trade: 0 }
+  /** `state` after three days, north having saved 30 for trade, whose share of its income is `share` percent. */
+  const after = (state: GameState, share: number) => {
+    const savings = {
+      shares: { ...none, trade: percent(share) },
+      saved: { ...none, trade: fixed(30) },
+      counted: none,
+    }
+    let g = country(state, 'north', { savings })
+    for (let i = 0; i < 3; i++) g = tradeDay(g, roomy)
+    return g
+  }
+  const paid = (g: GameState) => g.trade.routes.reduce((sum, x) => sum - x.month.gold, 0) / ONE
+  const limits = (g: GameState) => g.trade.routes.map((x) => x.limit)
+  // Its savings, though the month's share is only 10.
+  const saved = after(s, 10)
+  expect(paid(saved)).toBeCloseTo(30, 3)
+  expect(limits(saved)).toEqual(['gold', 'gold'])
+  // The month's share, when that is more.
+  expect(paid(after(s, 40))).toBeCloseTo(40, 3)
+  // Trade has paid a fee of 20 since the think: 10 are left for imports.
+  const fee = country(s, 'north', {
+    month: { ...emptyLedger(), gold: { ...emptyLedger().gold, routes: -fixed(20) } },
+  })
+  expect(paid(after(fee, 0))).toBeCloseTo(10, 3)
+  // A new month, and trade's share again.
+  expect(route(tradeDay(closeTrade(saved, roomy), roomy)).month.moved).toBeGreaterThan(0)
+  // The player isn't limited, nor an AI before its first think.
+  expect(paid(after({ ...s, player: 'north' }, 10))).toBeGreaterThan(100)
+  let early = s
+  for (let i = 0; i < 3; i++) early = tradeDay(early, roomy)
+  expect(paid(early)).toBeGreaterThan(100)
 })
 
 // Luxuries of a kind the buyer doesn't make (Phase 20b).
@@ -836,18 +804,6 @@ test('luxuries count as sold by the seller and bought by the buyer, never the ow
   expect(east!.month.luxuryKinds).toEqual(['spices'])
   expect([south!.luxuriesToday.bought, south!.luxuriesToday.sold]).toEqual([0, 0])
   expect(south!.month.luxuryKinds).toEqual([])
-})
-
-test("its profit adds to an AI owner's import budget", () => {
-  const s = { ...carrying(middlemanWorld(between)), player: 'north' }
-  const last = { moved: fixed(10), gold: fixed(4), tariff: 0 }
-  const earned = {
-    ...s,
-    trade: { ...s.trade, routes: s.trade.routes.map((x) => ({ ...x, lastMonth: last })) },
-  }
-  expect(importBudget(earned, between, 'south', 'minerals')).toBe(
-    importBudget(s, between, 'south', 'minerals') + fixed(4),
-  )
 })
 
 test('an end by sea cuts it to the cargo ships there are, and earns the sea tariff', () => {

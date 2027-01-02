@@ -1,4 +1,5 @@
 import { middlemanMove } from './ai-middleman'
+import { available } from './ai-savings'
 import { dealPrice } from './deals'
 import { equipmentInSurplus, shortOfEquipment, shortOfFood } from './market'
 import {
@@ -124,6 +125,12 @@ function workshopGold(state: GameState, rules: GameRules, country: string): Kept
   return { gold, forOre: workshopsNeedOre(state, rules, country) }
 }
 
+/** Whether `command` opens a route that earns, an investment as a building is: one that sells, a middleman's or a domestic one. */
+export const isInvestment = (command: Command): boolean =>
+  command.type === 'openDomesticRoute' ||
+  command.type === 'openMiddleman' ||
+  (command.type === 'openRoute' && command.direction === 'sell')
+
 /**
  * Where a merchant of `country` goes at its think. A middleman route that earned nothing all last month closes, and a
  * new one comes first when it pays well enough (`middlemanMove`). Otherwise, of every route abroad with a partner that isn't a rival, one
@@ -131,16 +138,29 @@ function workshopGold(state: GameState, rules: GameRules, country: string): Kept
  * abroad first, then by partner, then by good. With no merchant free, it closes the first route abroad that moved
  * nothing all last month, unless its ships are being built. Else its domestic route worth least gives way to the best abroad, when that is
  * worth at least `swap` times as much. While its equipment is short, it opens none with the gold for a workshop, but
- * to buy the ore its workshops wait for.
+ * to buy the ore its workshops wait for. Trade's savings pay for opening any route, and building's too for one that
+ * earns (`isInvestment`).
  */
 export function routeMove(state: GameState, rules: GameRules, country: string): Command[] {
   if (!state.countries[country]) return []
   const memo = newRouteMemo()
   const kept = workshopGold(state, rules, country)
+  const forBuying = available(state, country, 'trade')
+  const forEarning = available(state, country, 'trade', 'building')
+  const pays = (c: OpenCommand) => {
+    const kind = c.type === 'openRoute' ? 'international' : 'domestic'
+    return openingCost(state, rules, country, kind) <= (isInvestment(c) ? forEarning : forBuying)
+  }
   let found: Candidate[] | undefined
   const abroad = () =>
     (found ??= [
-      ...valued(state, rules, country, offersAbroad(state, rules, country, memo), memo),
+      ...valued(
+        state,
+        rules,
+        country,
+        offersAbroad(state, rules, country, memo).filter(pays),
+        memo,
+      ),
       ...moreMerchants(state, rules, country, memo),
     ])
   let valuedHome: Candidate[] | undefined
@@ -149,10 +169,9 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
       state,
       rules,
       country,
-      ownedBy(state, rules, country).map((p): OpenCommand => ({
-        type: 'openDomesticRoute',
-        province: p.key,
-      })),
+      ownedBy(state, rules, country)
+        .map((p): OpenCommand => ({ type: 'openDomesticRoute', province: p.key }))
+        .filter(pays),
       memo,
     ))
   const mine = state.trade.routes.filter((r) => r.owner === country)
@@ -171,7 +190,8 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
     rules,
     country,
     memo,
-    kept.gold,
+    // It keeps the gold its army and navy saved, too.
+    Math.max(kept.gold, state.countries[country]!.stock.gold - forEarning),
     (s) => bestOf(s, rules, country, [...abroad(), ...home()], kept)?.worth ?? 0,
   )
   if (between.length > 0) return between

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { aiDay } from './ai'
+import { aiDay, think } from './ai'
+import { available } from './ai-savings'
 import { applyCommand, type Command } from './commands'
 import { middlemanWorth } from './ai-middleman'
 import { newRouteMemo, routeValue } from './ai-route-value'
@@ -623,8 +624,18 @@ test('the AI stops buying ore once nobody wants its equipment', () => {
   expect(importStops(s, wide, 'south')).toEqual([
     { type: 'routeAction', route: s.trade.routes[0]!.id, action: 'close' },
   ])
-  // A buyer abroad keeps it going.
-  expect(importStops(setStock(s, 'east', 'equipment', 0), wide, 'south')).toEqual([])
+  // A buyer abroad keeps it going only once south's own route sold some.
+  const buyer = setStock(s, 'east', 'equipment', 0)
+  expect(importStops(buyer, wide, 'south')).toHaveLength(1)
+  const sale = {
+    ...(s.trade.routes[0] as Extract<Route, { kind: 'international' }>),
+    id: 'sale',
+    good: 'equipment',
+    direction: 'sell',
+    lastMonth: { moved: fixed(1), gold: fixed(1), tariff: 0 },
+  } as Route
+  const sold = { ...buyer, trade: { ...buyer.trade, routes: [...buyer.trade.routes, sale] } }
+  expect(importStops(sold, wide, 'south')).toEqual([])
   // The think runs it.
   let day = s.day + 1
   while (fromDayNumber(wide.calendar, day).day !== 2) day++
@@ -632,6 +643,73 @@ test('the AI stops buying ore once nobody wants its equipment', () => {
   expect(
     after.trade.routes.some((r) => r.owner === 'south' && buyingFrom(r, 'east', 'minerals')),
   ).toBe(false)
+})
+
+/** `s`, south having saved `trade` and `building` gold, and 100 for its army, with no more in its treasury. */
+function saving(s: GameState, trade: number, building: number): GameState {
+  const savings = {
+    shares: { army: 0, navy: 0, building: 0, trade: 0 },
+    saved: { army: fixed(100), navy: 0, building: fixed(building), trade: fixed(trade) },
+    counted: { army: 0, navy: 0, building: 0, trade: 0 },
+  }
+  const south = { ...s.countries.south!, savings }
+  return setStock(
+    { ...s, countries: { ...s.countries, south } },
+    'south',
+    'gold',
+    fixed(100 + trade + building),
+  )
+}
+/** `market` at a fee of 25 for every route. */
+const priced = market((r) => {
+  r.trade.open = { ...r.trade.open, monthsOfTax: 0, minGold: fixed(25), domesticShare: fixed(1) }
+})
+/** South with equipment to spare and an east that wants it. */
+const supplied = (r: GameRules) =>
+  withMarket(
+    setStock(markets(r), 'south', 'equipment', fixed(1_000_000)),
+    r,
+    'east',
+    { equipment: [0, 1000] },
+    { equipment: 1.5 },
+  )
+
+test("a route that sells may use building's savings, one that buys may not", () => {
+  const sale = supplied(priced)
+  expect(routeMove(saving(sale, 10, 50), priced, 'south')).toEqual([abroad])
+  expect(routeMove(saving(sale, 10, 14), priced, 'south')).toEqual([])
+  let ore = setStock(markets(priced, ['workshop']), 'east', 'minerals', fixed(1_000_000))
+  ore = withMarket(ore, priced, 'south', { minerals: [0, 5] })
+  for (const id of ['north', 'south', 'east']) ore = setStock(ore, id, 'goods', fixed(1_000_000))
+  const buyOre = { type: 'openRoute', partner: 'east', good: 'minerals', direction: 'buy' } as const
+  expect(routeMove(saving(ore, 25, 50), priced, 'south')).toEqual([buyOre])
+  // A domestic route, which building may pay for, instead.
+  const domestic = { type: 'openDomesticRoute', province: 'c' } as const
+  expect(routeMove(saving(ore, 10, 50), priced, 'south')).toEqual([domestic])
+  expect(routeMove(saving(ore, 10, 14), priced, 'south')).toEqual([])
+})
+
+test('one more merchant, and closing a route, cost nothing', () => {
+  const s = issue(supplied(priced), priced, [abroad])
+  const route = s.trade.routes[0]!
+  expect(routeMove(saving(s, 0, 0), priced, 'south')).toEqual([
+    { type: 'routeAction', route: route.id, action: 'addMerchant' },
+  ])
+  const idle = { ...route, merchants: 2, lastMonth: { moved: 0, gold: 0, tariff: 0 } }
+  const still = { ...s, trade: { ...s.trade, routes: [idle] } }
+  expect(routeMove(saving(still, 0, 0), priced, 'south')).toEqual([
+    { type: 'routeAction', route: route.id, action: 'close' },
+  ])
+})
+
+test('a think charges the fee to trade, then building', () => {
+  const s = saving(supplied(priced), 10, 50)
+  const before = { ...s, countries: { ...s.countries } }
+  before.countries.south = { ...before.countries.south!, lastMonth: emptyLedger() }
+  const after = think(before, priced, 'south')
+  expect(after.trade.routes).toMatchObject([{ owner: 'south', good: 'equipment' }])
+  expect(after.countries.south!.savings!.saved.building).toBe(fixed(35))
+  expect(available(after, 'south', 'trade')).toBe(0)
 })
 
 test('the AI never offers the player a good whose switch is off', () => {
@@ -796,6 +874,13 @@ test('with two merchants free, the AI opens a middleman route worth 1.25 times i
   expect(routeMove(well.s, well.r, 'south')).toEqual([carry])
   const barely = worthIn(2 * homeWorth * 1.24)
   expect(routeMove(barely.s, barely.r, 'south')).toEqual([home])
+})
+
+test("a middleman route may use building's savings, and another pair costs nothing", () => {
+  const { s, r } = worthIn(2 * homeWorth * 1.26)
+  const fee = openingCost(s, r, 'south', 'middleman') / 1e6
+  expect(routeMove(saving(s, fee / 4, fee), r, 'south')).toEqual([carry])
+  expect(opens(routeMove(saving(s, fee / 4, fee / 4), r, 'south'))).toEqual([])
 })
 
 /** South's four merchants all on one domestic route. */
