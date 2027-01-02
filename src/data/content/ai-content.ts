@@ -94,6 +94,7 @@ export function toAiRules(file: AiFile): AiRules {
       shipMonths: file.economy.shipMonths,
       shipsAtOnce: file.economy.shipsAtOnce,
       advisorShare: percent(file.economy.advisorSharePercent),
+      advisorHireShare: percent(file.economy.advisorHirePercent),
       middleman: percent(file.economy.middlemanPercent),
       middlemanChoices: file.economy.middlemanChoices,
     },

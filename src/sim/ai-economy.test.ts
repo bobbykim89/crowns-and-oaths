@@ -720,30 +720,39 @@ function hiring(
 }
 
 test("the AI hires the best wanted candidate when last month's gold rose by more than the salary", () => {
-  expect(advisorMove(hiring(game(), 'south', 13, [2, 4]), rules, 'south')).toEqual({
+  expect(advisorMove(hiring(game(), 'south', 16, [2, 4]), rules, 'south')).toEqual({
     type: 'hireAdvisor',
     advisor: 'treasury-1',
   })
 })
 
 test('it hires none when the salary would leave its gold falling', () => {
-  expect(advisorMove(hiring(game(), 'south', 13, [4, 2], 10), rules, 'south')).toEqual({
+  expect(advisorMove(hiring(game(), 'south', 16, [4, 2], 13), rules, 'south')).toEqual({
     type: 'hireAdvisor',
     advisor: 'treasury-1',
   })
-  expect(advisorMove(hiring(game(), 'south', 13, [4, 2], 13), rules, 'south')).toBeNull()
+  expect(advisorMove(hiring(game(), 'south', 16, [4, 2], 16), rules, 'south')).toBeNull()
 })
 
-test('it hires none whose wage passes a third of its income', () => {
-  // 33% of 9 is 2.97.
+test('it hires none whose wage passes a quarter of its income', () => {
+  // 25% of 9 is 2.25.
   expect(advisorMove(hiring(game(), 'south', 9, [4, 2]), rules, 'south')).toEqual({
     type: 'hireAdvisor',
     advisor: 'treasury-1',
   })
   expect(advisorMove(hiring(game(), 'south', 9, [4]), rules, 'south')).toBeNull()
-  // The wages it pays already count: with a marshal of 1, 1.97 are left.
+  // The wages it pays already count: with a marshal of 1, 1.25 are left.
   const paying = withAdvisor(hiring(game(), 'south', 9, [2]), 'south', 'marshal', 1)
   expect(advisorMove(paying, rules, 'south')).toBeNull()
+})
+
+test('between the limits to hire and to fire, it keeps the advisor it has but hires no such', () => {
+  // A wage of 3 from an income of 10: over a quarter, under a third.
+  expect(advisorMove(hiring(game(), 'south', 10, [3]), rules, 'south')).toBeNull()
+  const paying = withAdvisor(hiring(game(), 'south', 10, []), 'south', 'treasury', 3)
+  const rich = setStock({ ...paying, player: 'north' }, 'south', 'gold', fixed(1000))
+  const days = Array.from({ length: 28 }, (_, d) => aiDay({ ...rich, day: rich.day + d }, rules))
+  for (const s of days) expect(s.countries.south!.advisors.treasury?.stat).toBe(3)
 })
 
 test("its advisors' wages are weighed against its income after its other bills", () => {
@@ -752,7 +761,7 @@ test("its advisors' wages are weighed against its income after its other bills",
     const here = s.countries.south!
     const gold = { ...here.lastMonth!.gold, ...lines }
     const south = { ...here, lastMonth: { ...here.lastMonth!, gold } }
-    return wageRoom({ ...s, countries: { ...s.countries, south } }, rules, 'south')
+    return wageRoom({ ...s, countries: { ...s.countries, south } }, rules, 'south', percent(33))
   }
   expect(room({})).toBe(fixed(6.6 - 4))
   // Buildings cost 5; the wages themselves, and the army's pay, don't count.

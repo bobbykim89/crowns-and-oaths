@@ -62,7 +62,7 @@ Each month, besides its other actions, a country:
   It waits until what it has saved for buildings covers the cost, but short of equipment it may take the gold for a
   workshop from any of its savings.
 - **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising and its
-  advisors together cost no more than a third of its income after its other bills.
+  advisors together cost no more than a quarter of its income after its other bills.
 - **Settles land beside it** that broke away, one province at a time, while its gold covers 6 months of
   expenses plus the cost (see [Settling](wiki:settling)).
 - **Puts one merchant to work**, if it has one free, wherever that brings the most gold (see How

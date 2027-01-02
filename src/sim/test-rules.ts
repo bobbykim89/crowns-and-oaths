@@ -1827,6 +1827,7 @@ export const TEST_AI_RULES: AiRules = {
     shipMonths: 24,
     shipsAtOnce: 2,
     advisorShare: percent(33),
+    advisorHireShare: percent(25),
     middleman: percent(125),
     middlemanChoices: 3,
   },

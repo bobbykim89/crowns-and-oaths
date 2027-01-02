@@ -501,11 +501,11 @@ function makesEquipment(state: GameState, rules: GameRules, command: BuildComman
 }
 
 /**
- * How much more a month `country`'s advisors may cost: `advisorShare` of last month's income, with what it paid for
- * imports added back, after every running bill but its army's and their own, less their wages. Below 0 when they cost
+ * How much more a month `country`'s advisors may cost: `share` of last month's income, with what it paid for imports
+ * added back, after every running bill but its army's and their own, less their wages. Below 0 when they cost
  * too much. 0 before a month has closed.
  */
-export function wageRoom(state: GameState, rules: GameRules, country: string): Fixed {
+export function wageRoom(state: GameState, rules: GameRules, country: string, share: Fixed): Fixed {
   const here = state.countries[country]
   if (!here?.lastMonth) return 0
   const bills = otherBills(state, country) - here.lastMonth.gold.advisors
@@ -514,19 +514,19 @@ export function wageRoom(state: GameState, rules: GameRules, country: string): F
     (sum, a) => sum + (a ? rules.advisors.salaryPerStat * a.stat : 0),
     0,
   )
-  return mulWide(Math.max(0, left), rules.ai.economy.advisorShare) - wages
+  return mulWide(Math.max(0, left), share) - wages
 }
 
 /**
  * The advisor `country` hires at its think: in its profile's order, the first type whose post is empty, its
  * candidate of the highest stat whose salary is below last month's gold change (so its gold keeps rising) and within
- * `wageRoom`.
+ * the `wageRoom` of `advisorHireShare`.
  */
 export function advisorMove(state: GameState, rules: GameRules, country: string): Command | null {
   const here = state.countries[country]
   if (!here?.lastMonth) return null
   const rise = ledgerChange(here.lastMonth, 'gold')
-  const room = wageRoom(state, rules, country)
+  const room = wageRoom(state, rules, country, rules.ai.economy.advisorHireShare)
   for (const type of profileOf(state, rules, country).advisors) {
     if (here.advisors[type]) continue
     let best: { id: string; stat: number } | null = null

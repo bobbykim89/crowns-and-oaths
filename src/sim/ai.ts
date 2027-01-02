@@ -64,7 +64,7 @@ function crisisMoves(state: GameState, rules: GameRules, country: string): Comma
   const here = state.countries[country]!
   const gold = here.stock.gold
   const moves: Command[] = []
-  if (gold < 0 || wageRoom(state, rules, country) < 0) {
+  if (gold < 0 || wageRoom(state, rules, country, rules.ai.economy.advisorShare) < 0) {
     let costliest: { type: string; stat: number } | null = null
     for (const type of rules.advisors.types) {
       const advisor = here.advisors[type.id]
