@@ -84,9 +84,9 @@ test('Shift with a right-click lands half of Army 1 on Aidmir’s Saltmere shore
   await expect(panel).toContainText('Army 1 of Seirone')
   const notice = page.getByTestId('map-notice')
 
-  // A landing starts from the player's own shore.
+  // A landing starts from a friendly shore.
   await rightClick('quinara', true)
-  await expect(notice).toHaveText('Start from your own shore')
+  await expect(notice).toHaveText("Start from your own or an ally's shore")
 
   // March to Torvik, on the coast, and let the clock run until it stands there.
   await rightClick('torvik', false)

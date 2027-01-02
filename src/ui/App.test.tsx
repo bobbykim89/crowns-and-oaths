@@ -941,7 +941,9 @@ test('a refused right-click shows why above the bottom bar', () => {
   act(() => mapProps.onArmyClick('army-1'))
   // No land path reaches the island, so the right-click orders a landing, which says why it can't sail.
   act(() => mapProps.onRightClick(18, false))
-  expect(screen.getByTestId('map-notice').textContent).toBe("Start from your own or an ally's shore")
+  expect(screen.getByTestId('map-notice').textContent).toBe(
+    "Start from your own or an ally's shore",
+  )
   expect(mapProps.path).toBeNull()
   act(() => {
     vi.advanceTimersByTime(3000)
