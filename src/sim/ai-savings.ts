@@ -1,7 +1,7 @@
 import { incomeOf, otherBills, peaceThreat } from './ai-armies'
 import { AREAS, profileOf, type Area, type ByArea } from './ai-rules'
 import { strengthOf } from './ai-strength'
-import type { Ledger, Savings } from './economy-state'
+import type { CountryState, Ledger, Savings } from './economy-state'
 import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { TradeGood } from './trade-rules'
@@ -72,7 +72,8 @@ export function sharesNow(state: GameState, rules: GameRules, country: string): 
     return { ...priorities, army: army + moved, building: building - moved }
   }
   const last = state.countries[country]?.lastMonth
-  if (last && last.luxuriesOwn + last.luxuriesWorth < mulWide(last.luxuriesWanted, luxuriesBelow)) {
+  const got = last ? last.luxuriesMade - last.luxuriesSold + last.luxuriesWorth : 0
+  if (last && got < mulWide(last.luxuriesWanted, luxuriesBelow)) {
     const moved = mul(building, unhappy)
     return { ...priorities, building: building - moved, trade: trade + moved }
   }
@@ -88,6 +89,25 @@ export function sharesOf(state: GameState, rules: GameRules, country: string): B
 const left = (savings: Savings, month: Ledger): ByArea => {
   const paid = spending(month)
   return each((a) => Math.max(0, savings.saved[a] - (paid[a] - savings.counted[a])))
+}
+
+/**
+ * What each area of `here` may spend of its savings now: what it has left, less its part of what the treasury is short
+ * of them all, by what each had saved. So one that spends its part takes no more of the others'.
+ */
+function parts(here: CountryState, savings: Savings): ByArea {
+  const gold = Math.max(0, here.stock.gold)
+  let rest = left(savings, here.month)
+  // A pass either covers the shortfall or leaves an area with nothing, so four are enough.
+  for (let pass = 0; pass < AREAS.length; pass++) {
+    const short = total(rest) - gold
+    if (short <= 0) break
+    const held = rest
+    const weights = each((a) => (held[a] > 0 ? Math.max(savings.saved[a], held[a]) : 0))
+    const all = total(weights)
+    rest = each((a) => Math.max(0, held[a] - Math.ceil((weights[a] / all) * short)))
+  }
+  return rest
 }
 
 /** `savings` as `closed`, the month so far, ends: what each area paid in it since the think is still to come off. */
@@ -135,13 +155,16 @@ export function withSavings(state: GameState, rules: GameRules, country: string)
  */
 export function available(state: GameState, country: string, ...areas: readonly Area[]): Fixed {
   const here = state.countries[country]
-  if (!here) return 0
+  return here ? availableIn(here, ...areas) : 0
+}
+
+/** `available` for the country as `here` has it. */
+export function availableIn(here: CountryState, ...areas: readonly Area[]): Fixed {
   const gold = Math.max(0, here.stock.gold)
   if (here.savings === null) return gold
-  const rest = left(here.savings, here.month)
-  const all = total(rest)
-  const own = areas.reduce((sum, a) => sum + rest[a], 0)
-  return all > gold ? Math.floor((own / all) * gold) : own + gold - all
+  const unsaved = Math.max(0, gold - total(left(here.savings, here.month)))
+  const own = parts(here, here.savings)
+  return areas.reduce((sum, a) => sum + own[a], unsaved)
 }
 
 /**
@@ -155,7 +178,7 @@ export function importRoom(state: GameState, rules: GameRules, country: string):
   const { savings, month } = here
   if (savings === null) return Math.max(0, here.stock.gold)
   const share = mul(freeIncome(state, country), sharesOf(state, rules, country).trade)
-  return Math.max(share, month.imports + left(savings, month).trade)
+  return Math.max(share, month.imports + parts(here, savings).trade)
 }
 
 /**

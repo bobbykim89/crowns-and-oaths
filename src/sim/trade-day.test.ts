@@ -619,6 +619,24 @@ test("an AI's imports share trade's savings", () => {
     month: { ...emptyLedger(), gold: { ...emptyLedger().gold, routes: -fixed(20) } },
   })
   expect(paid(after(fee, 0))).toBeCloseTo(10, 3)
+  // A crisis left 40 gold of the 120 the four areas saved: trade's part is 10, however many days it
+  // buys and even when its month's share is more.
+  const drained = (state: GameState, share: number) => {
+    const g = setStock(state, 'north', 'gold', fixed(40))
+    const savings = {
+      shares: { ...none, trade: percent(share) },
+      saved: { army: fixed(30), navy: fixed(30), building: fixed(30), trade: fixed(30) },
+      counted: none,
+    }
+    let t = country(g, 'north', { savings })
+    for (let i = 0; i < 5; i++) t = tradeDay(t, roomy)
+    return paid(t)
+  }
+  for (const share of [0, 40]) {
+    expect(drained(s, share)).toBeGreaterThan(9.9)
+    // And its part of the tariff on them.
+    expect(drained(s, share)).toBeLessThan(10.5)
+  }
   // A new month, and trade's share again.
   const closed = country(closeTrade(closeMonth(saved, roomy), roomy), 'north', { lastMonth })
   expect(route(tradeDay(closed, roomy)).month.moved).toBeGreaterThan(0)

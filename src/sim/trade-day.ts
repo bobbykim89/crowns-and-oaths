@@ -1,5 +1,5 @@
 import { advisorEffects } from './advisors'
-import { importRoom, isImport } from './ai-savings'
+import { availableIn, importRoom, isImport } from './ai-savings'
 import { hasTreaty } from './diplomacy'
 import { rulerEffects } from './dynasty'
 import { addGold, type CountryState, type Ledger } from './economy-state'
@@ -133,7 +133,7 @@ export function partnerPays(
 /**
  * The gold `route`'s buyer may pay today (≥ 0), `here` being it as the day's earlier trade left it: a partner's
  * above the months of tax it keeps, the owner's whole treasury, and, for an AI's import, what is left of its
- * month's `importRoom` after what it has paid.
+ * month's `importRoom` after what it has paid, and never what its other areas have saved.
  */
 export function payableBy(
   state: GameState,
@@ -144,7 +144,8 @@ export function payableBy(
   if (route.direction === 'sell') return partnerPays(state, rules, route.partner, route.good, here)
   const gold = Math.max(0, here.stock.gold)
   if (!isLimited(state, route)) return gold
-  return Math.min(gold, Math.max(0, importRoom(state, rules, route.owner) - here.month.imports))
+  const room = importRoom(state, rules, route.owner) - here.month.imports
+  return Math.min(availableIn(here, 'trade'), Math.max(0, room))
 }
 
 /** Whether `route`'s seller sells its whole stock: the player, on its own route, of all but food and luxuries. */

@@ -159,16 +159,21 @@ test('under half as strong as its strongest rival, a third of building’s share
 })
 
 test('with under 75% of the luxuries its people want, a third of building’s share goes to trade', () => {
-  const fed = (own: number, bought: number) => {
+  const fed = (made: number, bought: number, sold = 0) => {
     const month = {
       luxuriesWanted: fixed(100),
-      luxuriesOwn: fixed(own),
+      luxuriesMade: fixed(made),
+      luxuriesSold: fixed(sold),
       luxuriesWorth: fixed(bought),
     }
     return country(south(100, 50), 'south', { lastMonth: ledger({ tax: 50 }, month) })
   }
   expect(percents(sharesNow(fed(50, 24), rules, 'south'))).toEqual([40, 10, 20.1, 29.9])
+  // All it makes counts, guilds' plain luxuries too.
   expect(percents(sharesNow(fed(50, 25), rules, 'south'))).toEqual([40, 10, 30, 20])
+  expect(percents(sharesNow(fed(75, 0), rules, 'south'))).toEqual([40, 10, 30, 20])
+  // What it sells abroad doesn't reach its people.
+  expect(percents(sharesNow(fed(100, 0, 26), rules, 'south'))).toEqual([40, 10, 20.1, 29.9])
   // War, then threat, come first.
   const atWar = withWar(fed(0, 0), ['north'], ['south'])
   expect(percents(sharesNow(atWar, rules, 'south'))).toEqual([65, 10, 15, 10])
@@ -235,6 +240,23 @@ test('what trade paid since the think stays off its savings when the month close
       s === shared ? fixed(20) : 0,
     ])
   }
+})
+
+test('with less gold than the savings add up to, imports have trade’s part of it', () => {
+  // 400 saved, and 100 left of it after a crisis: 25 each, though a month's share is 2.
+  const s = saving(south(100, 10), [100, 100, 100, 100])
+  expect(available(s, 'south', 'trade')).toBe(fixed(25))
+  expect(importRoom(s, rules, 'south')).toBe(fixed(25))
+  // Once spent, it takes no more of the others'.
+  const month = ledger({ trade: -25 }, { imports: fixed(25) })
+  const spent = setStock(country(s, 'south', { month }), 'south', 'gold', fixed(75))
+  expect(AREAS.map((a) => available(spent, 'south', a) / 1e6)).toEqual([25, 25, 25, 0])
+  expect(importRoom(spent, rules, 'south')).toBe(fixed(25))
+  // An area with nothing left has nothing to lose: the others bear the shortfall.
+  const armyless = country(s, 'south', { month: ledger({ armies: -100 }) })
+  const left = AREAS.map((a) => available(armyless, 'south', a) / 1e6)
+  expect(left[0]).toBe(0)
+  for (const gold of left.slice(1)) expect(gold).toBeCloseTo(100 / 3, 4)
 })
 
 test('the player never has savings, nor anyone with the AI off', () => {
