@@ -185,3 +185,25 @@ test('an army that can march home does not sail', () => {
   })
   expect(order(abroad('c', 3, walk), walk)?.type).not.toBe('landArmy')
 })
+
+test('a stranded army does not split for a shore a hostile army holds, to merge again', () => {
+  const s = addArmy(abroad('c', 5), rules, 'army-2', 'rebels', 'e', Array<string>(2).fill('spear'))
+  expect(order(s)).toBeNull()
+})
+
+test('an army at war stays on the enemy land it took rather than sail home', () => {
+  // c, south's, held by north; d beside it is no one's, a shore on the south sea.
+  const r = withSeaLane((x) => {
+    for (const p of x.provinces) p.neighbors = p.neighbors.filter((n) => n !== 'd')
+    x.provinces.find((p) => p.key === 'd')!.neighbors = ['c']
+    x.provinces.find((p) => p.key === 'c')!.neighbors = ['d']
+    x.seas.find((z) => z.key === 'south_sea')!.touches.push('d')
+  })
+  const s = war('c', 3, r)
+  const held = {
+    ...s,
+    provinces: { ...s.provinces, c: { ...s.provinces.c!, occupier: 'north' } },
+  }
+  expect(s.provinces.d!.owner).toBeNull()
+  expect(order(held, r)).toBeNull()
+})

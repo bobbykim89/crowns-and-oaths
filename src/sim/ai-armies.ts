@@ -281,11 +281,12 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
       ? besiege
       : (besiege = atWarNow ? siegeTarget(state, rules, army, reached(), claimed, threat) : null)
 
-  // Abroad with nothing to besiege and no land path home, it sails home.
-  const homebound = () =>
-    state.provinces[army.province]?.owner !== country && target() === null
-      ? homeOrder(state, rules, army, reached())
-      : undefined
+  // Abroad with nothing to besiege and no land path home, it sails home; on an enemy's land it holds what it took.
+  const homebound = () => {
+    const owner = state.provinces[army.province]?.owner ?? null
+    if (owner === country || (owner !== null && atWar(state, country, owner))) return undefined
+    return target() === null ? homeOrder(state, rules, army, reached()) : undefined
+  }
 
   // Merging comes first: a small army beside its own under a stronger enemy's threat would otherwise hold
   // where it stands (the retreat rule) and never merge. A small army merges even past the supply limit: it adds

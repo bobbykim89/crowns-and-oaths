@@ -124,3 +124,34 @@ test('an army in a battle or retreating is not sent home yet', () => {
   )
   expect(stranded(fighting, cutOff)).toBe(false)
 })
+
+/** At peace with no ally: d, inland and across the sea from the capital a, is north's own, beside south's c. */
+function exclave(at: string): GameState {
+  const s = allied(joined, at)
+  return {
+    ...s,
+    provinces: { ...s.provinces, d: { ...s.provinces.d!, owner: 'north' } },
+    diplomacy: { ...s.diplomacy, treaties: [] },
+  }
+}
+
+test('a peace sends no army to a province of its own cut off from its capital', () => {
+  const r = withNoSouthShore(joined)
+  // c closed to north: d is the nearest of its own, but has no way on to the capital.
+  expect(army(militaryDay(exclave('c'), r)).province).toBe('a')
+})
+
+test('a peace still sends an army to its own province across the sea with a shore to sail from', () => {
+  const r = {
+    ...joined,
+    seas: joined.seas.map((z) =>
+      z.key === 'south_sea' ? { ...z, touches: [...z.touches, 'd'] } : z,
+    ),
+  }
+  expect(army(militaryDay(exclave('c'), r)).province).toBe('d')
+})
+
+test('an army in a cut-off province of its own stays to guard it', () => {
+  const r = withNoSouthShore(joined)
+  expect(army(militaryDay(exclave('d'), r)).province).toBe('d')
+})

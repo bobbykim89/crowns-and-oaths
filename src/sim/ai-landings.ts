@@ -132,7 +132,7 @@ function embark(
 /**
  * How `army`, abroad with no land path to its country's land (a peace can leave it in an ally's), sails home:
  * from the nearest friendly shore it can march to (`steps`; ties to map order) with a voyage no hostile fleet
- * stands in, by the shortest to a shore its country holds with no stronger hostile army. Undefined: it can walk
+ * stands in, by the shortest to a shore its country holds with no hostile army. Undefined: it can walk
  * home, or has no such voyage today. Null: on its way to the voyage's start.
  */
 export function homeOrder(
@@ -146,10 +146,10 @@ export function homeOrder(
   const own = ownedBy(state, rules, country).map((p) => p.key)
   if (own.some((p) => steps.has(p))) return undefined
   const shores = shoresOf(rules)
-  const ours = armyStrength(rules, army)
+  // No hostile army at all, rather than no stronger one: halves too weak to land would merge back and split again.
   const threat = hostileStrengths(state, rules, country)
   const homes = own.filter(
-    (p) => shores.has(p) && controllerOf(state, p) === country && (threat.get(p) ?? 0) <= ours,
+    (p) => shores.has(p) && controllerOf(state, p) === country && !threat.has(p),
   )
   const starts = rules.provinces
     .map((p) => p.key)

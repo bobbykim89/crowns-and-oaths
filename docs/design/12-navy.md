@@ -272,7 +272,8 @@ Built 2026-12-10. Tuning values in `common/navy.json` (`landings`); Pirate Merce
   sails home from a shore there. An army is stranded when, over land it may enter, it reaches neither its
   country's land, nor an enemy at war (or land one holds), nor a friendly shore on the same water as one of its
   country's, for which its country needs at least one cargo ship, counting those away at sea. A stranded army not
-  in battle or retreating goes straight to its nearest own province that day, and a notice tells the player. This
+  in battle or retreating goes straight to its nearest own province that day (here, and when a peace sends armies
+  home, never one cut off from the capital by land and sea), and a notice tells the player. This
   holds for every country (`src/sim/stranded.ts`).
 
 ## As built in Phase 12a
