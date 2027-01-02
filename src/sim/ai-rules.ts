@@ -7,6 +7,12 @@ import type { GameRules, GameState } from './game'
 // The AI's rules, from common/ai.json: a goal profile per faction and for generic kinds of country, and the
 // numbers its turn runs by.
 
+/** What an AI country's money goes to, each with savings of its own (`ai-savings.ts`). */
+export const AREAS = ['army', 'navy', 'building', 'trade'] as const
+export type Area = (typeof AREAS)[number]
+/** An amount for each area. */
+export type ByArea = Readonly<Record<Area, Fixed>>
+
 export interface AiProfile {
   id: string
   /** Countries or factions it would ally with and improve its relationship with. */
@@ -19,9 +25,8 @@ export interface AiProfile {
   ratio: Fixed
   /** Whether it declares without a claim. */
   withoutClaim: boolean
-  /** Upkeep it keeps its army under, as a share of income: in peace, and at war. */
-  armyShare: Fixed
-  warArmyShare: Fixed
+  /** Each area's share of its free income, ONE in all. */
+  priorities: ByArea
   /** The most commands a think issues. */
   actionsPerMonth: number
   /** What its peace offers ask for first: provinces, or trade terms. */
@@ -34,8 +39,6 @@ export interface AiProfile {
   advisors: readonly string[]
   /** Whether it embargoes its rivals. */
   embargoRivals: boolean
-  /** The share of income its warships' gold and its admirals' salaries stay within. */
-  navyShare: Fixed
   /** Whether its fleets' patrol adds the scenario's colonial lanes. */
   guardsColonialLanes: boolean
   /**
@@ -59,15 +62,15 @@ export interface AiProfile {
 
 /**
  * What a stage's exit asks: an event condition (for the country itself, with no province), every listed
- * condition of another country (`of`; never met by a country gone or holding no land), gold for `months` of
- * its army's upkeep, a war lost within `months`, any federation member at war (`is`), or every province of the
+ * condition of another country (`of`; never met by a country gone or holding no land), its land built
+ * up to `atLeast` buildings and infrastructure levels a province, a war lost within `months`, any federation member at war (`is`), or every province of the
  * region its starting capital stands in held.
  */
 export type StageCondition =
   | Condition
   /** `ifGone` is what it reads when the country is gone or holds no land (false when left out). */
   | { kind: 'of'; country: string; conditions: readonly Condition[]; ifGone?: boolean }
-  | { kind: 'goldMonths'; months: number }
+  | { kind: 'builtPerProvince'; atLeast: Fixed }
   | { kind: 'lostWar'; months: number }
   | { kind: 'federationAtWar'; is: boolean }
   | { kind: 'ownsHomeRegion' }
@@ -91,6 +94,7 @@ export interface AiStage {
   attacks?: AiProfile['attacks']
   ratio?: Fixed
   weights?: Partial<AiWeights>
+  priorities?: ByArea
   claims: readonly string[]
   targets: { only: readonly string[] | null; busyOnly: boolean; first: readonly string[] }
   next: readonly StageExit[]
@@ -168,8 +172,6 @@ export interface AiEconomyRules {
   mineralsYears: number
   /** Recruiting may draw the stock above the trade rules' `stocks.equipment.wantMonths` of upkeep down over this many months. */
   equipmentDrawdownMonths: number
-  /** The share of a month's tax the AI may spend a month on minerals, goods and coal from abroad. */
-  importBudget: Fixed
   /** The AI buys goods or coal from abroad while its stock is below this share of its want. */
   importBelow: Fixed
   /** The AI opens no route to sell that takes over this many months to pay back its opening. */
@@ -184,8 +186,10 @@ export interface AiEconomyRules {
   shipMonths: number
   /** The most cargo ships the AI has on order at once. */
   shipsAtOnce: number
-  /** The share of a month's tax the AI may spend a month on luxuries from abroad. */
-  luxuryBudget: Fixed
+  /** The share of its income after its other bills past which a country lets its costliest advisor go. */
+  advisorShare: Fixed
+  /** The share up to which it hires one: lower, so it doesn't hire an advisor it must soon let go. */
+  advisorHireShare: Fixed
   /** A middleman route brings each merchant at least this many times what the best other new route would. */
   middleman: Fixed
   /** For each good it weighs middleman routes from this many cheapest sellers to as many best buyers. */
@@ -227,6 +231,18 @@ export interface AiRules {
    * (at least one) are in training.
    */
   swapShare: Fixed
+  savings: {
+    /** The gold each area saves up to; what is past it any area may use. */
+    limits: ByArea
+    /** At war, the part of building's share and of trade's that goes to the army. */
+    war: Fixed
+    /** At peace, under `threatRatio` times as strong as its strongest rival: the part of building's that goes to the army. */
+    threatRatio: Fixed
+    threat: Fixed
+    /** With less than `luxuriesBelow` of the luxuries its people want: the part of building's that goes to trade. */
+    luxuriesBelow: Fixed
+    unhappy: Fixed
+  }
   peace: {
     /** The war points at which a leader demands what it holds. */
     demandAt: Fixed
@@ -298,6 +314,7 @@ export function profileOf(state: GameState, rules: GameRules, country: string): 
       attacks: stage.attacks ?? base.attacks,
       ratio: stage.ratio ?? base.ratio,
       weights: { ...base.weights, ...stage.weights },
+      priorities: stage.priorities ?? base.priorities,
     }
     STAGED.set(stage, found)
   }

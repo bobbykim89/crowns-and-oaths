@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../../tests/support/base-content'
 import {
   advanceDay,
+  aiCountries,
   applyCommand,
   bonusesOf,
   fireEvent,
@@ -361,6 +362,37 @@ test('a save from before large countries (Phase 20b) loads with no terms, set on
   if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
   for (const c of Object.values(loaded.game.countries)) expect(c.largeFriends).toBeNull()
   expect(days(loaded.game, 31).countries.aidmir!.largeFriends).not.toBeNull()
+})
+
+test("a save from before the AI's savings (Phase 22) loads, and its first think splits the treasury", () => {
+  const game = days(newGame(rules, 3, 'seirone', { ai: true }), 40)
+  const countries = Object.fromEntries(
+    Object.entries(game.countries).map(([id, c]) => {
+      const copy: Partial<typeof c> = { ...c }
+      delete copy.savings
+      const without = (l: typeof c.lastMonth) => {
+        const old: Partial<typeof c.month> = { ...l }
+        delete old.imports
+        return l && old
+      }
+      return [id, { ...copy, month: without(c.month), lastMonth: without(c.lastMonth) }]
+    }),
+  )
+  const header = newSaveHeader(game, stamp, 'manual', 'A Phase 21 save', 1_000)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp, rules)
+  if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
+  for (const c of Object.values(loaded.game.countries)) {
+    expect(c.savings).toBeNull()
+    expect([c.month.imports, c.lastMonth!.imports]).toEqual([0, 0])
+  }
+  const played = days(loaded.game, 31)
+  for (const c of Object.values(played.countries)) expect(Number.isFinite(c.stock.gold)).toBe(true)
+  expect(played.countries.seirone!.savings).toBeNull()
+  for (const id of aiCountries(played, rules)) {
+    const { savings } = played.countries[id]!
+    expect(savings, id).not.toBeNull()
+    for (const gold of Object.values(savings!.saved)) expect(Number.isFinite(gold)).toBe(true)
+  }
 })
 
 test('a save made before a project’s effects changed counts its finished projects as the rules have them now', () => {

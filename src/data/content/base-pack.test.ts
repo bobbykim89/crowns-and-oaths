@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import {
+  AREAS,
   addPirateFleet,
   classesOf,
   staffingOf,
@@ -57,6 +58,7 @@ import {
   stabilityTarget,
   coloniesOf,
   exploreProblem,
+  type ByArea,
   type GameRules,
   type GameState,
   factionBonus,
@@ -4249,7 +4251,13 @@ test("every faction's stages are the spec's, and each has an English name and de
   const back = stages('mercia').find((s) => s.id === 'opportunist')!.next[0]!.when
   expect(back.map((c) => (c.kind === 'of' ? c.ifGone : null))).toEqual([true, true, true, true])
   const muberk = stages('muberk').find((s) => s.id === 'repair')!.next[0]!.when
-  expect(muberk).toContainEqual({ kind: 'goldMonths', months: 6 })
+  // It has repaired once its land is built up, calm and balanced for two years.
+  expect(stages('muberk').find((s) => s.id === 'repair')!.next[0]!.months).toBe(24)
+  expect(muberk).toEqual([
+    { kind: 'stabilityAtLeast', points: fixed(50) },
+    { kind: 'builtPerProvince', atLeast: fixed(2.5) },
+    { kind: 'meter', meter: 'balanceOfPower', atLeast: fixed(15), below: fixed(85) },
+  ])
   const seirone = Object.fromEntries(stages('seirone').map((s) => [s.id, s]))
   expect(seirone.reclaim!.claims).toEqual(['aravell'])
   expect(seirone.reclaim!.targets.only).toEqual(['aidmir'])
@@ -4266,6 +4274,46 @@ test("every faction's stages are the spec's, and each has an English name and de
       expect(text.has(`aiStage.${p.id}.${s.id}.description`), `${p.id}.${s.id}`).toBe(true)
     }
   }
+})
+
+test('what each aim puts first, by the Phase 22 spec', () => {
+  const { ai } = content().rules
+  const shares = (p: ByArea) => AREAS.map((a) => p[a] / 10_000)
+  const table = Object.fromEntries(
+    ai.profiles.flatMap((p) =>
+      p.stages.length === 0
+        ? [[p.id, shares(p.priorities)]]
+        : p.stages.map((s) => [`${p.id}.${s.id}`, shares(s.priorities ?? p.priorities)]),
+    ),
+  )
+  // Army, navy, building, trade.
+  expect(table).toEqual({
+    'muberk.repair': [25, 5, 45, 25],
+    'muberk.expand': [50, 10, 20, 20],
+    'seirone.dominate': [30, 5, 40, 25],
+    'seirone.reclaim': [50, 5, 20, 25],
+    'seirone.restored': [45, 10, 25, 20],
+    'aidmir.hold': [35, 5, 40, 20],
+    'aidmir.pushOutward': [55, 5, 20, 20],
+    'leon.guard': [30, 15, 35, 20],
+    'leon.strikeBack': [40, 20, 20, 20],
+    'mercia.raider': [30, 20, 25, 25],
+    'mercia.opportunist': [40, 20, 20, 20],
+    'federation.defensive': [30, 5, 40, 25],
+    'federation.assertive': [45, 5, 25, 25],
+    'kush.temperament': [35, 5, 35, 25],
+    'kush.unifier': [50, 5, 25, 20],
+    defensive: [35, 5, 35, 25],
+    rebel_state: [35, 5, 35, 25],
+  })
+  expect(ai.savings).toEqual({
+    limits: { army: fixed(300), navy: fixed(300), building: fixed(400), trade: fixed(250) },
+    war: percent(50),
+    threatRatio: fixed(0.5),
+    threat: percent(33),
+    luxuriesBelow: percent(75),
+    unhappy: percent(33),
+  })
 })
 
 test("equipment upkeep is each class's recruit equipment, with the special markup for a special unit", () => {

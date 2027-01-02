@@ -218,8 +218,10 @@ month; `src/sim/ai-trade.ts` chooses. Tuning values under `economy` in `common/a
   their crises look after): what the route brings with it less
   what it brings without.
 - **By sea,** cut to the share of the need its cargo ships cover, counting the new route.
-- **Budget:** its routes buying minerals, goods and coal pay at most `importBudgetPercent` (50%) of a month's tax a
-  month, plus what its routes earned by selling last month (and as a middleman, since Phase 20b), checked daily.
+- **Budget:** its routes buying minerals, goods, coal and luxuries together pay a month at most what it has saved for
+  trade, or trade's share of its income when that is more, checked daily. Fees for opening routes come from the same
+  savings, and from building's too for a route that earns (see
+  [AI](16-ai.md#as-built-in-phase-22-first-part)).
 
 A **free merchant** takes the best of these above 0. Never with a rival; ties go abroad first, then by partner, then by
 good. With **none free**, it closes its first route abroad that moved nothing all last month; else its least domestic

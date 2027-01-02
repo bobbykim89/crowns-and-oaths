@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest'
 import { armyBudget, armyDue, armyOrder, isRich, recruitMoves, upkeepOf } from './ai-armies'
-import { aiDay } from './ai'
+import { aiDay, thinksToday } from './ai'
 import { emptyLedger } from './economy-state'
 import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { placeRegiment, REBELS, supplyLimit } from './military'
 import { applyMilitaryCommand, militaryCommandRefusal } from './military-commands'
+import { ownedBy } from './ownership'
 import {
   addArmy,
   addBattle,
@@ -64,6 +65,75 @@ test('the army budget is the profile share of income, less what the other monthl
   expect(armyBudget(owing, rules, 'south')).toBe(fixed(3))
   // Bills past the income leave nothing.
   expect(armyBudget(earning(rich, 'south', 10, 12), rules, 'south')).toBe(0)
+})
+
+/** `s` with south's savings at these amounts, in the order army, navy, building, trade. */
+function saving(s: GameState, [army, navy, building, trade]: readonly number[]): GameState {
+  const shares = rules.ai.profiles.find((p) => p.id === 'southern')!.priorities
+  const savings = {
+    shares,
+    saved: {
+      army: fixed(army!),
+      navy: fixed(navy!),
+      building: fixed(building!),
+      trade: fixed(trade!),
+    },
+    counted: { army: 0, navy: 0, building: 0, trade: 0 },
+  }
+  return {
+    ...s,
+    countries: { ...s.countries, south: { ...s.countries.south!, savings } },
+  }
+}
+
+test('the army’s share is of the income before imports, and is the month’s, not the profile’s', () => {
+  // Tax 100, 30 of it spent on minerals from abroad: 40% of 100, not of 70.
+  const s = setStock(earning(empty(), 'south', 100), 'south', 'gold', fixed(100))
+  const here = s.countries.south!
+  const gold = { ...here.lastMonth!.gold, trade: -fixed(30) }
+  const lastMonth = { ...here.lastMonth!, gold, imports: fixed(30) }
+  const buying = {
+    ...s,
+    countries: { ...s.countries, south: { ...here, lastMonth } },
+  }
+  expect(armyBudget(buying, rules, 'south')).toBe(fixed(40))
+  const thought = saving(s, [0, 0, 0, 0])
+  const south = thought.countries.south!
+  const shares = { ...south.savings!.shares, army: percent(65) }
+  const atWar = {
+    ...thought,
+    countries: {
+      ...thought.countries,
+      south: { ...south, savings: { ...south.savings!, shares } },
+    },
+  }
+  expect(armyBudget(atWar, rules, 'south')).toBe(fixed(65))
+})
+
+test('a country where no province earns has no army budget, and sheds its army in debt', () => {
+  let s = earning(empty(), 'south', 100)
+  s = setStock(addArmy(s, rules, 'army-1', 'south', 'c', ['knight']), 'south', 'gold', -fixed(1))
+  expect(armyBudget(s, rules, 'south')).toBeGreaterThan(0)
+  for (const p of ownedBy(s, rules, 'south')) s = withProvince(s, p.key, { revolt: true })
+  expect(armyBudget(s, rules, 'south')).toBe(0)
+  // Last month's income would have kept the knight a month longer.
+  while (!thinksToday(s, rules, 'south')) s = { ...s, day: s.day + 1 }
+  expect(Object.values(aiDay(s, rules).military.armies)).toEqual([])
+})
+
+test('recruits are paid from the army’s savings', () => {
+  const units = (army: number) => {
+    const s = menaced(manned(earning(empty(), 'south', 100), 'south'))
+    // Nothing is free: the others saved all the rest.
+    const gold = setStock(s, 'south', 'gold', fixed(army + 600))
+    return recruitMoves(saving(gold, [army, 200, 200, 200]), rules, 'south').flatMap((m) =>
+      m.type === 'recruit' ? [m.unit] : [],
+    )
+  }
+  // A spear costs 20, a levy (none in peace) 10.
+  expect(units(25)).toEqual(['spear'])
+  expect(units(45)).toEqual(['spear', 'spear'])
+  expect(units(15)).toEqual([])
 })
 
 test('an army retreats from a stronger enemy two provinces away to its nearest own province', () => {
@@ -374,12 +444,16 @@ test('the AI recruits under its upkeep share and stops at it', () => {
   // Three knights already cost 4.5 a month.
   s = addArmy(s, rules, 'army-1', 'south', 'c', ['knight', 'knight', 'knight'])
   expect(recruitMoves(s, rules, 'south').some((m) => m.type === 'recruit')).toBe(false)
-  // Nor while the gold would fall below the reserve: a levy costs 10, and 6 months of a levy's upkeep is 1.2.
-  let poor = addArmy(menaced(earning(empty(), 'south', 10)), rules, 'army-1', 'south', 'c', [
+  // Nor without the gold: a spear costs 20, and a month of its upkeep and the levy's is 0.7.
+  const poor = addArmy(menaced(earning(empty(), 'south', 10)), rules, 'army-1', 'south', 'c', [
     'levy',
   ])
-  poor = setStock(poor, 'south', 'gold', fixed(11))
-  expect(recruitMoves(poor, rules, 'south').some((m) => m.type === 'recruit')).toBe(false)
+  const raises = (gold: number) =>
+    recruitMoves(setStock(poor, 'south', 'gold', fixed(gold)), rules, 'south').some(
+      (m) => m.type === 'recruit',
+    )
+  expect(raises(20)).toBe(false)
+  expect(raises(21)).toBe(true)
 })
 
 test('the AI recruits in its own province nearest its largest army', () => {
@@ -519,8 +593,8 @@ test('the AI recruits only what keeps its upkeep within the budget; at peace no 
   const units = (state: GameState) =>
     recruitMoves(state, rules, 'south').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
   expect(units(s)).toEqual([])
-  // At war: with 21 gold a spear would leave less than 6 months of its upkeep; one levy fits.
-  const poor = setStock(withWar(s, ['south'], ['north']), 'south', 'gold', fixed(21))
+  // At war, with 12 gold, a levy fits; a second would need 10 more.
+  const poor = setStock(withWar(s, ['south'], ['north']), 'south', 'gold', fixed(12))
   expect(units(poor)).toEqual(['levy'])
 })
 
@@ -553,8 +627,9 @@ test('the AI plans each recruit against what the ones before it used up', () => 
 
 test('the AI hires its best candidate for its largest army without a commander', () => {
   let s = setStock(earning(empty(), 'south', 100), 'south', 'gold', fixed(1000))
-  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
-  s = addArmy(s, rules, 'army-2', 'south', 'c', ['levy', 'levy'])
+  // Both cost over 10 a month, enough for a commander to be worth his pay.
+  s = addArmy(s, rules, 'army-1', 'south', 'c', Array<string>(7).fill('knight'))
+  s = addArmy(s, rules, 'army-2', 'south', 'c', Array<string>(8).fill('knight'))
   const best = [...s.military.candidates.south!].sort(
     (a, b) => b.offense + b.defense - (a.offense + a.defense),
   )[0]!
@@ -589,9 +664,9 @@ test('commander salaries count against the upkeep share', () => {
 })
 
 test('the AI hires a commander only while upkeep and salaries stay under its share', () => {
-  // Income 10: share 4. A levy costs 0.2 a month; a 5/5 candidate would draw 5, a 1/1 candidate 1.
-  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000))
-  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
+  // Income 30: share 12. Seven knights cost 10.5 a month; a 5/5 candidate would draw 5, a 1/1 candidate 1.
+  let s = setStock(earning(empty(), 'south', 30), 'south', 'gold', fixed(1000))
+  s = addArmy(s, rules, 'army-1', 'south', 'c', Array<string>(7).fill('knight'))
   const base = s.military.candidates.south![0]!
   const dear = { ...base, id: 'commander-dear', offense: 5, defense: 5 }
   const cheap = { ...base, id: 'commander-cheap', offense: 1, defense: 1 }
@@ -607,9 +682,9 @@ test('the AI hires a commander only while upkeep and salaries stay under its sha
 })
 
 test('the AI hires the best candidate it can afford, passing over one it cannot', () => {
-  // Income 10 (share 4), 8 gold, one levy: a 5/5 candidate's salary of 5 is past the share; a 1/1's is not.
-  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(8))
-  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
+  // Income 30 (share 12), 12 gold, seven knights at 10.5: a 5/5 candidate's salary of 5 is past the share; a 1/1's is not.
+  let s = setStock(earning(empty(), 'south', 30), 'south', 'gold', fixed(12))
+  s = addArmy(s, rules, 'army-1', 'south', 'c', Array<string>(7).fill('knight'))
   const base = s.military.candidates.south![0]!
   const candidates = [
     { ...base, id: 'commander-dear', offense: 5, defense: 5 },
@@ -623,6 +698,53 @@ test('the AI hires the best candidate it can afford, passing over one it cannot'
     { type: 'hireCommander', candidate: 'commander-cheap' },
     { type: 'assignCommander', commander: 'commander-cheap', army: 'army-1' },
   ])
+})
+
+test('the army’s savings pay for a commander once they cover a month of the army’s upkeep', () => {
+  // Income 200: share 80. Forty knights cost 60 a month, six months of which are past the savings' limit of 300.
+  const knights = Array<string>(40).fill('knight')
+  let s = addArmy(earning(empty(), 'south', 200), rules, 'army-1', 'south', 'c', knights)
+  const cheap = {
+    ...s.military.candidates.south![0]!,
+    id: 'commander-cheap',
+    offense: 1,
+    defense: 1,
+  }
+  s = {
+    ...s,
+    military: { ...s.military, candidates: { ...s.military.candidates, south: [cheap] } },
+  }
+  expect(upkeepOf(s, rules, 'south')).toBe(fixed(60))
+  const hires = (army: number) => {
+    // Nothing is free: the others saved all the rest.
+    const gold = setStock(s, 'south', 'gold', fixed(army + 600))
+    return recruitMoves(saving(gold, [army, 200, 200, 200]), rules, 'south').filter(
+      (m) => m.type === 'hireCommander',
+    )
+  }
+  const hired = [{ type: 'hireCommander', candidate: 'commander-cheap' }]
+  expect(hires(300)).toEqual(hired)
+  // 60 and the commander's own 1.
+  expect(hires(61)).toEqual(hired)
+  expect(hires(60)).toEqual([])
+})
+
+test('the AI hires a commander only for an army he makes stronger than his pay in regiments would', () => {
+  // A point costs 0.5 a month and adds 10% to attack or defense, 5% of the army: as much as 0.5 more a month of
+  // regiments once the army costs 10. A spear costs 0.5.
+  const hires = (spears: number) => {
+    const s = addArmy(
+      setStock(earning(empty(), 'south', 200), 'south', 'gold', fixed(1000)),
+      rules,
+      'army-1',
+      'south',
+      'c',
+      Array<string>(spears).fill('spear'),
+    )
+    return recruitMoves(s, rules, 'south').filter((m) => m.type === 'hireCommander').length
+  }
+  expect(hires(19)).toBe(0)
+  expect(hires(20)).toBe(1)
 })
 
 test('an army is reconsidered every few days by its number, and when it arrives', () => {
@@ -983,6 +1105,16 @@ test('a country that lost its army is no richer for it', () => {
   expect(isRich(wealthy(beaten, 'south', 961), idle, 'south')).toBe(true)
   // At war with 500 gold it raises spears, trained in 3 months, not knights in 8.
   expect(recruited(wealthy(beaten, 'south', 500), idle, 'south')[0]).toBe('spear')
+})
+
+test('a country whose army’s savings are full is rich', () => {
+  // 900 gold is under 24 months of its usual army's 40 a month.
+  const s = wealthy(menaced(empty()), 'south', 900)
+  expect(isRich(s, idle, 'south')).toBe(false)
+  expect(isRich(saving(s, [299, 0, 0, 0]), idle, 'south')).toBe(false)
+  expect(isRich(saving(s, [300, 0, 0, 0]), idle, 'south')).toBe(true)
+  expect(recruited(saving(s, [299, 0, 0, 0]), idle, 'south')[0]).toBe('spear')
+  expect(recruited(saving(s, [300, 0, 0, 0]), idle, 'south')[0]).toBe('knight')
 })
 
 test('nobody is rich before the first month closes, nor when the rules draw nothing down', () => {

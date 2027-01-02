@@ -19,6 +19,14 @@
     "drawdownMonths": 60
   },
   "swapSharePercent": 10,
+  "savings": {
+    "limits": { "army": 300, "navy": 300, "building": 400, "trade": 250 },
+    "warPercent": 50,
+    "threatRatio": 0.5,
+    "threatPercent": 33,
+    "luxuriesBelowPercent": 75,
+    "unhappyPercent": 33
+  },
   "peace": {
     "demandAt": 50,
     "whiteAt": -50,
@@ -40,7 +48,6 @@
     "equipmentShortWeight": 3,
     "mineralsYears": 2,
     "equipmentDrawdownMonths": 24,
-    "importBudgetPercent": 50,
     "importBelowPercent": 33,
     "routePaybackMonths": 60,
     "swapPercent": 150,
@@ -48,7 +55,8 @@
     "goodsFloor": 1000,
     "shipMonths": 24,
     "shipsAtOnce": 2,
-    "luxuryBudgetPercent": 50,
+    "advisorSharePercent": 33,
+    "advisorHirePercent": 25,
     "middlemanPercent": 125,
     "middlemanChoices": 3
   },
@@ -83,15 +91,13 @@
       "attacks": "rivalsAndNeighbours",
       "ratio": 1.3,
       "withoutClaim": false,
-      "armySharePercent": 40,
-      "warArmySharePercent": 60,
+      "priorities": { "army": 35, "navy": 5, "building": 40, "trade": 20 },
       "actionsPerMonth": 3,
       "prefers": "provinces",
       "tradeMinded": false,
       "research": ["military", "government", "production"],
       "advisors": ["interior", "treasury", "justice"],
       "embargoRivals": true,
-      "navySharePercent": 8,
       "guardsColonialLanes": false,
       "weights": {
         "meter": 2,
@@ -131,6 +137,7 @@
         },
         {
           "id": "pushOutward",
+          "priorities": { "army": 55, "navy": 5, "building": 20, "trade": 20 },
           "attacks": "rivalsAndNeighbours",
           "next": [
             {
@@ -155,15 +162,13 @@
       "attacks": "rivals",
       "ratio": 1.3,
       "withoutClaim": false,
-      "armySharePercent": 40,
-      "warArmySharePercent": 60,
+      "priorities": { "army": 30, "navy": 5, "building": 40, "trade": 25 },
       "actionsPerMonth": 3,
       "prefers": "provinces",
       "tradeMinded": false,
       "research": ["production", "government", "commerce"],
       "advisors": ["interior", "treasury", "exterior"],
       "embargoRivals": false,
-      "navySharePercent": 10,
       "guardsColonialLanes": false,
       "weights": {
         "meter": 1.5,
@@ -222,6 +227,7 @@
         },
         {
           "id": "reclaim",
+          "priorities": { "army": 50, "navy": 5, "building": 20, "trade": 25 },
           "ratio": 1.3,
           "claims": ["aravell"],
           "targets": {
@@ -243,6 +249,7 @@
         },
         {
           "id": "restored",
+          "priorities": { "army": 45, "navy": 10, "building": 25, "trade": 20 },
           "rivals": ["aidmir", "mercia"],
           "attacks": "rivalsAndNeighbours",
           "ratio": 1.4,
@@ -257,15 +264,13 @@
       "attacks": "rivals",
       "ratio": 1.3,
       "withoutClaim": false,
-      "armySharePercent": 40,
-      "warArmySharePercent": 60,
+      "priorities": { "army": 30, "navy": 5, "building": 40, "trade": 25 },
       "actionsPerMonth": 3,
       "prefers": "provinces",
       "tradeMinded": false,
       "research": ["production", "commerce", "government"],
       "advisors": ["treasury", "commerce"],
       "embargoRivals": false,
-      "navySharePercent": 10,
       "guardsColonialLanes": false,
       "weights": {
         "meter": 0
@@ -306,6 +311,7 @@
         },
         {
           "id": "assertive",
+          "priorities": { "army": 45, "navy": 5, "building": 25, "trade": 25 },
           "attacks": "rivals",
           "next": []
         }
@@ -318,15 +324,13 @@
       "attacks": "rivals",
       "ratio": 1.4,
       "withoutClaim": false,
-      "armySharePercent": 40,
-      "warArmySharePercent": 60,
+      "priorities": { "army": 30, "navy": 15, "building": 35, "trade": 20 },
       "actionsPerMonth": 3,
       "prefers": "provinces",
       "tradeMinded": true,
       "research": ["commerce", "production", "government"],
       "advisors": ["commerce", "treasury", "exterior"],
       "embargoRivals": false,
-      "navySharePercent": 15,
       "guardsColonialLanes": true,
       "weights": {
         "meter": 2
@@ -379,6 +383,7 @@
         },
         {
           "id": "strikeBack",
+          "priorities": { "army": 40, "navy": 20, "building": 20, "trade": 20 },
           "ratio": 1.6,
           "targets": {
             "only": ["muberk"]
@@ -394,15 +399,13 @@
       "attacks": "rivals",
       "ratio": 1.3,
       "withoutClaim": false,
-      "armySharePercent": 40,
-      "warArmySharePercent": 60,
+      "priorities": { "army": 30, "navy": 20, "building": 25, "trade": 25 },
       "actionsPerMonth": 3,
       "prefers": "trade",
       "tradeMinded": true,
       "research": ["commerce", "military"],
       "advisors": ["commerce", "treasury"],
       "embargoRivals": true,
-      "navySharePercent": 15,
       "guardsColonialLanes": false,
       "habits": {
         "raids": {
@@ -506,6 +509,7 @@
         },
         {
           "id": "opportunist",
+          "priorities": { "army": 40, "navy": 20, "building": 20, "trade": 20 },
           "targets": {
             "busyOnly": true,
             "first": ["leon"]
@@ -572,15 +576,13 @@
       "attacks": "rivals",
       "ratio": 1.6,
       "withoutClaim": false,
-      "armySharePercent": 40,
-      "warArmySharePercent": 60,
+      "priorities": { "army": 25, "navy": 5, "building": 45, "trade": 25 },
       "actionsPerMonth": 3,
       "prefers": "provinces",
       "tradeMinded": true,
       "research": ["commerce", "government", "production"],
       "advisors": ["commerce", "exterior", "treasury"],
       "embargoRivals": false,
-      "navySharePercent": 12,
       "guardsColonialLanes": false,
       "weights": {
         "meter": 2,
@@ -609,8 +611,8 @@
                   "points": 50
                 },
                 {
-                  "kind": "goldMonths",
-                  "months": 6
+                  "kind": "builtPerProvince",
+                  "atLeast": 2.5
                 },
                 {
                   "kind": "meter",
@@ -624,6 +626,7 @@
         },
         {
           "id": "expand",
+          "priorities": { "army": 50, "navy": 10, "building": 20, "trade": 20 },
           "friends": [],
           "rivals": ["aidmir", "leon", "mercia", "eccitia", "kush"],
           "attacks": "rivalsAndNeighbours",
@@ -660,15 +663,13 @@
       "attacks": "rivalsAndNeighbours",
       "ratio": 1.5,
       "withoutClaim": false,
-      "armySharePercent": 40,
-      "warArmySharePercent": 60,
+      "priorities": { "army": 35, "navy": 5, "building": 35, "trade": 25 },
       "actionsPerMonth": 3,
       "prefers": "provinces",
       "tradeMinded": false,
       "research": ["production", "government"],
       "advisors": ["treasury", "interior"],
       "embargoRivals": false,
-      "navySharePercent": 8,
       "guardsColonialLanes": false,
       "meter": {
         "id": "casteRigidity",
@@ -733,6 +734,7 @@
         },
         {
           "id": "unifier",
+          "priorities": { "army": 50, "navy": 5, "building": 25, "trade": 20 },
           "rivals": ["kush"],
           "attacks": "rivalsAndNeighbours",
           "next": []
@@ -746,15 +748,13 @@
       "attacks": "never",
       "ratio": 1.3,
       "withoutClaim": false,
-      "armySharePercent": 40,
-      "warArmySharePercent": 60,
+      "priorities": { "army": 35, "navy": 5, "building": 35, "trade": 25 },
       "actionsPerMonth": 3,
       "prefers": "provinces",
       "tradeMinded": false,
       "research": ["production"],
       "advisors": ["treasury"],
       "embargoRivals": false,
-      "navySharePercent": 5,
       "guardsColonialLanes": false,
       "weights": {
         "meter": 0
@@ -767,15 +767,13 @@
       "attacks": "never",
       "ratio": 1.3,
       "withoutClaim": false,
-      "armySharePercent": 40,
-      "warArmySharePercent": 60,
+      "priorities": { "army": 35, "navy": 5, "building": 35, "trade": 25 },
       "actionsPerMonth": 3,
       "prefers": "provinces",
       "tradeMinded": false,
       "research": ["military", "government"],
       "advisors": ["interior"],
       "embargoRivals": false,
-      "navySharePercent": 0,
       "guardsColonialLanes": false,
       "weights": {
         "meter": 0

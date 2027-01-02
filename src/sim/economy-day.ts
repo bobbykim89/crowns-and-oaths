@@ -209,6 +209,7 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
 function structuredLedger(l: Ledger): Ledger {
   return {
     gold: { ...l.gold },
+    imports: l.imports,
     food: { ...l.food },
     minerals: { ...l.minerals },
     coal: { ...l.coal },

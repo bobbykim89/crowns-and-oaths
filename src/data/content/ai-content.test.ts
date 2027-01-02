@@ -24,7 +24,6 @@ test('the base pack loads ai.json: a profile per faction and the generic ones', 
   expect(baseProfileOf(rules, 'free_aravell').id).toBe('rebel_state')
   const mercia = baseProfileOf(rules, 'mercia')
   expect(mercia).toMatchObject({ prefers: 'trade', attacks: 'rivals', ratio: fixed(1.3) })
-  expect(mercia.armyShare).toBe(percent(40))
   expect(rules.ai).toMatchObject({
     armyEveryDays: 5,
     retreatWithin: 2,
@@ -102,7 +101,10 @@ test('a stage exit to an unknown stage is refused', () => {
 test('stage numbers are read as fixed, and what a stage leaves out stays unset', () => {
   const file = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
   ;(file.profiles[0] as Record<string, unknown>).stages = [
-    { id: 'calm', next: [{ to: 'bold', months: 2, when: [{ kind: 'goldMonths', months: 12 }] }] },
+    {
+      id: 'calm',
+      next: [{ to: 'bold', months: 2, when: [{ kind: 'builtPerProvince', atLeast: 2.5 }] }],
+    },
     {
       id: 'bold',
       ratio: 1.2,
@@ -119,7 +121,7 @@ test('stage numbers are read as fixed, and what a stage leaves out stays unset',
     id: 'calm',
     claims: [],
     targets: { only: null, busyOnly: false, first: [] },
-    next: [{ to: 'bold', months: 2, when: [{ kind: 'goldMonths', months: 12 }] }],
+    next: [{ to: 'bold', months: 2, when: [{ kind: 'builtPerProvince', atLeast: fixed(2.5) }] }],
   })
   expect(bold).toEqual({
     id: 'bold',
@@ -194,7 +196,6 @@ test('ai.json gives each profile its trade-mindedness, research, advisors and em
     equipmentShortWeight: fixed(3),
     mineralsYears: 2,
     equipmentDrawdownMonths: 24,
-    importBudget: percent(50),
     importBelow: percent(33),
     routePaybackMonths: 60,
     swap: percent(150),
@@ -202,7 +203,8 @@ test('ai.json gives each profile its trade-mindedness, research, advisors and em
     goodsFloor: fixed(1000),
     shipMonths: 24,
     shipsAtOnce: 2,
-    luxuryBudget: percent(50),
+    advisorShare: percent(33),
+    advisorHireShare: percent(25),
     middleman: percent(125),
     middlemanChoices: 3,
   })
@@ -219,16 +221,14 @@ test('ai.json names only known advisor types and tax levels', () => {
   ])
 })
 
-test('ai.json gives each profile its navy share, lanes and habits', async () => {
+test('ai.json gives each profile its lanes and habits', async () => {
   const { rules } = await loadBaseContent()
   expect(baseProfileOf(rules, 'leon')).toMatchObject({
-    navyShare: percent(15),
     guardsColonialLanes: true,
     habits: {},
   })
   expect(baseProfileOf(rules, 'mercia').habits).toEqual({ raids: { months: [4, 5, 6] } })
   expect(baseProfileOf(rules, 'aidmir')).toMatchObject({
-    navyShare: percent(8),
     guardsColonialLanes: false,
   })
   expect(rules.ai.navy).toEqual({ ready: percent(50), splitFrom: 6 })
@@ -365,5 +365,46 @@ test("checkAi refuses temperament chances that don't add up to 100, unknown deci
     'common/ai.json: profiles.0.habits.temperament.kinds.1.decisions: unknown decision "coup"',
     `common/ai.json: profiles.1.meter.id: "${broken.profiles[1]!.id}" is no faction with the meter "mood"`,
     'common/ai.json: profiles.3.meter.id: "testers" is no faction with the meter "gloom"',
+  ])
+})
+
+test("ai.json's priorities load as shares, and a stage's replace its profile's", () => {
+  const file = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  ;(file.profiles[0] as Record<string, unknown>).stages = [
+    { id: 'calm', next: [] },
+    { id: 'bold', priorities: { army: 60, navy: 10, building: 20, trade: 10 }, next: [] },
+  ]
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(file) }))
+  if (!result.ok) throw new Error(result.problems.join('\n'))
+  const profile = result.content.rules.ai.profiles[0]!
+  const shares = (army: number, navy: number, building: number, trade: number) => ({
+    army: percent(army),
+    navy: percent(navy),
+    building: percent(building),
+    trade: percent(trade),
+  })
+  expect(profile.priorities).toEqual(shares(40, 10, 30, 20))
+  expect(profile.stages.map((s) => s.priorities)).toEqual([undefined, shares(60, 10, 20, 10)])
+  expect(result.content.rules.ai.savings).toEqual({
+    limits: { army: fixed(300), navy: fixed(300), building: fixed(400), trade: fixed(250) },
+    war: percent(50),
+    threatRatio: fixed(0.5),
+    threat: percent(33),
+    luxuriesBelow: percent(75),
+    unhappy: percent(33),
+  })
+})
+
+test("priorities that don't add up to 100 are refused, a profile's or a stage's", () => {
+  const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  broken.profiles[1]!.priorities = { army: 40, navy: 10, building: 35, trade: 20 }
+  ;(broken.profiles[0] as Record<string, unknown>).stages = [
+    { id: 'calm', next: [] },
+    { id: 'bold', priorities: { army: 60, navy: 10, building: 20, trade: 5 }, next: [] },
+  ]
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(broken) }))
+  expect(result.ok ? [] : result.problems).toEqual([
+    'common/ai.json: profiles.0.stages.1.priorities: adds up to 95, not 100',
+    'common/ai.json: profiles.1.priorities: adds up to 105, not 100',
   ])
 })

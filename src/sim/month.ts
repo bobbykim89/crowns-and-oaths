@@ -1,3 +1,4 @@
+import { savingsAfter } from './ai-savings'
 import { nextFloat } from './dice'
 import { isDormant } from './faction-rules'
 import { emptyLedger, foodUnmetShare, outsideEconomy } from './economy-state'
@@ -69,7 +70,8 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
   for (const id of rules.countries) {
     const country = countries[id]!
     const last = country.month
-    countries[id] = { ...country, lastMonth: last, month: emptyLedger() }
+    const savings = country.savings && savingsAfter(country.savings, last)
+    countries[id] = { ...country, lastMonth: last, month: emptyLedger(), savings }
 
     const shortage = last.foodUnmet > 0
     const unmetShare = foodUnmetShare(last)

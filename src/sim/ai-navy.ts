@@ -1,7 +1,6 @@
 import { admiralSalary } from './admirals'
-import { incomeOf } from './ai-armies'
+import { available, freeIncome, sharesOf } from './ai-savings'
 import { expensesOf } from './economy-state'
-import { profileOf } from './ai-rules'
 import { commandRefusal, type Command } from './commands'
 import { mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -23,9 +22,9 @@ import { nearestFriendlyPort } from './sea-paths'
 // The AI's navy: a budget (its profile's share of income) its warships and admirals stay within, the ships it
 // builds through its home port's replacement targets, its admirals, and the crisis that sheds warships.
 
-/** What `country` may spend on its navy a month: its profile's navy share of last month's income. */
+/** What `country` may spend on its navy a month: the navy's share of its free income (`ai-savings.ts`). */
 export function navyBudget(state: GameState, rules: GameRules, country: string): Fixed {
-  return mul(profileOf(state, rules, country).navyShare, incomeOf(state, country))
+  return mul(sharesOf(state, rules, country).navy, freeIncome(state, country))
 }
 
 /**
@@ -127,8 +126,8 @@ export function navySettingMoves(state: GameState, rules: GameRules, country: st
 
 /**
  * One more warship at the home port, by raising its target: a heavy ship (a galleon once researched, else a
- * carrack) while it keeps a caravel per carrack and galleon, else a caravel. Only with every target met, room in the port, the ship's upkeep within the budget, and gold
- * for `reserveMonths` of expenses plus the order.
+ * carrack) while it keeps a caravel per carrack and galleon, else a caravel. Only with every target met, room in the port, the ship's upkeep within the budget, and its
+ * cost within what the navy may spend (`available`).
  */
 export function shipMove(state: GameState, rules: GameRules, country: string): Command | null {
   const port = homePort(state, rules, country)
@@ -148,8 +147,7 @@ export function shipMove(state: GameState, rules: GameRules, country: string): C
   if (upkeep > navyBudget(state, rules, country)) return null
   const cost = orderCost(rules, country, type, true)
   if (costProblem(state, country, cost) !== null) return null
-  const gold = state.countries[country]!.stock.gold
-  if (gold < expensesOf(state, country) * rules.ai.reserveMonths + cost.gold) return null
+  if (available(state, country, 'navy') < cost.gold) return null
   const count = targetOf(state, port, type) + 1
   return { type: 'setShipTarget', port, ship: type, count }
 }

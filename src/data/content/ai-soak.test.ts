@@ -192,6 +192,8 @@ interface Run {
   smallTrade: { gold: number; months: number }
   /** The Steppe's regiments of cataphracts in year 40. */
   cataphracts: number
+  /** On how many 1sts of the month of the first 20 years each great power held land and had no regiment. */
+  armyless: Map<string, number>
 }
 
 /** A line on each country's own prices, as shares of the good's value, its treasury, and last month's trade and tax. */
@@ -426,6 +428,7 @@ function run(seed: number, years: number): Run {
   const armyStart = new Map(MAJORS.map((c) => [c, armyFigures(state, c)]))
   const armyYear20 = new Map<string, [number, number]>()
   let cataphracts = 0
+  const armyless = new Map(MAJORS.map((c) => [c, 0]))
   const galleons = new Map<string, number>()
   const year20 = Math.min(20, years) * 365
   // Aidmir's slave rebellions: the great revolts its meters' slaveRebellion triggers start.
@@ -559,6 +562,13 @@ function run(seed: number, years: number): Run {
       for (const here of Object.values(state.countries)) {
         partners.made += toNumber(here.lastMonth?.luxuriesMade ?? 0)
         partners.wanted += toNumber(here.lastMonth?.luxuriesWanted ?? 0)
+      }
+    }
+    if (day + 1 <= 20 * 365 && fromDayNumber(rules.calendar, state.day).day === 1) {
+      for (const c of MAJORS) {
+        const regiments = armiesOf(state, c).reduce((n, a) => n + a.regiments.length, 0)
+        if (regiments === 0 && ownedBy(state, rules, c).length > 0)
+          armyless.set(c, armyless.get(c)! + 1)
       }
     }
     if (day + 1 === 40 * 365)
@@ -914,6 +924,7 @@ function run(seed: number, years: number): Run {
     partners,
     smallTrade,
     cataphracts,
+    armyless,
     built: new Map(
       [...buildingCounts(state)]
         .map(([id, n]): [string, number] => [id, n - (builtAtStart.get(id) ?? 0)])
@@ -1245,11 +1256,11 @@ mostSeeds('by year 20 at least 16 routes cross a border, one of them carrying mi
 })
 
 /**
- * On average over the seeds, and at least a quarter in each. Each seed was held to a third until Phase 21, when the
- * developer changed it: any change to the AI reshuffles every seed, and seed 2 fell from 34.1% to 31.8% while the
- * average over seeds 1 to 20 rose from 43% to 48%.
+ * On average over the seeds. It was a third, and a quarter in each seed, until the developer lowered it (Phase 22,
+ * 2027-01-01): the small kingdoms no longer buy minerals to make equipment nobody uses, which was most of what they
+ * bought. Over the seeds it ranges from a tenth to almost a half.
  */
-test('in year 20 routes bring a third of the minerals that countries mining none use', () => {
+test('in year 20 routes bring a tenth of the minerals that countries mining none use, on average', () => {
   if (YEARS < 20) return
   const shares = SEEDS.map((seed) => {
     const { oreBrought, oreUsed } = soak(seed).trade
@@ -1259,10 +1270,7 @@ test('in year 20 routes bring a third of the minerals that countries mining none
     )
     return share
   })
-  expect(shares.reduce((sum, share) => sum + share, 0) / shares.length).toBeGreaterThanOrEqual(
-    1 / 3,
-  )
-  expect(Math.min(...shares)).toBeGreaterThanOrEqual(1 / 4)
+  expect(shares.reduce((sum, share) => sum + share, 0) / shares.length).toBeGreaterThanOrEqual(0.1)
 }, 1_800_000)
 
 // Not in year 20 itself, as the spec first had it: Mercia has about four provinces and often one merchant, so it
@@ -1307,9 +1315,40 @@ mostSeeds('in year 20 the world makes no more than 1.5 times the luxuries it wan
   expect(made).toBeLessThanOrEqual(1.5 * wanted)
 })
 
-mostSeeds('in year 40 the Steppe fields at least 20 regiments of cataphracts', (seed) => {
+// At least 20 until the developer lowered it (Phase 22, 2027-01-01): what the small kingdoms paid the Steppe for
+// minerals had made it rich, and they no longer buy any for equipment nobody uses. The median over the seeds, not 8 of
+// 10 of them (the developer, 2027-01-02): worlds range from 3 to 57, and about one in seven falls short of 8.
+test('in year 40 the Steppe fields a median of at least 8 regiments of cataphracts', () => {
   if (YEARS < 40) return
-  expect(soak(seed).cataphracts).toBeGreaterThanOrEqual(20)
+  const fielded = SEEDS.map((seed) => {
+    const { cataphracts } = soak(seed)
+    console.log(`seed ${seed}: year 40: the Steppe fields ${cataphracts} regiments of cataphracts`)
+    return cataphracts
+  }).sort((a, b) => a - b)
+  const upper = Math.floor(fielded.length / 2)
+  const lower = Math.ceil(fielded.length / 2) - 1
+  expect((fielded[lower]! + fielded[upper]!) / 2).toBeGreaterThanOrEqual(8)
+}, 1_800_000)
+
+mostSeeds(
+  'in its first 20 years no great power goes without an army for over 12 months',
+  (seed) => {
+    if (YEARS < 20) return
+    const months = [...soak(seed).armyless]
+    console.log(
+      `seed ${seed}: months without an army: ${months.map(([c, n]) => `${c} ${n}`).join(', ')}`,
+    )
+    expect(months.filter(([, n]) => n > 12)).toEqual([])
+  },
+)
+
+mostSeeds('Muberk reaches Expand within 20 years', (seed) => {
+  if (YEARS < 20) return
+  const r = soak(seed)
+  const expand = r.stages.get('muberk')?.find((c) => c.to === 'expand')
+  const year = expand ? (expand.day - r.start) / 365 : Infinity
+  console.log(`seed ${seed}: Muberk reaches Expand in year ${year.toFixed(1)}`)
+  expect(year).toBeLessThanOrEqual(20)
 })
 
 test('the same seed gives the same world log', () => {

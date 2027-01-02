@@ -17,6 +17,14 @@ const weightsSchema = z.strictObject({
   safety: z.number(),
 })
 
+/** Each area's share of free income; they add up to 100. */
+const prioritiesSchema = z.strictObject({
+  army: share,
+  navy: share,
+  building: share,
+  trade: share,
+})
+
 const band = z.strictObject({ min: z.number(), max: z.number() })
 
 const temperamentSchema = z.strictObject({
@@ -39,7 +47,7 @@ const stageConditionSchema = z.union([
       conditions: z.array(conditionSchema).min(1),
       ifGone: z.boolean().default(false),
     }),
-    z.strictObject({ kind: z.literal('goldMonths'), months }),
+    z.strictObject({ kind: z.literal('builtPerProvince'), atLeast: z.number().positive() }),
     z.strictObject({ kind: z.literal('lostWar'), months }),
     z.strictObject({ kind: z.literal('federationAtWar'), is: z.boolean() }),
     z.strictObject({ kind: z.literal('ownsHomeRegion') }),
@@ -53,6 +61,7 @@ const stageSchema = z.strictObject({
   attacks: z.enum(['never', 'rivals', 'rivalsAndNeighbours']).optional(),
   ratio: ratio.optional(),
   weights: weightsSchema.partial().optional(),
+  priorities: prioritiesSchema.optional(),
   /** Regions it holds old claims on while in this stage. */
   claims: z.array(id).default([]),
   targets: z
@@ -72,15 +81,13 @@ const profileSchema = z.strictObject({
   attacks: z.enum(['never', 'rivals', 'rivalsAndNeighbours']),
   ratio,
   withoutClaim: z.boolean(),
-  armySharePercent: share,
-  warArmySharePercent: share,
+  priorities: prioritiesSchema,
   actionsPerMonth: z.number().int().min(0),
   prefers: z.enum(['provinces', 'trade']),
   tradeMinded: z.boolean(),
   research: z.array(z.enum(['production', 'military', 'government', 'commerce'])),
   advisors: z.array(id),
   embargoRivals: z.boolean(),
-  navySharePercent: share,
   guardsColonialLanes: z.boolean(),
   habits: z
     .strictObject({
@@ -129,6 +136,14 @@ export const aiSchema = z.strictObject({
     drawdownMonths: z.number().int().min(1),
   }),
   swapSharePercent: z.number().gt(0).max(100),
+  savings: z.strictObject({
+    limits: z.strictObject({ army: ratio, navy: ratio, building: ratio, trade: ratio }),
+    warPercent: share,
+    threatRatio: ratio,
+    threatPercent: share,
+    luxuriesBelowPercent: share,
+    unhappyPercent: share,
+  }),
   peace: z.strictObject({
     demandAt: z.number(),
     whiteAt: z.number(),
@@ -150,7 +165,6 @@ export const aiSchema = z.strictObject({
     equipmentShortWeight: ratio,
     mineralsYears: z.number().int().min(0),
     equipmentDrawdownMonths: z.number().int().min(1),
-    importBudgetPercent: ratio,
     importBelowPercent: share,
     routePaybackMonths: z.number().int().min(1),
     swapPercent: z.number().min(100),
@@ -158,7 +172,8 @@ export const aiSchema = z.strictObject({
     goodsFloor: z.number().min(0),
     shipMonths: z.number().int().min(1),
     shipsAtOnce: z.number().int().min(0),
-    luxuryBudgetPercent: ratio,
+    advisorSharePercent: ratio,
+    advisorHirePercent: ratio,
     middlemanPercent: z.number().min(100),
     middlemanChoices: z.number().int().min(1),
   }),

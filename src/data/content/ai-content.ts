@@ -1,9 +1,10 @@
-import { fixed, percent } from '../../sim/fixed'
+import { fixed, percent, type Fixed } from '../../sim/fixed'
 import type {
   AiProfile,
   AiRules,
   AiStage,
   AiWeights,
+  ByArea,
   MeterTarget,
   StageCondition,
   Temperament,
@@ -31,15 +32,13 @@ export function toAiRules(file: AiFile): AiRules {
       attacks: p.attacks,
       ratio: fixed(p.ratio),
       withoutClaim: p.withoutClaim,
-      armyShare: percent(p.armySharePercent),
-      warArmyShare: percent(p.warArmySharePercent),
+      priorities: toPriorities(p.priorities),
       actionsPerMonth: p.actionsPerMonth,
       prefers: p.prefers,
       tradeMinded: p.tradeMinded,
       research: p.research,
       advisors: p.advisors,
       embargoRivals: p.embargoRivals,
-      navyShare: percent(p.navySharePercent),
       guardsColonialLanes: p.guardsColonialLanes,
       habits: toHabits(p.habits),
       weights: toWeights({ ...file.choices.weights, ...p.weights }),
@@ -58,6 +57,14 @@ export function toAiRules(file: AiFile): AiRules {
     busyRatio: fixed(file.busyRatio),
     idleGold: { months: file.idleGold.months, drawdownMonths: file.idleGold.drawdownMonths },
     swapShare: percent(file.swapSharePercent),
+    savings: {
+      limits: byArea(file.savings.limits, fixed),
+      war: percent(file.savings.warPercent),
+      threatRatio: fixed(file.savings.threatRatio),
+      threat: percent(file.savings.threatPercent),
+      luxuriesBelow: percent(file.savings.luxuriesBelowPercent),
+      unhappy: percent(file.savings.unhappyPercent),
+    },
     peace: {
       demandAt: fixed(file.peace.demandAt),
       whiteAt: fixed(file.peace.whiteAt),
@@ -79,7 +86,6 @@ export function toAiRules(file: AiFile): AiRules {
       equipmentShortWeight: fixed(file.economy.equipmentShortWeight),
       mineralsYears: file.economy.mineralsYears,
       equipmentDrawdownMonths: file.economy.equipmentDrawdownMonths,
-      importBudget: percent(file.economy.importBudgetPercent),
       importBelow: percent(file.economy.importBelowPercent),
       routePaybackMonths: file.economy.routePaybackMonths,
       swap: percent(file.economy.swapPercent),
@@ -87,7 +93,8 @@ export function toAiRules(file: AiFile): AiRules {
       goodsFloor: fixed(file.economy.goodsFloor),
       shipMonths: file.economy.shipMonths,
       shipsAtOnce: file.economy.shipsAtOnce,
-      luxuryBudget: percent(file.economy.luxuryBudgetPercent),
+      advisorShare: percent(file.economy.advisorSharePercent),
+      advisorHireShare: percent(file.economy.advisorHirePercent),
       middleman: percent(file.economy.middlemanPercent),
       middlemanChoices: file.economy.middlemanChoices,
     },
@@ -102,6 +109,16 @@ export function toAiRules(file: AiFile): AiRules {
 }
 
 type ProfileFile = AiFile['profiles'][number]
+type PrioritiesFile = ProfileFile['priorities']
+
+const byArea = (p: PrioritiesFile, to: (n: number) => Fixed): ByArea => ({
+  army: to(p.army),
+  navy: to(p.navy),
+  building: to(p.building),
+  trade: to(p.trade),
+})
+
+const toPriorities = (p: PrioritiesFile): ByArea => byArea(p, percent)
 
 function toWeights(w: AiFile['choices']['weights']): AiWeights {
   return {
@@ -156,9 +173,10 @@ function toStageCondition(c: StageFile['next'][number]['when'][number]): StageCo
         conditions: c.conditions.map(toCondition),
         ifGone: c.ifGone,
       }
-    case 'goldMonths':
+    case 'builtPerProvince':
+      return { kind: 'builtPerProvince', atLeast: fixed(c.atLeast) }
     case 'lostWar':
-      return { kind: c.kind, months: c.months }
+      return { kind: 'lostWar', months: c.months }
     case 'federationAtWar':
       return { kind: 'federationAtWar', is: c.is }
     case 'ownsHomeRegion':
@@ -181,6 +199,7 @@ function toStage(st: StageFile): AiStage {
         Object.entries(w).map(([k, v]) => [k, fixed(v)]),
       ) as Partial<AiWeights>,
     }),
+    ...(st.priorities && { priorities: toPriorities(st.priorities) }),
     claims: st.claims,
     targets: {
       only: st.targets.only ?? null,
@@ -256,6 +275,19 @@ export function checkAi(
         }
       }
     })
+    const sums: [path: string, priorities: PrioritiesFile | undefined][] = [
+      [`profiles.${i}`, p.priorities],
+      ...p.stages.map((st, j): [string, PrioritiesFile | undefined] => [
+        `profiles.${i}.stages.${j}`,
+        st.priorities,
+      ]),
+    ]
+    for (const [path, shares] of sums) {
+      if (!shares) continue
+      const sum = shares.army + shares.navy + shares.building + shares.trade
+      if (Math.abs(sum - 100) > 1e-6)
+        report(AI_FILE, `${path}.priorities`, `adds up to ${sum}, not 100`)
+    }
     const stageIds = new Set(p.stages.map((st) => st.id))
     p.stages.forEach((st, j) => {
       if (p.stages.findIndex((other) => other.id === st.id) !== j) {
@@ -324,7 +356,7 @@ export function checkAiStages(
               report(AI_FILE, path, `unknown country "${c.country}"`)
             checkConditions(c.conditions, known, AI_FILE, path, report)
           } else if (
-            c.kind !== 'goldMonths' &&
+            c.kind !== 'builtPerProvince' &&
             c.kind !== 'lostWar' &&
             c.kind !== 'federationAtWar' &&
             c.kind !== 'ownsHomeRegion'

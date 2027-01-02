@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { bestRouteValues, mineralWorth, routeValue, shipsMonthly } from './ai-route-value'
+import {
+  bestRouteValues,
+  mineralWorth,
+  offerWorth,
+  routeValue,
+  sellsNow,
+  shipsMonthly,
+} from './ai-route-value'
+import { emptyLedger } from './economy-state'
 import { fixed, mul, mulWide, percent, ratio } from './fixed'
 import { newRoute, routeForecast, type RouteOffer } from './forecast'
 import { newGame, type GameRules, type GameState } from './game'
@@ -129,9 +137,17 @@ function smithy(): GameState {
   return setStock(s, 'east', 'minerals', fixed(1_000_000))
 }
 
+/** `s` with a route of south's selling `good` to north, which moved `moved` last month. */
+function selling(s: GameState, good: TradeGood, moved = 1): GameState {
+  const o = offer('sell', good, 'north')
+  const lastMonth = { moved: fixed(moved), gold: 0, tariff: 0 }
+  const route = { ...newRoute(s, rules, 'south', o, 1), id: 'sale', lastMonth }
+  return { ...s, trade: { ...s.trade, routes: [...s.trade.routes, route] } }
+}
+
 test('minerals are worth buying for a workshop with a buyer for its equipment, not without', () => {
   const buy = offer('buy', 'minerals')
-  const none = smithy()
+  const none = selling(smithy(), 'equipment')
   expect(mineralWorth(none, rules, 'south')).toBe(0)
   expect(value(none, buy)).toBe(0)
   // North wants equipment, at 1.5 times its value: 5 minerals make 5 equipment.
@@ -147,13 +163,26 @@ test('minerals are worth buying for a workshop with a buyer for its equipment, n
   const { grown } = forecast(wanting, buy)
   expect(grown.units).toBeGreaterThan(0)
   expect(value(wanting, buy)).toBe(mulWide(grown.units, worth) + grown.gold + grown.tariff)
+  // Sold by no route of south's last month, its equipment counts for nothing, though north would buy it.
+  for (const unsold of [smithy(), selling(smithy(), 'equipment', 0), selling(smithy(), 'goods')]) {
+    const buyer = withMarket(
+      setStock(unsold, 'north', 'equipment', 0),
+      rules,
+      'north',
+      {},
+      { equipment: 1.5 },
+    )
+    expect(sellsNow(buyer, 'south', 'equipment')).toBe(false)
+    expect(mineralWorth(buyer, rules, 'south')).toBe(0)
+  }
+  expect(sellsNow(none, 'south', 'equipment')).toBe(true)
   // Wanted at home, it counts at its value.
-  const armed = setStock(none, 'south', 'equipment', 0)
+  const armed = setStock(smithy(), 'south', 'equipment', 0)
   expect(mineralWorth(armed, rules, 'south')).toBe(rules.trade.values.equipment)
 })
 
 test('a buyer that is a rival, blocked or refusing imports gives equipment no worth', () => {
-  const wanting = setStock(smithy(), 'north', 'equipment', 0)
+  const wanting = setStock(selling(smithy(), 'equipment'), 'north', 'equipment', 0)
   expect(mineralWorth(wanting, rules, 'south')).toBeGreaterThan(0)
   const rivals = withEast()
   expect(mineralWorth(wanting, rivals, 'south')).toBe(0)
@@ -387,27 +416,23 @@ test('food bought in a crisis through waters where pirates sail counts only on t
   expect(crisis(3, true)).toBeGreaterThan(0)
 })
 
-/** `rules` with a luxuries budget that never binds. */
-const spending = open((r) => {
-  r.ai = { ...r.ai, economy: { ...r.ai.economy, luxuryBudget: fixed(100) } }
-})
 const buying = offer('buy', 'luxuries')
-const buyingWorth = (s: GameState) => value(s, buying, spending)
+const buyingWorth = (s: GameState) => value(s, buying)
 
 /** South lacking `lacks` luxuries a day beside an east that makes `made`, some of its own `kinds`. */
 function luxuryMarket(lacks: number, made: number, kinds = {}, east = 0.8, south = 1.2) {
-  let s = withLuxuriesToday(world(spending), 'south', { made: 5, wanted: 5 + lacks })
+  let s = withLuxuriesToday(world(), 'south', { made: 5, wanted: 5 + lacks })
   s = withLuxuriesToday(s, 'east', { made, kinds })
-  s = withMarket(s, spending, 'east', {}, { luxuries: east })
-  return withMarket(s, spending, 'south', {}, { luxuries: south })
+  s = withMarket(s, rules, 'east', {}, { luxuries: east })
+  return withMarket(s, rules, 'south', {}, { luxuries: south })
 }
 
 test('buying luxuries is worth what its people lack, at its own price, less what they cost', () => {
   const s = luxuryMarket(4, 100)
-  const { grown } = forecast(s, buying, spending)
+  const { grown } = forecast(s, buying)
   // 4 a day, 30 days: 120 a month, at 1.2 of their value for 0.8 of it, and a tariff on that.
   expect(grown.units).toBe(fixed(120))
-  const own = mulWide(fixed(120), priceOf(s, spending, 'south', 'luxuries'))
+  const own = mulWide(fixed(120), priceOf(s, rules, 'south', 'luxuries'))
   expect(buyingWorth(s)).toBe(own + grown.gold + grown.tariff)
   expect(buyingWorth(s)).toBeGreaterThan(0)
 })
@@ -415,10 +440,10 @@ test('buying luxuries is worth what its people lack, at its own price, less what
 test('a rare kind is worth half as much again', () => {
   // Spices from east, which south doesn't make: at one price and half again dearer, 1.5 to its people.
   const s = luxuryMarket(6, 100, { spices: 100 })
-  const { grown } = forecast(s, buying, spending)
+  const { grown } = forecast(s, buying)
   // 4 of them fill a lack of 6.
   expect(grown.units).toBe(fixed(120))
-  const own = mulWide(mulWide(fixed(120), priceOf(s, spending, 'south', 'luxuries')), fixed(1.5))
+  const own = mulWide(mulWide(fixed(120), priceOf(s, rules, 'south', 'luxuries')), fixed(1.5))
   expect(buyingWorth(s)).toBe(own + grown.gold + grown.tariff)
 })
 
@@ -426,4 +451,20 @@ test('it buys none when its people have all they want, or when they are dearer t
   expect(buyingWorth(luxuryMarket(0, 100))).toBe(0)
   expect(buyingWorth(luxuryMarket(4, 0))).toBe(0)
   expect(buyingWorth(luxuryMarket(4, 100, {}, 1.6, 1.2))).toBe(0)
+})
+
+test("with its month's imports spent, a route buying is worth nothing", () => {
+  const s = luxuryMarket(4, 100)
+  const none = { army: 0, navy: 0, building: 0, trade: 0 }
+  const savings = { shares: none, saved: { ...none, trade: fixed(30) }, counted: none }
+  const bought = (gold: number): GameState => {
+    const here = s.countries.south!
+    const lastMonth = { ...(here.lastMonth ?? emptyLedger()), imports: fixed(gold) }
+    return { ...s, countries: { ...s.countries, south: { ...here, savings, lastMonth } } }
+  }
+  expect(offerWorth(bought(29), rules, 'south', buying)).toBeGreaterThan(0)
+  expect(offerWorth(bought(30), rules, 'south', buying)).toBe(0)
+  // Food in a crisis is bought all the same.
+  const hungry = setStock(setStock(bought(30), 'south', 'food', 0), 'east', 'food', fixed(1e6))
+  expect(offerWorth(hungry, rules, 'south', offer('buy', 'food'))).toBeGreaterThan(0)
 })

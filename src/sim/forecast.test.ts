@@ -188,9 +188,12 @@ test('buying costs gold, has no payback, and is worth its units at our own price
 test('the buyer pays only from the gold it may spend', () => {
   const poor = setStock(wanting(1), 'south', 'gold', 0)
   expect(routeForecast(poor, rules, 'north', sell('minerals'))!.first.units).toBe(0)
-  // An AI's imports are held to its budget: 30% of its month of tax.
+  // An AI's imports are held to what it saved for trade.
   let s = market(world(rules, 'south'), 'north', { minerals: [0, 1000] })
   s = setStock(setStock(s, 'south', 'minerals', 1e12), 'north', 'minerals', 0)
+  const none = { army: 0, navy: 0, building: 0, trade: 0 }
+  const savings = { shares: none, saved: { ...none, trade: fixed(5) }, counted: none }
+  s = { ...s, countries: { ...s.countries, north: { ...s.countries.north!, savings } } }
   const ai = routeForecast(s, rules, 'north', buy('minerals'))!
   const mine = routeForecast({ ...s, player: 'north' }, rules, 'north', buy('minerals'))!
   expect(-ai.grown.gold).toBeLessThan(-mine.grown.gold)

@@ -5,6 +5,7 @@ import {
   economyOutlook,
   projectValue,
   settingMoves,
+  wageRoom,
   wantedTaxLevel,
 } from './ai-economy'
 import { bestRouteValues } from './ai-route-value'
@@ -16,7 +17,7 @@ import {
   type BuildCommand,
   type Command,
 } from './commands'
-import { emptyLedger, expensesOf, fullyStaffed } from './economy-state'
+import { emptyLedger, fullyStaffed } from './economy-state'
 import { aiDay } from './ai'
 import { fromDayNumber } from './calendar'
 import { fixed, mul, ONE, percent, ratio } from './fixed'
@@ -339,7 +340,7 @@ test("equipment counts equipmentShortWeight times while the stock is below what'
   const s = addArmy(game(), rules, 'army-1', 'north', 'a', ['knight'])
   const army = s.military.armies['army-1']!
   const waiting: GameState = {
-    ...s,
+    ...sellingEquipment(s, 'north'),
     military: {
       ...s.military,
       armies: {
@@ -375,11 +376,46 @@ test("equipment counts equipmentShortWeight times while the stock is below what'
   )
 })
 
+/** `s` with a route of `country`'s that sold some equipment to south last month. */
+function sellingEquipment(s: GameState, country: string): GameState {
+  const route = {
+    id: 'sale',
+    owner: country,
+    kind: 'international',
+    partner: 'south',
+    good: 'equipment',
+    direction: 'sell',
+    merchants: 1,
+    relationship: 0,
+    stopped: false,
+    since: s.day,
+    month: { moved: 0, gold: 0, tariff: 0 },
+    lastMonth: { moved: fixed(1), gold: fixed(1), tariff: 0 },
+    limit: null,
+  } as GameState['trade']['routes'][number]
+  return { ...s, trade: { ...s.trade, routes: [...s.trade.routes, route] } }
+}
+
+test('equipment it neither wants nor sells is worth nothing in a new workshop', () => {
+  const workshop: BuildCommand = { type: 'build', province: 'a', building: 'workshop' }
+  // No equipped regiment, and in stock the 500 it wants whatever its army.
+  const wanting = setStock(game(), 'north', 'minerals', fixed(10_000))
+  expect(economyOutlook(wanting, rules, 'north').equipmentIdle).toBe(false)
+  const s = setStock(wanting, 'north', 'equipment', rules.trade.stocks.equipment.wantPlus)
+  const idle = setStock(s, 'north', 'equipment', fixed(1_000_000))
+  const at = (t: GameState) => projectValue(t, rules, 'north', workshop)
+  expect(economyOutlook(s, rules, 'north').equipmentIdle).toBe(true)
+  expect(at(s)).toBe(at(idle))
+  const selling = sellingEquipment(s, 'north')
+  expect(economyOutlook(selling, rules, 'north').equipmentIdle).toBe(false)
+  expect(at(selling) - at(s)).toBe(30 * mul(fixed(5), rules.trade.values.equipment))
+})
+
 test("a workshop's equipment is worth nothing while the stock is in surplus", () => {
   // A knight uses 15 a month: 3 years of it is 540, and the floor 500 more.
   const workshop: BuildCommand = { type: 'build', province: 'a', building: 'workshop' }
   const s = setStock(
-    addArmy(game(), rules, 'army-1', 'north', 'a', ['knight']),
+    sellingEquipment(addArmy(game(), rules, 'army-1', 'north', 'a', ['knight']), 'north'),
     'north',
     'minerals',
     fixed(10_000),
@@ -394,9 +430,9 @@ test("a workshop's equipment is worth nothing while the stock is in surplus", ()
   )
 })
 
-test('a country with no equipped regiments still values equipment below the floor', () => {
+test('a country with no equipped regiments values what it sells while its stock is below the floor', () => {
   const workshop: BuildCommand = { type: 'build', province: 'a', building: 'workshop' }
-  const s = setStock(game(), 'north', 'minerals', fixed(10_000))
+  const s = setStock(sellingEquipment(game(), 'north'), 'north', 'minerals', fixed(10_000))
   const at = (stock: number) =>
     projectValue(setStock(s, 'north', 'equipment', stock), rules, 'north', workshop)
   expect(at(fixed(500))).toBe(at(0))
@@ -431,14 +467,24 @@ test('a workshop with no minerals to work is worth nothing', () => {
   expect(all - half).toBe(30 * (mul(fixed(2.5), goods) + mul(mul(fixed(2.5), equipment), fixed(3))))
 })
 
-/** `s` with `country`'s last month: 30 days, its people wanting `wanted` luxuries a day and getting `got`. */
-function luxuriesLastMonth(s: GameState, country: string, wanted: number, got: number): GameState {
+/**
+ * `s` with `country`'s last month: 30 days, its people wanting `wanted` luxuries a day, its provinces making `got`
+ * and its routes selling `sold` of those.
+ */
+function luxuriesLastMonth(
+  s: GameState,
+  country: string,
+  wanted: number,
+  got: number,
+  sold = 0,
+): GameState {
   const ledger = emptyLedger()
   const lastMonth = {
     ...ledger,
     days: 30,
     luxuriesWanted: 30 * fixed(wanted),
     luxuriesMade: 30 * fixed(got),
+    luxuriesSold: 30 * fixed(sold),
   }
   return { ...s, countries: { ...s.countries, [country]: { ...s.countries[country]!, lastMonth } } }
 }
@@ -574,36 +620,49 @@ test("a fortress is worth fortressGoldPerMonth on a rival's border, nothing else
   )
 })
 
-/** `country` with last month's bills: upkeep 2 and armies 1 gold. */
-function billed(s: GameState, country: string): GameState {
-  const ledger = emptyLedger()
-  const lastMonth = { ...ledger, gold: { ...ledger.gold, upkeep: -fixed(2), armies: -fixed(1) } }
-  return { ...s, countries: { ...s.countries, [country]: { ...s.countries[country]!, lastMonth } } }
+/** South with `building` gold saved for building and 1000 for its army, with no more in its treasury. */
+function savedFor(s: GameState, building: number): GameState {
+  const none = { army: 0, navy: 0, building: 0, trade: 0 }
+  const savings = {
+    shares: none,
+    saved: { ...none, army: fixed(1000), building },
+    counted: none,
+  }
+  const south = { ...s.countries.south!, savings }
+  return setStock(
+    { ...s, countries: { ...s.countries, south } },
+    'south',
+    'gold',
+    fixed(1000) + building,
+  )
 }
 
-test("the AI builds nothing while its gold doesn't cover 6 months of expenses plus the cost", () => {
-  const s = setStock(billed(game(), 'south'), 'south', 'goods', fixed(10000))
-  expect(expensesOf(s, 'south')).toBe(fixed(3))
+test("the best project is paid from building's savings", () => {
+  // Bills of 3 gold a month: it keeps no months of them back.
+  const ledger = emptyLedger()
+  const lastMonth = { ...ledger, gold: { ...ledger.gold, upkeep: -fixed(2), armies: -fixed(1) } }
+  let s = setStock(game(), 'south', 'goods', fixed(10000))
+  s = { ...s, countries: { ...s.countries, south: { ...s.countries.south!, lastMonth } } }
   const best = buildMove(setStock(s, 'south', 'gold', fixed(10000)), rules, 'south')
   expect(best).not.toBeNull()
   const cost = commandCost(s, rules, best as BuildCommand).gold
-  const enough = 6 * fixed(3) + cost
-  expect(buildMove(setStock(s, 'south', 'gold', enough - 1), rules, 'south')).toBeNull()
-  expect(buildMove(setStock(s, 'south', 'gold', enough + 1), rules, 'south')).toEqual(best)
+  expect(buildMove(savedFor(s, cost), rules, 'south')).toEqual(best)
+  expect(buildMove(savedFor(s, cost - 1), rules, 'south')).toBeNull()
 })
 
-test('while equipment is short, a workshop needs only its cost, not the reserve', () => {
-  // South: a knight waiting on equipment, minerals to work, and gold for a workshop but not the reserve too.
-  let s = setStock(billed(game(), 'south'), 'south', 'goods', fixed(10000))
+test('while equipment is short, a workshop may use any savings', () => {
+  // South: a knight waiting on equipment, and minerals to work.
+  let s = setStock(game(), 'south', 'goods', fixed(10000))
   s = addArmy(s, rules, 'army-1', 'south', 'c', ['knight'])
   s = setStock(s, 'south', 'minerals', fixed(10_000))
   const workshop: BuildCommand = { type: 'build', province: 'c', building: 'workshop' }
   const cost = commandCost(s, rules, workshop).gold
-  expect(buildMove(setStock(s, 'south', 'gold', cost), rules, 'south')).toEqual(workshop)
-  expect(buildMove(setStock(s, 'south', 'gold', cost - 1), rules, 'south')).toBeNull()
-  // With its equipment stocked, the reserve holds again.
-  const stocked = setStock(setStock(s, 'south', 'gold', cost), 'south', 'equipment', fixed(1000))
-  expect(buildMove(stocked, rules, 'south')).toBeNull()
+  const none = savedFor(s, 0)
+  expect(buildMove(setStock(none, 'south', 'gold', cost), rules, 'south')).toEqual(workshop)
+  expect(buildMove(setStock(none, 'south', 'gold', cost - 1), rules, 'south')).toBeNull()
+  // With its equipment stocked, only building's savings count again.
+  const stocked = setStock(none, 'south', 'equipment', fixed(1000))
+  expect(buildMove(setStock(stocked, 'south', 'gold', cost), rules, 'south')).toBeNull()
 })
 
 test('the think starts the best-paying project, one a month', () => {
@@ -633,8 +692,14 @@ test('the think starts the best-paying project, one a month', () => {
   )
 })
 
-/** `country`'s last month with its gold changed by `rise`, and treasury candidates of these stats. */
-function hiring(s: GameState, country: string, rise: number, stats: number[]): GameState {
+/** `country`'s last month with `tax` earned and `armies` paid, and treasury candidates of these stats. */
+function hiring(
+  s: GameState,
+  country: string,
+  tax: number,
+  stats: number[],
+  armies = 0,
+): GameState {
   const ledger = emptyLedger()
   const here = s.countries[country]!
   const { names } = rules.advisors
@@ -645,31 +710,68 @@ function hiring(s: GameState, country: string, rise: number, stats: number[]): G
     family: names.family[0]!,
     stat,
   }))
+  const gold = { ...ledger.gold, tax: fixed(tax), armies: -fixed(armies) }
   const changed = {
     ...here,
-    lastMonth: { ...ledger, gold: { ...ledger.gold, tax: fixed(rise) } },
+    lastMonth: { ...ledger, gold },
     candidates: { ...here.candidates, treasury },
   }
   return { ...s, countries: { ...s.countries, [country]: changed } }
 }
 
 test("the AI hires the best wanted candidate when last month's gold rose by more than the salary", () => {
-  expect(advisorMove(hiring(game(), 'south', 5, [2, 4]), rules, 'south')).toEqual({
+  expect(advisorMove(hiring(game(), 'south', 16, [2, 4]), rules, 'south')).toEqual({
     type: 'hireAdvisor',
     advisor: 'treasury-1',
   })
 })
 
 test('it hires none when the salary would leave its gold falling', () => {
-  expect(advisorMove(hiring(game(), 'south', 3, [4, 2]), rules, 'south')).toEqual({
+  expect(advisorMove(hiring(game(), 'south', 16, [4, 2], 13), rules, 'south')).toEqual({
     type: 'hireAdvisor',
     advisor: 'treasury-1',
   })
-  expect(advisorMove(hiring(game(), 'south', 0, [4, 2]), rules, 'south')).toBeNull()
+  expect(advisorMove(hiring(game(), 'south', 16, [4, 2], 16), rules, 'south')).toBeNull()
+})
+
+test('it hires none whose wage passes a quarter of its income', () => {
+  // 25% of 9 is 2.25.
+  expect(advisorMove(hiring(game(), 'south', 9, [4, 2]), rules, 'south')).toEqual({
+    type: 'hireAdvisor',
+    advisor: 'treasury-1',
+  })
+  expect(advisorMove(hiring(game(), 'south', 9, [4]), rules, 'south')).toBeNull()
+  // The wages it pays already count: with a marshal of 1, 1.25 are left.
+  const paying = withAdvisor(hiring(game(), 'south', 9, [2]), 'south', 'marshal', 1)
+  expect(advisorMove(paying, rules, 'south')).toBeNull()
+})
+
+test('between the limits to hire and to fire, it keeps the advisor it has but hires no such', () => {
+  // A wage of 3 from an income of 10: over a quarter, under a third.
+  expect(advisorMove(hiring(game(), 'south', 10, [3]), rules, 'south')).toBeNull()
+  const paying = withAdvisor(hiring(game(), 'south', 10, []), 'south', 'treasury', 3)
+  const rich = setStock({ ...paying, player: 'north' }, 'south', 'gold', fixed(1000))
+  const days = Array.from({ length: 28 }, (_, d) => aiDay({ ...rich, day: rich.day + d }, rules))
+  for (const s of days) expect(s.countries.south!.advisors.treasury?.stat).toBe(3)
+})
+
+test("its advisors' wages are weighed against its income after its other bills", () => {
+  const s = withAdvisor(hiring(game(), 'south', 20, []), 'south', 'treasury', 4)
+  const room = (lines: Partial<GameState['countries'][string]['month']['gold']>) => {
+    const here = s.countries.south!
+    const gold = { ...here.lastMonth!.gold, ...lines }
+    const south = { ...here, lastMonth: { ...here.lastMonth!, gold } }
+    return wageRoom({ ...s, countries: { ...s.countries, south } }, rules, 'south', percent(33))
+  }
+  expect(room({})).toBe(fixed(6.6 - 4))
+  // Buildings cost 5; the wages themselves, and the army's pay, don't count.
+  expect(room({ upkeep: -fixed(5) })).toBe(fixed(4.95 - 4))
+  expect(room({ advisors: -fixed(4), armies: -fixed(10) })).toBe(fixed(6.6 - 4))
+  expect(room({ upkeep: -fixed(50) })).toBe(-fixed(4))
 })
 
 test('a filled post or an unwanted type is never hired', () => {
-  const filled = withAdvisor(hiring(game(), 'south', 10, [2, 4]), 'south', 'treasury', 1)
+  const filled = withAdvisor(hiring(game(), 'south', 40, [2, 4]), 'south', 'treasury', 1)
   expect(advisorMove(filled, rules, 'south')).toBeNull()
   const wantsNone = withRules((x) => {
     x.ai = {
@@ -677,7 +779,7 @@ test('a filled post or an unwanted type is never hired', () => {
       profiles: x.ai.profiles.map((p) => (p.id === 'southern' ? { ...p, advisors: [] } : p)),
     }
   })
-  expect(advisorMove(hiring(game(), 'south', 10, [2, 4]), wantsNone, 'south')).toBeNull()
+  expect(advisorMove(hiring(game(), 'south', 40, [2, 4]), wantsNone, 'south')).toBeNull()
 })
 
 /** `withEast` with north no rival of south's and 30 gold a merchant: the base game's load of 10 minerals a day. */
@@ -746,6 +848,19 @@ test("a country with no ore counts one merchant's load when a partner can spare 
   expect(found(building('workshop'))).toBe(0)
   expect(found(building('artisan_guild'))).toBe(0)
   expect(found(building('farm'))).toBe(fixed(10))
+})
+
+test("ore from a new route counts only if trade can pay for a merchant's worth", () => {
+  const s = oreless(100_000, ['merchant_guild'])
+  const none = { army: 0, navy: 0, building: 0, trade: 0 }
+  const ore = (trade: number) => {
+    const savings = { shares: none, saved: { ...none, trade }, counted: none }
+    const south = { ...s.countries.south!, savings }
+    const t = { ...s, countries: { ...s.countries, south } }
+    return outlookOf(t).mineralsForWorkshops
+  }
+  expect(ore(trading.trade.merchantGoldPerMonth)).toBe(fixed(10))
+  expect(ore(trading.trade.merchantGoldPerMonth - 1)).toBe(0)
 })
 
 test('with no merchant free, a merchant guild is worth the best routes its merchants could open', () => {
@@ -826,9 +941,17 @@ test('a guild on a luxury province is worth three plain ones', () => {
   expect(luxuries(of('spices'))).toBe(30 * mul(fixed(15), rules.trade.values.luxuries))
 })
 
-/** South, with a merchant guild's two merchants, its people wanting and getting these luxuries a day last month. */
-const sellingLuxuries = (got: number, eastWants: number, buildings = ['merchant_guild']) => {
-  const s = luxuriesLastMonth(oreless(0, buildings), 'south', 20, got)
+/**
+ * South, with a merchant guild's two merchants, its people wanting 20 luxuries a day last month and making `got`, all
+ * past their want sold abroad.
+ */
+const sellingLuxuries = (
+  got: number,
+  eastWants: number,
+  buildings = ['merchant_guild'],
+  sold = Math.max(0, got - 20),
+) => {
+  const s = luxuriesLastMonth(oreless(0, buildings), 'south', 20, got, sold)
   return withLuxuriesToday(withLuxuriesToday(s, 'north', {}), 'east', { wanted: eastWants })
 }
 
@@ -840,6 +963,18 @@ test('luxuries past its own want count up to what its merchants can carry', () =
   expect(outlookOf(sellingLuxuries(50, 50)).luxuriesRoom).toBe(0)
   // Short of them itself, the larger of the two.
   expect(outlookOf(sellingLuxuries(17, 50)).luxuriesRoom).toBe(fixed(20))
+})
+
+test('no guild for export while luxuries lie unsold', () => {
+  const room = (got: number, sold: number) =>
+    outlookOf(sellingLuxuries(got, 50, ['merchant_guild'], sold)).luxuriesRoom
+  // 4 a day past its want. Half a unit left over is no pile.
+  expect(room(24, 4)).toBe(fixed(16))
+  expect(room(24, 3.5)).toBe(fixed(16))
+  expect(room(24, 3.4)).toBe(0)
+  expect(room(24, 0)).toBe(0)
+  // Having sold all 24, its people got none: what they lack still counts.
+  expect(room(24, 24)).toBe(fixed(20))
 })
 
 test('luxuries to sell count no more than what partners in reach want', () => {

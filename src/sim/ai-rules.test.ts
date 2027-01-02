@@ -124,3 +124,13 @@ test('a stage naming its own faction as rivals doesn’t make the country its ow
   expect(rivalOf(s, r, 'south', 'north')).toBe(true)
   expect(rivalOf(newGame(r, 1, null), r, 'south', 'north')).toBe(false)
 })
+
+test('a stage’s priorities replace its profile’s', () => {
+  const armed = { army: fixed(0.6), navy: 0, building: fixed(0.2), trade: fixed(0.2) }
+  const r = aiWith([
+    testProfile('southern', { stages: [stage('calm'), stage('bold', { priorities: armed })] }),
+  ])
+  const s = newGame(r, 1, null)
+  expect(profileOf(s, r, 'south').priorities).toEqual(testProfile('southern').priorities)
+  expect(profileOf(inStage(s, 'south', 'bold'), r, 'south').priorities).toEqual(armed)
+})

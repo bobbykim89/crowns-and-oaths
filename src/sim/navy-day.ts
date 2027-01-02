@@ -1,4 +1,5 @@
 import { admiralsAge, payAdmirals } from './admirals'
+import { available } from './ai-savings'
 import { fromDayNumber } from './calendar'
 import { outsideEconomy } from './economy-state'
 import type { GameRules, GameState } from './game'
@@ -359,7 +360,7 @@ export function stationDay(state: GameState, rules: GameRules): GameState {
 
 /**
  * Each military port below its target of a type orders one replacement of it at a time at its province's
- * shipyard, paid in full as a warship by the port's owner; or waits, with why.
+ * shipyard, paid in full as a warship by the port's owner, an AI's from its navy's savings; or waits, with why.
  */
 export function replacementsDay(state: GameState, rules: GameRules): GameState {
   let s = state
@@ -383,7 +384,9 @@ export function replacementsDay(state: GameState, rules: GameRules): GameState {
         break
       }
       const cost = orderCost(rules, owner, type, true)
-      const problem = fullProblem(s, rules, port) ?? costProblem(s, owner, cost)
+      // An AI's navy pays from its own savings; the player has none, and pays from the treasury.
+      const gold = available(s, owner, 'navy')
+      const problem = fullProblem(s, rules, port) ?? costProblem(s, owner, cost, gold)
       if (problem) {
         waiting ??= problem.reason.replace('ui.navy.refusal.', 'ui.navy.waiting.')
         continue
