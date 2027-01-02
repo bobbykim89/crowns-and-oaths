@@ -7,7 +7,7 @@ import { integrationMove } from './ai-integration'
 import { diplomacyMove } from './ai-diplomacy'
 import { decisionMove, meterCrisisMove } from './ai-factions'
 import { fleetMoves } from './ai-fleets'
-import { advisorMove, buildMove, settingMoves } from './ai-economy'
+import { advisorMove, buildMove, settingMoves, wageRoom } from './ai-economy'
 import { admiralMove, navyCrisisMoves, navySettingMoves, portMove, shipMove } from './ai-navy'
 import { equipmentRouteMove, foodRouteMove, importStops, isInvestment, routeMove } from './ai-trade'
 import { investFee, withSavings } from './ai-savings'
@@ -53,18 +53,18 @@ function tryCommand(
 }
 
 /**
- * The crisis a think handles first. In debt, it fires its costliest advisor (ties by type), one a think, and
- * dismisses every commander leading no army. Then spending (regiments and commanders' salaries) over its army
- * budget while the gold can't carry `reserveMonths` of it, in debt included. It sheds down to the budget at once: commanders
- * leading no army (the costliest first), then mercenary regiments, then the weakest regiments, a commander
- * whose army is gone dismissed with it. Only what can go counts: a regiment fighting a battle stays, and the
- * savings come from the next one.
+ * The crisis a think handles first. In debt, or paying its advisors more than it may (`wageRoom`), it fires the
+ * costliest (ties by type), one a think. In debt it dismisses every commander leading no army. Then spending
+ * (regiments and commanders' salaries) over its army budget while the gold can't carry `reserveMonths` of it, in debt
+ * included. It sheds down to the budget at once: commanders leading no army (the costliest first), then mercenary
+ * regiments, then the weakest regiments, a commander whose army is gone dismissed with it. Only what can go counts: a
+ * regiment fighting a battle stays, and the savings come from the next one.
  */
 function crisisMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const here = state.countries[country]!
   const gold = here.stock.gold
   const moves: Command[] = []
-  if (gold < 0) {
+  if (gold < 0 || wageRoom(state, rules, country) < 0) {
     let costliest: { type: string; stat: number } | null = null
     for (const type of rules.advisors.types) {
       const advisor = here.advisors[type.id]

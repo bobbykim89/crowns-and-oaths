@@ -203,6 +203,7 @@ test('ai.json gives each profile its trade-mindedness, research, advisors and em
     goodsFloor: fixed(1000),
     shipMonths: 24,
     shipsAtOnce: 2,
+    advisorShare: percent(33),
     middleman: percent(125),
     middlemanChoices: 3,
   })

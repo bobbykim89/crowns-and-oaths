@@ -186,6 +186,8 @@ export interface AiEconomyRules {
   shipMonths: number
   /** The most cargo ships the AI has on order at once. */
   shipsAtOnce: number
+  /** The share of its income after its other bills that a country's advisors may cost a month. */
+  advisorShare: Fixed
   /** A middleman route brings each merchant at least this many times what the best other new route would. */
   middleman: Fixed
   /** For each good it weighs middleman routes from this many cheapest sellers to as many best buyers. */

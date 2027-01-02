@@ -5,6 +5,7 @@ import {
   economyOutlook,
   projectValue,
   settingMoves,
+  wageRoom,
   wantedTaxLevel,
 } from './ai-economy'
 import { bestRouteValues } from './ai-route-value'
@@ -691,8 +692,14 @@ test('the think starts the best-paying project, one a month', () => {
   )
 })
 
-/** `country`'s last month with its gold changed by `rise`, and treasury candidates of these stats. */
-function hiring(s: GameState, country: string, rise: number, stats: number[]): GameState {
+/** `country`'s last month with `tax` earned and `armies` paid, and treasury candidates of these stats. */
+function hiring(
+  s: GameState,
+  country: string,
+  tax: number,
+  stats: number[],
+  armies = 0,
+): GameState {
   const ledger = emptyLedger()
   const here = s.countries[country]!
   const { names } = rules.advisors
@@ -703,31 +710,59 @@ function hiring(s: GameState, country: string, rise: number, stats: number[]): G
     family: names.family[0]!,
     stat,
   }))
+  const gold = { ...ledger.gold, tax: fixed(tax), armies: -fixed(armies) }
   const changed = {
     ...here,
-    lastMonth: { ...ledger, gold: { ...ledger.gold, tax: fixed(rise) } },
+    lastMonth: { ...ledger, gold },
     candidates: { ...here.candidates, treasury },
   }
   return { ...s, countries: { ...s.countries, [country]: changed } }
 }
 
 test("the AI hires the best wanted candidate when last month's gold rose by more than the salary", () => {
-  expect(advisorMove(hiring(game(), 'south', 5, [2, 4]), rules, 'south')).toEqual({
+  expect(advisorMove(hiring(game(), 'south', 13, [2, 4]), rules, 'south')).toEqual({
     type: 'hireAdvisor',
     advisor: 'treasury-1',
   })
 })
 
 test('it hires none when the salary would leave its gold falling', () => {
-  expect(advisorMove(hiring(game(), 'south', 3, [4, 2]), rules, 'south')).toEqual({
+  expect(advisorMove(hiring(game(), 'south', 13, [4, 2], 10), rules, 'south')).toEqual({
     type: 'hireAdvisor',
     advisor: 'treasury-1',
   })
-  expect(advisorMove(hiring(game(), 'south', 0, [4, 2]), rules, 'south')).toBeNull()
+  expect(advisorMove(hiring(game(), 'south', 13, [4, 2], 13), rules, 'south')).toBeNull()
+})
+
+test('it hires none whose wage passes a third of its income', () => {
+  // 33% of 9 is 2.97.
+  expect(advisorMove(hiring(game(), 'south', 9, [4, 2]), rules, 'south')).toEqual({
+    type: 'hireAdvisor',
+    advisor: 'treasury-1',
+  })
+  expect(advisorMove(hiring(game(), 'south', 9, [4]), rules, 'south')).toBeNull()
+  // The wages it pays already count: with a marshal of 1, 1.97 are left.
+  const paying = withAdvisor(hiring(game(), 'south', 9, [2]), 'south', 'marshal', 1)
+  expect(advisorMove(paying, rules, 'south')).toBeNull()
+})
+
+test("its advisors' wages are weighed against its income after its other bills", () => {
+  const s = withAdvisor(hiring(game(), 'south', 20, []), 'south', 'treasury', 4)
+  const room = (lines: Partial<GameState['countries'][string]['month']['gold']>) => {
+    const here = s.countries.south!
+    const gold = { ...here.lastMonth!.gold, ...lines }
+    const south = { ...here, lastMonth: { ...here.lastMonth!, gold } }
+    return wageRoom({ ...s, countries: { ...s.countries, south } }, rules, 'south')
+  }
+  expect(room({})).toBe(fixed(6.6 - 4))
+  // Buildings cost 5; the wages themselves, and the army's pay, don't count.
+  expect(room({ upkeep: -fixed(5) })).toBe(fixed(4.95 - 4))
+  expect(room({ advisors: -fixed(4), armies: -fixed(10) })).toBe(fixed(6.6 - 4))
+  expect(room({ upkeep: -fixed(50) })).toBe(-fixed(4))
 })
 
 test('a filled post or an unwanted type is never hired', () => {
-  const filled = withAdvisor(hiring(game(), 'south', 10, [2, 4]), 'south', 'treasury', 1)
+  const filled = withAdvisor(hiring(game(), 'south', 40, [2, 4]), 'south', 'treasury', 1)
   expect(advisorMove(filled, rules, 'south')).toBeNull()
   const wantsNone = withRules((x) => {
     x.ai = {
@@ -735,7 +770,7 @@ test('a filled post or an unwanted type is never hired', () => {
       profiles: x.ai.profiles.map((p) => (p.id === 'southern' ? { ...p, advisors: [] } : p)),
     }
   })
-  expect(advisorMove(hiring(game(), 'south', 10, [2, 4]), wantsNone, 'south')).toBeNull()
+  expect(advisorMove(hiring(game(), 'south', 40, [2, 4]), wantsNone, 'south')).toBeNull()
 })
 
 /** `withEast` with north no rival of south's and 30 gold a merchant: the base game's load of 10 minerals a day. */

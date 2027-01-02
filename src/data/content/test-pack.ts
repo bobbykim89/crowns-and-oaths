@@ -1366,6 +1366,7 @@ export const TEST_AI = {
     goodsFloor: 1000,
     shipMonths: 24,
     shipsAtOnce: 2,
+    advisorSharePercent: 33,
     middlemanPercent: 125,
     middlemanChoices: 3,
   },

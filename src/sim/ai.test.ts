@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { aiCountries, aiDay, thinksToday } from './ai'
+import { aiCountries, aiDay, think, thinksToday } from './ai'
 import { baseProfileOf, isFriend, isRival } from './ai-rules'
 import { fromDayNumber } from './calendar'
 import { emptyLedger } from './economy-state'
@@ -97,6 +97,42 @@ test('a think in debt disbands mercenaries first, then the weakest regiment', ()
   const poorer = earning(first, 'south', 3.75)
   const again = aiDay({ ...eveOfSouth(poorer), day: eveOfSouth(poorer).day + 1 }, rules)
   expect(again.military.armies['army-1']!.regiments.map((r) => r.unit)).toEqual(['knight'])
+})
+
+test('a country that lost its land lets its costliest advisor go', () => {
+  // 33% of 7 is 2.31: the two cost 6.
+  let s = setStock(earning(onlyArmies(game(), []), 'south', 7), 'south', 'gold', fixed(30))
+  s = withAdvisor(withAdvisor(s, 'south', 'treasury', 4), 'south', 'marshal', 2)
+  const posts = (t: GameState) =>
+    Object.entries(t.countries.south!.advisors).flatMap(([type, a]) => (a ? [type] : []))
+  const first = think(s, rules, 'south')
+  expect(posts(first)).toEqual(['marshal'])
+  expect(posts(think(first, rules, 'south'))).toEqual(['marshal'])
+  // Before a month has closed there is nothing to go by.
+  const south = { ...s.countries.south!, lastMonth: null }
+  const early = { ...s, countries: { ...s.countries, south } }
+  expect(posts(think(early, rules, 'south'))).toHaveLength(2)
+})
+
+test('a beaten country rearms', () => {
+  // South's one province earns about 7 a month, and its advisor takes 6. North's knights stand next door.
+  const taxed = withRules((r) => {
+    const { tax } = r.economy.classes
+    for (const c of Object.keys(tax) as (keyof typeof tax)[]) tax[c] *= 13
+  })
+  let s = onlyArmies(newGame(taxed, 1, null, { ai: true }), [])
+  s = addArmy(s, taxed, 'army-1', 'north', 'b', Array<string>(6).fill('knight'))
+  s = withAdvisor(setStock(s, 'south', 'gold', fixed(30)), 'south', 'treasury', 6)
+  // Gold is all it lacks.
+  s = setStock(setStock(s, 'south', 'equipment', fixed(1000)), 'south', 'food', fixed(1_000_000))
+  let rearmed = false
+  for (let day = 0; day < monthsToDays(taxed, 12) && !rearmed; day++) {
+    s = advanceDay(s, taxed)
+    rearmed = Object.values(s.military.armies).some((a) => a.country === 'south')
+  }
+  expect(s.countries.south!.lastMonth!.gold.tax).toBeGreaterThan(fixed(6))
+  expect(s.countries.south!.lastMonth!.gold.tax).toBeLessThan(fixed(8))
+  expect(rearmed).toBe(true)
 })
 
 test('a think in debt dismisses a commander without an army before disbanding a regiment', () => {

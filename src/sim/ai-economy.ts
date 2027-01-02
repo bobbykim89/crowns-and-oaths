@@ -1,7 +1,7 @@
 import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
 import { dayFlows } from './first-day'
 import { equipmentInSurplus, shortOfEquipment, shortOfFood, spareOf, wantOf } from './market'
-import { neighboursOf, rivalThreat } from './ai-armies'
+import { incomeOf, neighboursOf, otherBills, rivalThreat } from './ai-armies'
 import { bestRouteValues, luxuryMarket, partners, sellsNow } from './ai-route-value'
 import { AREAS, profileOf, rivalOf } from './ai-rules'
 import { available, importRoom, importsLast } from './ai-savings'
@@ -501,18 +501,38 @@ function makesEquipment(state: GameState, rules: GameRules, command: BuildComman
 }
 
 /**
+ * How much more a month `country`'s advisors may cost: `advisorShare` of last month's income, with what it paid for
+ * imports added back, after every running bill but its army's and their own, less their wages. Below 0 when they cost
+ * too much. 0 before a month has closed.
+ */
+export function wageRoom(state: GameState, rules: GameRules, country: string): Fixed {
+  const here = state.countries[country]
+  if (!here?.lastMonth) return 0
+  const bills = otherBills(state, country) - here.lastMonth.gold.advisors
+  const left = incomeOf(state, country) + importsLast(state, country) + bills
+  const wages = Object.values(here.advisors).reduce(
+    (sum, a) => sum + (a ? rules.advisors.salaryPerStat * a.stat : 0),
+    0,
+  )
+  return mulWide(Math.max(0, left), rules.ai.economy.advisorShare) - wages
+}
+
+/**
  * The advisor `country` hires at its think: in its profile's order, the first type whose post is empty, its
- * candidate of the highest stat whose salary is below last month's gold change (so its gold keeps rising).
+ * candidate of the highest stat whose salary is below last month's gold change (so its gold keeps rising) and within
+ * `wageRoom`.
  */
 export function advisorMove(state: GameState, rules: GameRules, country: string): Command | null {
   const here = state.countries[country]
   if (!here?.lastMonth) return null
   const rise = ledgerChange(here.lastMonth, 'gold')
+  const room = wageRoom(state, rules, country)
   for (const type of profileOf(state, rules, country).advisors) {
     if (here.advisors[type]) continue
     let best: { id: string; stat: number } | null = null
     for (const c of here.candidates[type] ?? []) {
-      if (rules.advisors.salaryPerStat * c.stat >= rise) continue
+      const salary = rules.advisors.salaryPerStat * c.stat
+      if (salary >= rise || salary > room) continue
       if (best === null || c.stat > best.stat) best = c
     }
     if (best !== null) return { type: 'hireAdvisor', advisor: best.id }
