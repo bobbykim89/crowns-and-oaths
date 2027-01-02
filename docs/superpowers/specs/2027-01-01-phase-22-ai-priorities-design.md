@@ -187,8 +187,8 @@ has rules 1 to 4, 6, 7 and 9:
 | The same for Leon / Mercia | 2 / 2 | 1 / 2 |
 | Worlds where Muberk reached Expand | 39 | 40 |
 
-In the developer's save Muberk has 6, 15, 21, 39 and 27 regiments after one to five years, and Seirone 5, 18, 21, 21
-and 15.
+In the developer's save Muberk has 6, 14, 23, 25 and 29 regiments after one to five years, and Seirone 6, 15, 18, 21
+and 24.
 
 ## Checks
 
