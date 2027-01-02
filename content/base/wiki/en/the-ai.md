@@ -36,6 +36,9 @@ Its situation moves some of it. Only the first of these that holds counts:
 - **When its people go without luxuries,** getting less than three quarters of what they want, it takes a third of the
   buildings' share for its trade.
 
+Two things it pays for from all its gold: rebuilding a shipyard or a military port its navy lost, and the cargo ships
+its routes need.
+
 ## Its economy
 
 Each month, besides its other actions, a country:
@@ -175,8 +178,9 @@ supply to spare. It raises its recruits in the province nearest its largest army
 they join it instead of standing apart, and raises none its land can't feed. In peace it recruits to
 match its strongest rival within reach by land or, with a target, toward the lead it needs to declare; at war it
 recruits as it can. Either way a recruit must fit what it has saved for its army, and its upkeep,
-commanders' pay included, stays under the army's share of its income (plus a little of any gold piled up past two years of its bills), and it hires commanders for its largest armies
-when their pay fits in that share too. An equipped unit's equipment upkeep must fit too: within what its
+commanders' pay included, stays under the army's share of its income (plus a little of any gold piled up past two years of its bills). It hires commanders for its largest armies
+when their pay fits in that share too, its army's savings cover a month of it all, and the commander makes the army
+at least as much stronger as the same pay would in regiments: an army of a few regiments goes without. An equipped unit's equipment upkeep must fit too: within what its
 workshops made last month, plus a twenty-fourth of its stock above a year of upkeep.
 
 A country buys the most strength it can for its gold, which usually means light infantry. A **rich** one, with its army savings full, or

@@ -627,8 +627,9 @@ test('the AI plans each recruit against what the ones before it used up', () => 
 
 test('the AI hires its best candidate for its largest army without a commander', () => {
   let s = setStock(earning(empty(), 'south', 100), 'south', 'gold', fixed(1000))
-  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
-  s = addArmy(s, rules, 'army-2', 'south', 'c', ['levy', 'levy'])
+  // Both cost over 10 a month, enough for a commander to be worth his pay.
+  s = addArmy(s, rules, 'army-1', 'south', 'c', Array<string>(7).fill('knight'))
+  s = addArmy(s, rules, 'army-2', 'south', 'c', Array<string>(8).fill('knight'))
   const best = [...s.military.candidates.south!].sort(
     (a, b) => b.offense + b.defense - (a.offense + a.defense),
   )[0]!
@@ -663,9 +664,9 @@ test('commander salaries count against the upkeep share', () => {
 })
 
 test('the AI hires a commander only while upkeep and salaries stay under its share', () => {
-  // Income 10: share 4. A levy costs 0.2 a month; a 5/5 candidate would draw 5, a 1/1 candidate 1.
-  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000))
-  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
+  // Income 30: share 12. Seven knights cost 10.5 a month; a 5/5 candidate would draw 5, a 1/1 candidate 1.
+  let s = setStock(earning(empty(), 'south', 30), 'south', 'gold', fixed(1000))
+  s = addArmy(s, rules, 'army-1', 'south', 'c', Array<string>(7).fill('knight'))
   const base = s.military.candidates.south![0]!
   const dear = { ...base, id: 'commander-dear', offense: 5, defense: 5 }
   const cheap = { ...base, id: 'commander-cheap', offense: 1, defense: 1 }
@@ -681,9 +682,9 @@ test('the AI hires a commander only while upkeep and salaries stay under its sha
 })
 
 test('the AI hires the best candidate it can afford, passing over one it cannot', () => {
-  // Income 10 (share 4), 8 gold, one levy: a 5/5 candidate's salary of 5 is past the share; a 1/1's is not.
-  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(8))
-  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
+  // Income 30 (share 12), 12 gold, seven knights at 10.5: a 5/5 candidate's salary of 5 is past the share; a 1/1's is not.
+  let s = setStock(earning(empty(), 'south', 30), 'south', 'gold', fixed(12))
+  s = addArmy(s, rules, 'army-1', 'south', 'c', Array<string>(7).fill('knight'))
   const base = s.military.candidates.south![0]!
   const candidates = [
     { ...base, id: 'commander-dear', offense: 5, defense: 5 },
@@ -726,6 +727,24 @@ test('the army’s savings pay for a commander once they cover a month of the ar
   // 60 and the commander's own 1.
   expect(hires(61)).toEqual(hired)
   expect(hires(60)).toEqual([])
+})
+
+test('the AI hires a commander only for an army he makes stronger than his pay in regiments would', () => {
+  // A point costs 0.5 a month and adds 10% to attack or defense, 5% of the army: as much as 0.5 more a month of
+  // regiments once the army costs 10. A spear costs 0.5.
+  const hires = (spears: number) => {
+    const s = addArmy(
+      setStock(earning(empty(), 'south', 200), 'south', 'gold', fixed(1000)),
+      rules,
+      'army-1',
+      'south',
+      'c',
+      Array<string>(spears).fill('spear'),
+    )
+    return recruitMoves(s, rules, 'south').filter((m) => m.type === 'hireCommander').length
+  }
+  expect(hires(19)).toBe(0)
+  expect(hires(20)).toBe(1)
 })
 
 test('an army is reconsidered every few days by its number, and when it arrives', () => {

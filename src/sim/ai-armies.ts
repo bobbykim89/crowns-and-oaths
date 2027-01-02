@@ -758,8 +758,7 @@ const byValue = (a: UnitRules, b: UnitRules) =>
  * (`equipmentSupply`), the unit giving the most attack and defense for its gold that it may recruit, or while
  * it is rich (`isRich`) the best one, and with none to recruit in peace a swap (`swapFor`); then the best
  * candidate commander, by offense and defense, hired for its
- * largest army without one while the upkeep stays within the share and the army's gold covers a month of it.
- * Upkeep here counts commanders' salaries.
+ * largest army without one (`commanderMoves`). Upkeep here counts commanders' salaries.
  */
 export function recruitMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const here = state.countries[country]
@@ -910,7 +909,8 @@ function equipmentSupply(here: CountryState, rules: GameRules, upkeep: Fixed): F
 
 /**
  * The best candidate hired for the largest army without a commander, among those whose salary keeps `upkeep`
- * (salaries included) within `cap` with the army's `gold` covering a month of it, as a recruit's must.
+ * (salaries included) within `cap` with the army's `gold` covering a month of it, as a recruit's must, and who
+ * make that army at least as much stronger as their pay would in regiments.
  */
 function commanderMoves(
   state: GameState,
@@ -927,12 +927,15 @@ function commanderMoves(
   if (!army) return []
   const idle = (state.military.commanders[country] ?? []).find((c) => !led.has(c.id))
   if (idle) return [{ type: 'assignCommander', commander: idle.id, army: army.id }]
-  const affordable = (c: Commander) => {
-    const after = upkeep + commanderSalary(rules, c)
-    return after <= cap && gold >= after
+  // A point adds its bonus to attack or to defense, so half of it to the army's strength, which its upkeep stands for.
+  const perPoint = mul(armyUpkeep(rules, army), rules.military.battle.commanderPerPoint)
+  const worthwhile = (c: Commander) => {
+    const salary = commanderSalary(rules, c)
+    const after = upkeep + salary
+    return (c.offense + c.defense) * perPoint >= 2 * salary && after <= cap && gold >= after
   }
   const best = (state.military.candidates[country] ?? [])
-    .filter(affordable)
+    .filter(worthwhile)
     .sort((a, b) => b.offense + b.defense - (a.offense + a.defense))[0]
   if (!best) return []
   return [
