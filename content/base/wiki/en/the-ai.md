@@ -2,7 +2,7 @@
 title: The AI
 topic: diplomacy
 order: 5
-keywords: ai, computer, other countries, rivals, trade, routes, merchants, middleman, within reach, old claims, busy rival, lead, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies, building, build, school, market, infirmary, equipment, minerals
+keywords: ai, money, savings, priorities, spending, computer, other countries, rivals, trade, routes, merchants, middleman, within reach, old claims, busy rival, lead, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies, building, build, school, market, infirmary, equipment, minerals
 ---
 
 Every country you don't play is run by the AI. It uses the same actions you do, by the same rules: it builds,
@@ -15,11 +15,26 @@ Each country thinks once a month, on its own day. It deals with a crisis first, 
 actions at a time. Its crisis: its armies and commanders cost more than its share of its income, and its gold
 can't carry them for 6 months (in debt it never can). Then it cuts them back to its share at once: commanders
 leading no army go first, then mercenaries, then its weakest regiments. In debt, it also fires its costliest
-advisor and dismisses every commander leading no army. Short of food, it opens a route buying food from a country with food to spare, closing one of its
+advisor and dismisses every commander leading no army. It lets its costliest advisor go, too, while its advisors
+cost more than a third of its income after its other bills. Short of food, it opens a route buying food from a country with food to spare, closing one of its
 routes first if every merchant is at work. Short of equipment (below a year of its armies' upkeep, with its
 repairs and refills), it opens a route buying equipment the same way, from a country with more than three years
 of its own, and adds merchants to it while one can't carry enough, or buys from another country too when the seller runs dry; it closes it once its own stock reaches that, or once it is stocked and its workshops make its
 upkeep.
+
+## Where its money goes
+
+Each month a country shares out what it earned, once its buildings, advisors and cargo ships are paid, between its
+army, its navy, its buildings and its trade. Each of the four **saves** what it doesn't spend, up to a limit, and none
+may spend what another has saved. How much each gets depends on [its aims](wiki:ai-aims): a Muberk repairing itself
+puts most into its towns, and a Muberk expanding puts half into its army.
+
+Its situation moves some of it. Only the first of these that holds counts:
+
+- **At war,** half of what goes to buildings and trade goes to the army.
+- **Threatened** by a rival more than twice as strong as it is, it takes a third of the buildings' share for its army.
+- **When its people go without luxuries,** getting less than three quarters of what they want, it takes a third of the
+  buildings' share for its trade.
 
 ## Its economy
 
@@ -38,12 +53,13 @@ Each month, besides its other actions, a country:
   when every merchant is busy and there are good routes left to open, or it lives by trade, or needs them to buy
   equipment it can't make, and fortresses on a rival's border.
   A new workshop or artisan guild counts only what the minerals it would get can make, bought ones included, a workshop's equipment
-  counts nothing while the stock holds three years of upkeep, goods count nothing while it holds three years of
+  counts nothing while the stock holds three years of upkeep, nor when the country has all it wants and sells none abroad, goods count nothing while it holds three years of
   its people's needs, and a guild's luxuries count only up to what its people went without, or what its free merchants could sell to partners
-  that want them, less what its guilds being built will make. It stops wanting mines once it holds two years of its workshops' and guilds' minerals.
-  It waits until its gold covers 6 months of expenses plus the cost, but short of equipment a workshop needs
-  only its cost.
-- **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising.
+  that want them, less what its guilds being built will make; while it has luxuries of its own left unsold, it builds none for sale. It stops wanting mines once it holds two years of its workshops' and guilds' minerals.
+  It waits until what it has saved for buildings covers the cost, but short of equipment it may take the gold for a
+  workshop from any of its savings.
+- **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising and its
+  advisors together cost no more than a third of its income after its other bills.
 - **Settles land beside it** that broke away, one province at a time, while its gold covers 6 months of
   expenses plus the cost (see [Settling](wiki:settling)).
 - **Puts one merchant to work**, if it has one free, wherever that brings the most gold (see How
@@ -57,18 +73,20 @@ cargo ships it can build, and never trades with a rival.
 - **It sells** any good it can spare, where that earns most once the route has grown, unless the opening would take
   more than five years to pay back.
 - **It buys minerals** for its workshops and guilds while what they make of them is worth more than they cost.
-  Equipment it needs itself counts at its value, and the rest at the best [price](wiki:prices) another country would
-  pay; with no buyer left, it stops buying. It buys consumer goods and coal once its stock falls below a third of what
+  Equipment it needs itself counts at its value. The rest counts at the best [price](wiki:prices) another country
+  would pay, and only while it already sells some: it buys nothing to make equipment that would pile up. It buys consumer goods and coal once its stock falls below a third of what
   it wants.
 - **It buys luxuries** while its people go without some and they are worth more at its own price, rare ones counting
-  1.5 times, than they cost. They have a budget of their own, half a month's tax.
+  1.5 times, than they cost.
 - **It builds cargo ships.** With a shipyard it orders the caravels its sea routes need, two at a time, while it
   keeps a month of its expenses in gold and no pirates sail on those routes. It weighs a new sea route
   as if it had the ships, less what they cost. Through waters where pirates sail it opens none, except for food or
   equipment it is short of, with the ships it has.
-- **It keeps to a budget.** Minerals, consumer goods and coal together cost it at most half a month's tax, plus what
-  its routes earned by selling or as a middleman last month. Food and equipment it is short of aren't limited, but it
-  stops buying food at 90 days of what its people eat.
+- **It keeps to its savings.** Minerals, consumer goods, coal and luxuries together cost it no more in a month than it
+  has saved for trade, or than the month's share of its income when that is more. Food and equipment it is short of
+  aren't limited, but it stops buying food at 90 days of what its people eat.
+- **A route that earns is an investment.** The fee for opening one that sells, a domestic one or a middleman's comes
+  from its trade savings first, then from its building savings. One that buys may use only its trade savings.
 - **One more merchant** goes on a route that is carrying all it can, when that is worth more than a new one.
 - **It acts as a [middleman](wiki:middlemen)** when a route between two others would bring each of its merchants at least
   1.25 times what its best other new route would. Of each good it weighs the three cheapest sellers and the three best
@@ -156,12 +174,12 @@ land it can reach would feed the half that leaves (else it stays), armies merge 
 supply to spare. It raises its recruits in the province nearest its largest army that can still feed them, so
 they join it instead of standing apart, and raises none its land can't feed. In peace it recruits to
 match its strongest rival within reach by land or, with a target, toward the lead it needs to declare; at war it
-recruits as it can. Either way its upkeep, commanders' pay included, stays under its share of its income
-(plus a little of any gold piled up past two years of its bills), and it hires commanders for its largest armies
+recruits as it can. Either way a recruit must fit what it has saved for its army, and its upkeep,
+commanders' pay included, stays under the army's share of its income (plus a little of any gold piled up past two years of its bills), and it hires commanders for its largest armies
 when their pay fits in that share too. An equipped unit's equipment upkeep must fit too: within what its
 workshops made last month, plus a twenty-fourth of its stock above a year of upkeep.
 
-A country buys the most strength it can for its gold, which usually means light infantry. A **rich** one, with
+A country buys the most strength it can for its gold, which usually means light infantry. A **rich** one, with its army savings full, or
 more gold than two years of its bills (counting the army its income usually keeps), arms differently:
 
 - it trains its **best** [units](wiki:units), whatever they cost;
@@ -179,8 +197,8 @@ home sails home the same way.
 
 ## Navies
 
-A country with a military port and a shipyard keeps a navy, paid from its own share of its income (Leon and
-Mercia spend the most on theirs). Each month it may order one warship at its home port, caravels and carracks
+A country with a military port and a shipyard keeps a navy, paid from its own share of its income and its own
+savings (Leon and Mercia spend the most on theirs). Each month it may order one warship at its home port, caravels and carracks
 (galleons once it has the Galleons research) by turns, and it hires [admirals](wiki:admirals) for its largest
 fleets.
 
