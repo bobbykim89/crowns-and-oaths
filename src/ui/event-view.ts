@@ -797,6 +797,21 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'broughtHome': {
+      const name = textProvinceName(text)
+      const params = {
+        number: notice.number,
+        from: name(notice.from),
+        province: name(notice.province),
+      }
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeBroughtHomeTitle, params),
+        body: t(UI_TEXT.noticeBroughtHomeText, params),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'researchFinished': {
       const project = researchProjectName(text, rules, notice.project)
       const effects = projectEffectsText(text, rules, notice.project)

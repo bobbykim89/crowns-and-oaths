@@ -135,6 +135,15 @@ export type Notice =
   | { notice: 'lostAtSea'; country: string; number: number; zone: string }
   /** An army of the player's came ashore from a landing. */
   | { notice: 'landed'; country: string; army: string; number: number; province: string }
+  /** An army of the player's stranded in `from` went home to `province`. */
+  | {
+      notice: 'broughtHome'
+      country: string
+      army: string
+      number: number
+      from: string
+      province: string
+    }
   /** Peace signed with the whole enemy side: the provinces taken and the terms. */
   | {
       notice: 'peace'

@@ -3,7 +3,7 @@ import { applyCommand, commandRefusal, type Command } from './commands'
 import { fixed, type Fixed } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { cargoAway, cargoNeeded, daysToLand, landingOf, landingPath } from './landings'
-import { addArmy, withSeaLane, withWar } from './test-rules'
+import { addArmy, treaty, withSeaLane, withTreaty, withWar } from './test-rules'
 
 // North (e, on north_sea) and south (c, on south_sea) at war; north's merchant fleet starts with 4 caravels.
 const rules = withSeaLane()
@@ -154,10 +154,38 @@ test('a landing borrows caravels, then carracks, then galleons', () => {
   expect(cargoAway(s, rules, 'north')).toBe(4)
 })
 
-test('a landing must start from its own shore, to a shore it may enter, across the same water', () => {
+/** At peace, north's Army 1 on c, south's shore. */
+const abroad = () => addArmy(newGame(rules, 1, 'north'), rules, 'army-1', 'north', 'c', ['spear'])
+const ownedC = (s: GameState, owner: string | null): GameState => ({
+  ...s,
+  provinces: { ...s.provinces, c: { ...s.provinces.c!, owner } },
+})
+
+test("an army boards ships from an ally's shore as from its own", () => {
+  const s = withTreaty(abroad(), treaty('alliance', 'north', 'south', 0))
+  expect(refusal(s, land('e'))).toBeNull()
+  const sailing = apply(s, land('e'))
+  expect(landingOf(sailing, 'army-1')).toMatchObject({ from: 'c', to: 'e', days: 0 })
+})
+
+test('an army boards ships from a shore no one owns', () => {
+  expect(refusal(ownedC(abroad(), null), land('e'))).toBeNull()
+})
+
+test("no army boards ships from an enemy's shore, even one it holds", () => {
+  const s = withWar(abroad(), ['north'], ['south'])
+  const held = {
+    ...s,
+    provinces: { ...s.provinces, c: { ...s.provinces.c!, occupier: 'north' } },
+  }
+  expect(refusal(s, land('e'))?.reason).toBe('ui.military.refusal.notFriendlyShore')
+  expect(refusal(held, land('e'))?.reason).toBe('ui.military.refusal.notFriendlyShore')
+})
+
+test('a landing must start from a friendly shore, to a shore it may enter, across the same water', () => {
   const s = start()
   const inB = addArmy(s, rules, 'army-1', 'north', 'b', ['levy'])
-  expect(refusal(inB, land('c'))?.reason).toBe('ui.military.refusal.notOwnShore')
+  expect(refusal(inB, land('c'))?.reason).toBe('ui.military.refusal.notFriendlyShore')
   expect(refusal(s, land('d'))?.reason).toBe('ui.military.refusal.notShore')
   expect(refusal(s, land('e'))?.reason).toBe('ui.military.refusal.alreadyThere')
   const peace = { ...s, war: { ...s.war, wars: [] } }

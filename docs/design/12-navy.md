@@ -240,10 +240,11 @@ support, Phase 10c) and pirates.
 Built 2026-12-10. Tuning values in `common/navy.json` (`landings`); Pirate Mercenaries' `landsFreely` in
 `common/units.json`. This settles the Landings section above and landing support.
 
-- **Landing:** a command for the player's army in one of its own shore provinces (a province a sea zone touches),
+- **Landing:** a command for the player's army on a friendly shore (a province a sea zone touches: its own, an
+  ally's or unowned, never an enemy's),
   not in battle, retreating or at sea, to a shore province it may enter (own, allies', unowned, at war with) other
   than where it stands. A right-click lands when no land path reaches the province, and Shift with the
-  right-click always lands. Refused: "Start from your own shore", "Not a shore", a closed province, "No sea path"
+  right-click always lands. Refused: "Start from your own or an ally's shore", "Not a shore", a closed province, "No sea path"
   (no path through one body of water), "Needs 6 cargo ships, 4 free".
 - **Transports:** ⌈soldiers ÷ 1,000⌉ cargo, at least 1, borrowed from the merchant fleet, caravels first, then
   carracks at 2 cargo each. While away they are missing from the merchant fleet (the sea routes' share falls); the
@@ -267,6 +268,12 @@ Built 2026-12-10. Tuning values in `common/navy.json` (`landings`); Pirate Merce
 - **Landing support:** an operation from the fleet panel's Operation menu: one sea zone touching land, picked with
   one click ("Landing support: pick a sea zone"); the fleet sails there and holds it ("Supporting landings in
   Whale Road"), like a raid, but in war or peace.
+- **Stranded armies** (built 2027-01-01): a peace can leave an army in an ally's country with no land path home. It
+  sails home from a shore there. An army is stranded when, over land it may enter, it reaches neither its
+  country's land, nor an enemy at war (or land one holds), nor a friendly shore on the same water as one of its
+  country's, for which its country needs at least one cargo ship, counting those away at sea. A stranded army not
+  in battle or retreating goes straight to its nearest own province that day, and a notice tells the player. This
+  holds for every country (`src/sim/stranded.ts`).
 
 ## As built in Phase 12a
 

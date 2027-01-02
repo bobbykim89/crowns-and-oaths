@@ -277,7 +277,8 @@ historical claims in `scenarios/149/claims.json`.
   commanders (0; 10 gold × offense + defense each). Accepted at points − cost + factors ≥ 0, the factors
   "their armies still stand" (−10 while their soldiers are at least half of ours) and "their capital is held"
   (+10); at 100 points any offer up to 100 is accepted, and after a stalemate a peace with no terms. The peace
-  ends the sides' battles and sieges, sends armies home from land they may no longer enter, drops claims on
+  ends the sides' battles and sieges, sends armies home from land they may no longer enter (one left abroad where it may stand but with no way home
+  by land or sea goes home too: see [Navy](12-navy.md#as-built-in-phase-10c)), drops claims on
   the enemies and the no-claim penalty, and loses unransomed captives.
 - **Ceded provinces** keep their buildings, lose their construction, revolt, occupation and siege, and are
   non-cores for 10 years (−50% tax, half manpower, −10 local stability, no recruiting) unless returned to

@@ -3,7 +3,16 @@ import { armyOrder, reach } from './ai-armies'
 import { landingOrder } from './ai-landings'
 import { applyCommand, commandRefusal } from './commands'
 import { newGame, type GameRules, type GameState } from './game'
-import { addArmy, addBattle, addFleet, onlyArmies, withSeaLane, withWar } from './test-rules'
+import {
+  addArmy,
+  addBattle,
+  addFleet,
+  onlyArmies,
+  treaty,
+  withSeaLane,
+  withTreaty,
+  withWar,
+} from './test-rules'
 
 // North holds a, b and e (a shore on north_sea, its merchant fleet 4 caravels: 4 regiments' cargo); south holds c
 // (on south_sea). Here d touches no one, so no land path joins them: north reaches south only by sea.
@@ -131,4 +140,48 @@ test('with a land path, it marches as before', () => {
     army: 'army-1',
     to: 'c',
   })
+})
+
+/** At peace, north (an AI) allied with south, its Army 1 of `spears` spears in `at`, no other army. */
+function abroad(at = 'c', spears = 3, r: GameRules = rules): GameState {
+  const s = onlyArmies(newGame(r, 1, null, { ai: true }), [])
+  const allied = withTreaty(s, treaty('alliance', 'north', 'south', s.day))
+  return addArmy(allied, r, 'army-1', 'north', at, Array<string>(spears).fill('spear'))
+}
+
+test("an army left on an ally's shore with no land path home sails home", () => {
+  const s = abroad()
+  expect(order(s)).toEqual({ type: 'landArmy', army: 'army-1', to: 'e' })
+  expect(commandRefusal(s, rules, 'north', order(s)!)).toBeNull()
+})
+
+test("an army inland in an ally's country marches to its shore to sail home", () => {
+  const r = withSeaLane((x) => {
+    for (const p of x.provinces) p.neighbors = p.neighbors.filter((n) => n !== 'd')
+    x.provinces.find((p) => p.key === 'd')!.neighbors = ['c']
+    x.provinces.find((p) => p.key === 'c')!.neighbors = ['d']
+    x.start.owners.d = 'south'
+  })
+  expect(order(abroad('d', 3, r), r)).toEqual({ type: 'moveArmy', army: 'army-1', to: 'c' })
+})
+
+test('a stranded army too big for its transports splits, and the halves sail rather than merge', () => {
+  const s = abroad('c', 5)
+  expect(order(s)).toEqual({ type: 'splitArmy', army: 'army-1' })
+  const split = applyCommand(s, rules, 'north', order(s)!)
+  if (!split.ok) throw new Error(split.refusal.reason)
+  expect(order(split.state)).toEqual({ type: 'landArmy', army: 'army-1', to: 'e' })
+})
+
+test('a stranded army waits for a hostile fleet to leave its voyage', () => {
+  const s = addFleet(abroad(), rules, 'fleet-9', 'pirates', 'north_deep', ['caravel'])
+  expect(order(s)).toBeNull()
+})
+
+test('an army that can march home does not sail', () => {
+  const walk = withSeaLane((r) => {
+    r.provinces.find((p) => p.key === 'c')!.neighbors = ['a']
+    r.provinces.find((p) => p.key === 'a')!.neighbors = ['b', 'c', 'd']
+  })
+  expect(order(abroad('c', 3, walk), walk)?.type).not.toBe('landArmy')
 })

@@ -816,6 +816,9 @@ ui:
     landed:
       title: 'Army {number} landed'
       text: 'Army {number} landed at {province}.'
+    broughtHome:
+      title: 'Army {number} went home'
+      text: 'Army {number} had no way home from {from} by land or sea, so it went straight to {province}.'
     researchFinished:
       title: '{project} finished'
       next: '{effects}. Next: {next}.'
@@ -1237,7 +1240,7 @@ ui:
       noLandPath: No land path
       atSea: At sea
       notShore: Not a shore
-      notOwnShore: Start from your own shore
+      notFriendlyShore: Start from your own or an ally's shore
       noSeaPath: No sea path
       transports: 'Needs {need} cargo ships, {free} free'
       closed: 'Closed: {province} belongs to a country that is not your ally'

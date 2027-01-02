@@ -11,7 +11,9 @@ unowned land, or an enemy's in a [war](wiki:war).
 
 ## Ordering a landing
 
-Select an army standing in one of your own shore provinces, then right-click a shore across the same sea.
+Select an army standing on a friendly shore, then right-click a shore across the same sea. A friendly shore is
+your own, an [ally's](wiki:treaties) or one no one owns; an army can't board ships from an enemy's shore, even
+one it has taken.
 
 - A right-click lands the army when no land path reaches the province. Hold **Shift** with the right-click to
   go by sea even when one does.
@@ -56,3 +58,10 @@ A [battle](wiki:battles) in the landing province that starts on the day the army
 
 If the province can no longer be entered when the army arrives, for example after a peace, the army lands in
 your nearest own province instead.
+
+## Coming home
+
+A [peace](wiki:peace) can leave an army in an ally's country across the sea. March it to a shore there and land it
+on one of yours. An army with no way home at all, by land or sea, goes straight to your nearest own province,
+and a notice tells you: it may stand where no shore can be reached, or you may have no cargo ships. Ships away at
+sea still count, since they come back.

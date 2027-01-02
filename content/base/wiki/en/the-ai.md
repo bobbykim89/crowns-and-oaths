@@ -174,7 +174,8 @@ buying the most strength for its gold.
 
 At war with nothing it can besiege by land, an army crosses the sea: it marches to its country's nearest shore
 and [lands](wiki:landings) on the enemy's best shore province, if its merchant fleet can carry it (an army too
-big splits first) and no hostile fleet stands in the way.
+big splits first) and no hostile fleet stands in the way. An army left in an ally's country with no land path
+home sails home the same way.
 
 ## Navies
 
