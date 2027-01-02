@@ -1,9 +1,10 @@
-import { fixed, percent } from '../../sim/fixed'
+import { fixed, percent, type Fixed } from '../../sim/fixed'
 import type {
   AiProfile,
   AiRules,
   AiStage,
   AiWeights,
+  ByArea,
   MeterTarget,
   StageCondition,
   Temperament,
@@ -31,6 +32,7 @@ export function toAiRules(file: AiFile): AiRules {
       attacks: p.attacks,
       ratio: fixed(p.ratio),
       withoutClaim: p.withoutClaim,
+      priorities: toPriorities(p.priorities),
       armyShare: percent(p.armySharePercent),
       warArmyShare: percent(p.warArmySharePercent),
       actionsPerMonth: p.actionsPerMonth,
@@ -58,6 +60,14 @@ export function toAiRules(file: AiFile): AiRules {
     busyRatio: fixed(file.busyRatio),
     idleGold: { months: file.idleGold.months, drawdownMonths: file.idleGold.drawdownMonths },
     swapShare: percent(file.swapSharePercent),
+    savings: {
+      limits: byArea(file.savings.limits, fixed),
+      war: percent(file.savings.warPercent),
+      threatRatio: fixed(file.savings.threatRatio),
+      threat: percent(file.savings.threatPercent),
+      luxuriesBelow: percent(file.savings.luxuriesBelowPercent),
+      unhappy: percent(file.savings.unhappyPercent),
+    },
     peace: {
       demandAt: fixed(file.peace.demandAt),
       whiteAt: fixed(file.peace.whiteAt),
@@ -102,6 +112,16 @@ export function toAiRules(file: AiFile): AiRules {
 }
 
 type ProfileFile = AiFile['profiles'][number]
+type PrioritiesFile = ProfileFile['priorities']
+
+const byArea = (p: PrioritiesFile, to: (n: number) => Fixed): ByArea => ({
+  army: to(p.army),
+  navy: to(p.navy),
+  building: to(p.building),
+  trade: to(p.trade),
+})
+
+const toPriorities = (p: PrioritiesFile): ByArea => byArea(p, percent)
 
 function toWeights(w: AiFile['choices']['weights']): AiWeights {
   return {
@@ -181,6 +201,7 @@ function toStage(st: StageFile): AiStage {
         Object.entries(w).map(([k, v]) => [k, fixed(v)]),
       ) as Partial<AiWeights>,
     }),
+    ...(st.priorities && { priorities: toPriorities(st.priorities) }),
     claims: st.claims,
     targets: {
       only: st.targets.only ?? null,
@@ -256,6 +277,19 @@ export function checkAi(
         }
       }
     })
+    const sums: [path: string, priorities: PrioritiesFile | undefined][] = [
+      [`profiles.${i}`, p.priorities],
+      ...p.stages.map((st, j): [string, PrioritiesFile | undefined] => [
+        `profiles.${i}.stages.${j}`,
+        st.priorities,
+      ]),
+    ]
+    for (const [path, shares] of sums) {
+      if (!shares) continue
+      const sum = shares.army + shares.navy + shares.building + shares.trade
+      if (Math.abs(sum - 100) > 1e-6)
+        report(AI_FILE, `${path}.priorities`, `adds up to ${sum}, not 100`)
+    }
     const stageIds = new Set(p.stages.map((st) => st.id))
     p.stages.forEach((st, j) => {
       if (p.stages.findIndex((other) => other.id === st.id) !== j) {

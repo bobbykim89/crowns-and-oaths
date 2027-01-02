@@ -7,6 +7,12 @@ import type { GameRules, GameState } from './game'
 // The AI's rules, from common/ai.json: a goal profile per faction and for generic kinds of country, and the
 // numbers its turn runs by.
 
+/** What an AI country's money goes to, each with savings of its own (`ai-savings.ts`). */
+export const AREAS = ['army', 'navy', 'building', 'trade'] as const
+export type Area = (typeof AREAS)[number]
+/** An amount for each area. */
+export type ByArea = Readonly<Record<Area, Fixed>>
+
 export interface AiProfile {
   id: string
   /** Countries or factions it would ally with and improve its relationship with. */
@@ -19,6 +25,8 @@ export interface AiProfile {
   ratio: Fixed
   /** Whether it declares without a claim. */
   withoutClaim: boolean
+  /** Each area's share of its free income, ONE in all. */
+  priorities: ByArea
   /** Upkeep it keeps its army under, as a share of income: in peace, and at war. */
   armyShare: Fixed
   warArmyShare: Fixed
@@ -91,6 +99,7 @@ export interface AiStage {
   attacks?: AiProfile['attacks']
   ratio?: Fixed
   weights?: Partial<AiWeights>
+  priorities?: ByArea
   claims: readonly string[]
   targets: { only: readonly string[] | null; busyOnly: boolean; first: readonly string[] }
   next: readonly StageExit[]
@@ -227,6 +236,18 @@ export interface AiRules {
    * (at least one) are in training.
    */
   swapShare: Fixed
+  savings: {
+    /** The gold each area saves up to; what is past it any area may use. */
+    limits: ByArea
+    /** At war, the part of building's share and of trade's that goes to the army. */
+    war: Fixed
+    /** At peace, under `threatRatio` times as strong as its strongest rival: the part of building's that goes to the army. */
+    threatRatio: Fixed
+    threat: Fixed
+    /** With less than `luxuriesBelow` of the luxuries its people want: the part of building's that goes to trade. */
+    luxuriesBelow: Fixed
+    unhappy: Fixed
+  }
   peace: {
     /** The war points at which a leader demands what it holds. */
     demandAt: Fixed
@@ -298,6 +319,7 @@ export function profileOf(state: GameState, rules: GameRules, country: string): 
       attacks: stage.attacks ?? base.attacks,
       ratio: stage.ratio ?? base.ratio,
       weights: { ...base.weights, ...stage.weights },
+      priorities: stage.priorities ?? base.priorities,
     }
     STAGED.set(stage, found)
   }

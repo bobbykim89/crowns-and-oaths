@@ -1340,6 +1340,14 @@ export const TEST_AI = {
   busyRatio: 0.75,
   idleGold: { months: 24, drawdownMonths: 60 },
   swapSharePercent: 10,
+  savings: {
+    limits: { army: 300, navy: 300, building: 400, trade: 250 },
+    warPercent: 50,
+    threatRatio: 0.5,
+    threatPercent: 33,
+    luxuriesBelowPercent: 75,
+    unhappyPercent: 33,
+  },
   peace: { demandAt: 50, whiteAt: -50, whiteStability: 20 },
   economy: {
     tax: { high: 'high', moderate: 'moderate', low: 'low', highFrom: 60, lowBelow: 30 },
@@ -1379,6 +1387,7 @@ export const TEST_AI = {
     attacks: id === 'southern' ? ('rivalsAndNeighbours' as const) : ('never' as const),
     ratio: 1.3,
     withoutClaim: false,
+    priorities: { army: 40, navy: 10, building: 30, trade: 20 },
     armySharePercent: 40,
     warArmySharePercent: 60,
     actionsPerMonth: 3,

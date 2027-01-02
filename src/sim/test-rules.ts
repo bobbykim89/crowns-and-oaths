@@ -1728,6 +1728,7 @@ export const testProfile = (id: string, edit: Partial<AiProfile> = {}): AiProfil
   attacks: 'never',
   ratio: fixed(1.3),
   withoutClaim: false,
+  priorities: { army: percent(40), navy: percent(10), building: percent(30), trade: percent(20) },
   armyShare: percent(40),
   warArmyShare: percent(60),
   actionsPerMonth: 3,
@@ -1796,6 +1797,14 @@ export const TEST_AI_RULES: AiRules = {
   // Off in the tests unless one turns it on: their gold is often far above their bills.
   idleGold: null,
   swapShare: percent(10),
+  savings: {
+    limits: { army: fixed(300), navy: fixed(300), building: fixed(400), trade: fixed(250) },
+    war: percent(50),
+    threatRatio: fixed(0.5),
+    threat: percent(33),
+    luxuriesBelow: percent(75),
+    unhappy: percent(33),
+  },
   peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20) },
   economy: {
     tax: {

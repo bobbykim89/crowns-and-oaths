@@ -367,3 +367,44 @@ test("checkAi refuses temperament chances that don't add up to 100, unknown deci
     'common/ai.json: profiles.3.meter.id: "testers" is no faction with the meter "gloom"',
   ])
 })
+
+test("ai.json's priorities load as shares, and a stage's replace its profile's", () => {
+  const file = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  ;(file.profiles[0] as Record<string, unknown>).stages = [
+    { id: 'calm', next: [] },
+    { id: 'bold', priorities: { army: 60, navy: 10, building: 20, trade: 10 }, next: [] },
+  ]
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(file) }))
+  if (!result.ok) throw new Error(result.problems.join('\n'))
+  const profile = result.content.rules.ai.profiles[0]!
+  const shares = (army: number, navy: number, building: number, trade: number) => ({
+    army: percent(army),
+    navy: percent(navy),
+    building: percent(building),
+    trade: percent(trade),
+  })
+  expect(profile.priorities).toEqual(shares(40, 10, 30, 20))
+  expect(profile.stages.map((s) => s.priorities)).toEqual([undefined, shares(60, 10, 20, 10)])
+  expect(result.content.rules.ai.savings).toEqual({
+    limits: { army: fixed(300), navy: fixed(300), building: fixed(400), trade: fixed(250) },
+    war: percent(50),
+    threatRatio: fixed(0.5),
+    threat: percent(33),
+    luxuriesBelow: percent(75),
+    unhappy: percent(33),
+  })
+})
+
+test("priorities that don't add up to 100 are refused, a profile's or a stage's", () => {
+  const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  broken.profiles[1]!.priorities = { army: 40, navy: 10, building: 35, trade: 20 }
+  ;(broken.profiles[0] as Record<string, unknown>).stages = [
+    { id: 'calm', next: [] },
+    { id: 'bold', priorities: { army: 60, navy: 10, building: 20, trade: 5 }, next: [] },
+  ]
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(broken) }))
+  expect(result.ok ? [] : result.problems).toEqual([
+    'common/ai.json: profiles.0.stages.1.priorities: adds up to 95, not 100',
+    'common/ai.json: profiles.1.priorities: adds up to 105, not 100',
+  ])
+})
