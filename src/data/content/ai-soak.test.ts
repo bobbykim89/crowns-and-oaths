@@ -1258,7 +1258,7 @@ mostSeeds('by year 20 at least 16 routes cross a border, one of them carrying mi
 /**
  * On average over the seeds. It was a third, and a quarter in each seed, until the developer lowered it (Phase 22,
  * 2027-01-01): the small kingdoms no longer buy minerals to make equipment nobody uses, which was most of what they
- * bought. Over the seeds it ranges from a twentieth to over a third.
+ * bought. Over the seeds it ranges from an eighth to two fifths.
  */
 test('in year 20 routes bring a tenth of the minerals that countries mining none use, on average', () => {
   if (YEARS < 20) return
